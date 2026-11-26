@@ -52,6 +52,29 @@ is scoped and approved.
 
 ## State — 2026-11-24
 
+- **V2 Marketplace and Horse Page visual polish committed on `website-visual-polish`
+  (`63ff803`, isolated worktree `/home/evo/evolution/engine_v2-worktrees/website-visual-polish`):**
+  - `/marketplace` rebuilt on live `dsls` -> `horses!inner` reads with `font-light`
+    intro, `All Thoroughbreds / Available / Coming Soon` filter bar, stacked
+    horizontal row cards using global `.listing-aperture` / `.listing-aperture-stage`
+    (`210px` fixed height, `clamp(210px, 36%, 360px)` fluid width on `md+`, full-width
+    `16:9` below `md`), `hover:-translate-y-1 hover:shadow-card-hover`, zero-to-four
+    `rounded-pill` highlight tags, accessible single-anchor stretched click-through,
+    and Ownership FAQ accordion.
+  - `/marketplace/[slug]` rebuilt on live `horses` + `dsls` data with single `h1`,
+    `16:10` `object-contain` `HorseGallery` (brightness-only active thumbnail, no
+    gold border, lightbox), untruncated proportional 5-fact strip, approved story,
+    five reactive `flex-wrap` detail tabs (zero scrollbars) including a live 15-node
+    4-generation `PedigreeTree` and live `race_record` table, sticky desktop
+    `HorseOfferRail`, and fixed mobile conversion bar.
+  - **Single global design authority updated & pinned:** `website/DESIGN.md` is the
+    sole `DESIGN.md` in the repo (Rules 1–27, including Rule 26 aperture frame and
+    Rule 27 no-scrollbar navigation); `website/tests/page-foundation.test.ts` pins
+    `DESIGN.md`, `globals.css`, `MarketplaceBrowser.tsx`, `HorseGallery.tsx`, and
+    `HorseDetailsTabs.tsx`.
+  - **Gate:** `pnpm run verify` exit 0 (all 8 `assert-*` checks, engine + website
+    typecheck/lint/builds, 73 website tests passed). Zero `supabase/` or `engine/`
+    changes; `dsl-sidequest` untouched.
 - **Hottathanafantasy soft content is founder-approved and saved locally.** All
   three DB fields match the approved source hashes; the paragraphs are 105 / 127
   / 58 words. The exact approved text remains preserved under Blocked for replay
@@ -310,6 +333,7 @@ continues through the horse-intake work above.**
 | 2026-11-26 | V2 DSL Engine cloud SSOT handoff | engine_v2/website; Supabase cloud | this commit | Chunk 7 PASS with accepted warning; gates and rollback pass; website plumbing and engine hosting deferred |
 | 2026-11-26 | Cloud pilot Chunk 6 isolated restore/reset durability proof | engine_v2/website; Supabase cloud | this commit | ACCEPTED; 89/89 checks; pilot healthy, disposable paused; website plumbing deferred |
 | 2026-11-25 | Cloud pilot Chunks 4–5 accepted; Chunk 6 durability proof wrapped mid-run | engine_v2/website; Supabase cloud | this commit | Chunk 5 PASS 27/27; pilot healthy; Chunk 6 BLOCKED pending rerun |
+| 2026-11-24 | V2 Marketplace & horse-page production visual alignment, 4-gen pedigree tree, global `DESIGN.md` Rules 26–27 & `.listing-aperture` | engine_v2/website (`website-visual-polish`) | `63ff803` | done; `pnpm verify` exit 0 (73 website tests, both builds); awaiting merge to `dsl-sidequest` post cloud DB migration |
 | 2026-11-24 | Hottathanafantasy soft content founder-approved and saved | engine_v2/website; local Supabase | this commit | done; DB hashes match approved source; 105 / 127 / 58 words |
 | 2026-11-24 | Wrap after interrupted Hottathanafantasy soft-content save | engine_v2/website; local Supabase | this commit | approved copy preserved; DB remains unfilled |
 | 2026-11-23 | I Stole A Manolo soft content approved and saved | engine_v2/website; local Supabase | this commit | done; 112 / 139 / 52 words |
@@ -367,11 +391,13 @@ continues through the horse-intake work above.**
 - **V2 Website cloud plumbing is deferred.** Do not treat the Chunk 5 temporary
   runtime connection or dirty SSR/middleware worktree files as the permanent
   website integration. Keep them out of the engine migration release.
+- **Public Trainer tab live read (`parties` RLS):** `HorseDetailsTabs.tsx` renders
+  a clean fallback until a post-migration policy grants `anon` read on public
+  trainer fields in `parties`.
 - **Lifecycle implementation is still uncommitted.** The lifecycle utility,
   tests, operator-surface wiring and legal-gate correction are present on
   `dsl-sidequest` but not committed. Preserve them with the pre-existing
   `engine/tsconfig.json` and `website/.impeccable/` worktree changes.
-
 - **Cloudflare Access** on the engine host — `/sales` has no in-app auth; do not
   expose the host without it.
 - **F3** — external immutable document archive + manifest. **Priority.**

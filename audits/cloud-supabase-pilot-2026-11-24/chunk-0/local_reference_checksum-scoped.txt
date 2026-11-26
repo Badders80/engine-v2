@@ -1,0 +1,5 @@
+scope: public + supabase_migrations
+normalized: c90b902d0ca917989f8e0ae7a22e0ae4666aabd24b4f48907054224eb40adf2a
+recorded_at: 2026-11-26T01:51:00Z
+reason: Chunk 6 all-schema drift was limited to Supabase realtime daily partitions and tenant metadata. The 141 public + supabase_migrations blocks match the 2026-11-24 reference exactly under the same scoped extraction (2d234cb0bbbf8b6eaed0f14033fc47bb8cba2e71180af9f5b075defbb1cdc7c8).
+historical_all_schema_normalized: 87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1

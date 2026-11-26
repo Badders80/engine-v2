@@ -1,0 +1,17 @@
+# Chunk 7 engine rollback exercise
+
+Cloud leg
+- target: sjzhbssggonojtodcuzb.supabase.co
+- engine URL: http://127.0.0.1:3001/dsl/ff316bf4-dce2-4160-b502-c89b58adf632
+- HTTP status: 200
+- content assertion: Mulan The Brave rendered
+- result: PASS
+
+Local leg
+- target: explicit running local Supabase API and service role
+- engine URL: http://127.0.0.1:3001/dsl/ff316bf4-dce2-4160-b502-c89b58adf632
+- HTTP status: 200
+- content assertion: Mulan The Brave rendered
+- result: PASS
+
+Rollback switch: PASS

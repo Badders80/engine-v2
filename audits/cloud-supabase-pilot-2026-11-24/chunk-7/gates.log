@@ -1,0 +1,14 @@
+# Chunk 7 gates
+
+$ pnpm verify
+exit: 0
+result: PASS
+
+$ VERIFY_DB_URL='postgresql://postgres:postgres@127.0.0.1:54422/postgres' just verify-db
+exit: 0
+result: PASS
+verify-db output: verify-db: PASS
+
+Fresh output logs:
+- verify.log
+- verify-db.log

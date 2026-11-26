@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "plan": "docs/plans/CLOUD-SUPABASE-PILOT-DOD-2026-11-24.md",
+  "plan_sha256": "5204775e19d058ddc86642d4f34925a5aefbaae3baf793314337732d2d87285d",
+  "gate_script": "scripts/verify-cloud-parity.sh",
+  "gate_script_sha256": "920b86475739308578c456561bed1ea483f57eb6f9d31eec9ab4ccd603a4db69",
+  "project_ref": "sjzhbssggonojtodcuzb",
+  "project_status": "ACTIVE_HEALTHY",
+  "local_reference_normalized_sha256": "87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1",
+  "updated_at": "2026-11-26T04:22:52Z",
+  "chunks": {
+    "0": {
+      "status": "ACCEPTED",
+      "evidence": "audits/cloud-supabase-pilot-2026-11-24/chunk-0/"
+    },
+    "1": {
+      "status": "ACCEPTED",
+      "evidence": "audits/cloud-supabase-pilot-2026-11-24/chunk-1/"
+    },
+    "2": {
+      "status": "ACCEPTED",
+      "evidence": "audits/cloud-supabase-pilot-2026-11-24/chunk-2/"
+    },
+    "3": {
+      "status": "ACCEPTED",
+      "evidence": "audits/cloud-supabase-pilot-2026-11-24/chunk-3/",
+      "checks_passed": 87,
+      "checks_failed_or_not_run": 0
+    },
+    "4": {
+      "status": "ACCEPTED",
+      "evidence": "audits/cloud-supabase-pilot-2026-11-24/chunk-4/",
+      "checks_passed": 18,
+      "checks_failed_or_not_run": 0
+    },
+    "5": {
+      "status": "ACCEPTED",
+      "evidence": "audits/cloud-supabase-pilot-2026-11-24/chunk-5/",
+      "checks_passed": 27,
+      "checks_failed_or_not_run": 0
+    },
+    "6": {
+      "status": "ACCEPTED",
+      "evidence": "audits/cloud-supabase-pilot-2026-11-24/chunk-6/",
+      "checks_passed": 89,
+      "checks_failed_or_not_run": 0
+    },
+    "7": {
+      "status": "PASS_WITH_ACCEPTED_WARNING",
+      "evidence": "audits/cloud-supabase-pilot-2026-11-24/chunk-7/",
+      "scope": "engine_cloud_handoff_website_deferred",
+      "accepted_warnings": 1
+    }
+  },
+  "chunk4_runner": "scripts/run-cloud-replay.sh",
+  "chunk4_runner_sha256": "5ea70f0f58058819ee0ad469300a4addc26938ba15fb4a3c593e4edc15ecfee5",
+  "chunk_runner": "scripts/run-chunk.sh",
+  "chunk_runner_sha256": "030b25d6f2145a0697e202c42cd13628f4c8b5b6f2cecdc92eac6e37654387e7",
+  "previous_project_ref": "rkcptsghxovoeaycabah",
+  "target_decision": "fresh_pilot",
+  "durability_project_ref": "bnxytinikttypaxixemw",
+  "durability_project_status": "INACTIVE",
+  "local_reference_scope": "all schemas",
+  "local_reference_scoped_sha256": "c90b902d0ca917989f8e0ae7a22e0ae4666aabd24b4f48907054224eb40adf2a",
+  "local_reference_scoped_scope": "public + supabase_migrations",
+  "chunk6_runner": "scripts/run-chunk6.sh",
+  "chunk6_runner_sha256": "a6e0bda27b4afa9de3f0fb6ec7c0279b3ca1c32b171867a041cc2504264324ef",
+  "handoff_plan": "docs/plans/ENGINE-CLOUD-SUPABASE-HANDOFF-2026-11-26.md",
+  "handoff_plan_sha256": "f653ba7036686b75d46d06a1c3db4ae1dc7e91abb3fa5df7eba9e2a382ce1608",
+  "engine_hosting": "DEFERRED",
+  "website_plumbing": "DEFERRED"
+}

@@ -1,0 +1,19 @@
+{
+  "image": "sha256:5b96f1a16bd9768b060dd2ffe55cb6225c4d9ef4d214a8b21eb08134869a97e4",
+  "container_name": "pilot-disposable-final-v7",
+  "state": "running",
+  "port_binding": {
+    "HostIp": "",
+    "HostPort": "54358"
+  },
+  "environment_keys": [
+    "POSTGRES_PASSWORD",
+    "PATH",
+    "GOSU_VERSION",
+    "LANG",
+    "PG_MAJOR",
+    "PG_VERSION",
+    "PGDATA"
+  ],
+  "note": "Environment values and Docker network identifiers redacted from release evidence."
+}

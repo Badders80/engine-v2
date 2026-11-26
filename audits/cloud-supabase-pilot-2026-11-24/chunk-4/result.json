@@ -1,0 +1,84 @@
+{
+  "chunk": 4,
+  "status": "PASS",
+  "target": "sjzhbssggonojtodcuzb",
+  "checks": {
+    "chunk3_accepted": {
+      "status": "PASS",
+      "detail": "ACCEPTED"
+    },
+    "plan_hash": {
+      "status": "PASS",
+      "detail": "5204775e19d058ddc86642d4f34925a5aefbaae3baf793314337732d2d87285d"
+    },
+    "gate_script_hash": {
+      "status": "PASS",
+      "detail": "920b86475739308578c456561bed1ea483f57eb6f9d31eec9ab4ccd603a4db69"
+    },
+    "project_ref": {
+      "status": "PASS",
+      "detail": "sjzhbssggonojtodcuzb"
+    },
+    "production_guard": {
+      "status": "PASS",
+      "detail": "evolution-engine-v2-pilot-clean-20261124"
+    },
+    "project_status": {
+      "status": "PASS",
+      "detail": "ACTIVE_HEALTHY"
+    },
+    "local_source_unchanged": {
+      "status": "PASS",
+      "detail": "87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1"
+    },
+    "migration_history_contiguous": {
+      "status": "PASS",
+      "detail": "0 applied"
+    },
+    "migration_history_known": {
+      "status": "PASS",
+      "detail": "no remote-only migration"
+    },
+    "target_business_rows_empty": {
+      "status": "PASS",
+      "detail": "0"
+    },
+    "cloud_migrations": {
+      "status": "PASS",
+      "detail": "db push completed"
+    },
+    "cloud_schema_00033": {
+      "status": "PASS",
+      "detail": "00033"
+    },
+    "seed_run_1": {
+      "status": "PASS",
+      "detail": "seed.sql executed"
+    },
+    "seed_run_2": {
+      "status": "PASS",
+      "detail": "seed.sql executed idempotently"
+    },
+    "cloud_counts": {
+      "status": "PASS",
+      "detail": "{\"horses\":6,\"parties\":4,\"party_roles\":5,\"dsls\":1,\"sales\":0,\"checkout_sessions\":0}"
+    },
+    "cloud_mulan_facts": {
+      "status": "PASS",
+      "detail": "60.00|65.00|5.00|0.50|0.50|75.00|2027-06-30"
+    },
+    "cloud_anon_published": {
+      "status": "PASS",
+      "detail": "1"
+    },
+    "cloud_anon_private": {
+      "status": "PASS",
+      "detail": "0"
+    }
+  },
+  "summary": {
+    "pass": 18,
+    "fail_or_not_run": 0
+  },
+  "blockers": []
+}

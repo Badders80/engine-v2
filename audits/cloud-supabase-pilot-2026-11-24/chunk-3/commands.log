@@ -1,0 +1,10 @@
+local parity check against protected local database
+R2 public object check
+protected local source normalized checksum check
+disposable full Supabase RLS/service-role check
+supabase start --workdir <disposable-stack> --yes
+cloud pre-migration linked project check
+supabase migration list --linked
+checks_pass=87
+checks_fail_or_not_run=0
+final_status=PASS

@@ -1,0 +1,7 @@
+Release Commit: b6bf8bb
+Schema Version: 00033
+pnpm verify: PASS (Engine: 434 passed / 1 skipped; Website: 66 passed; both builds success)
+just verify-db: PASS (invoked via VERIFY_DB_URL environment variable)
+Worktree: Clean release checkpoint
+Allowlist: CONTINUE.md, engine/tsconfig.json, .impeccable/, audits/, docs/plans/CLOUD-SUPABASE-PILOT-DOD-2026-11-24.md
+Note: Automatic just verify-db URL discovery is currently broken; requires explicit VERIFY_DB_URL.

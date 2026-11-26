@@ -1,0 +1,360 @@
+{
+  "chunk": 3,
+  "status": "PASS",
+  "target": "rkcptsghxovoeaycabah",
+  "checks": {
+    "local_schema_version": {
+      "status": "PASS",
+      "detail": "00033"
+    },
+    "local_count_horses": {
+      "status": "PASS",
+      "detail": "6"
+    },
+    "local_count_parties": {
+      "status": "PASS",
+      "detail": "4"
+    },
+    "local_count_party_roles": {
+      "status": "PASS",
+      "detail": "5"
+    },
+    "local_count_dsls": {
+      "status": "PASS",
+      "detail": "1"
+    },
+    "local_zero_sales": {
+      "status": "PASS",
+      "detail": "0"
+    },
+    "local_zero_checkout_sessions": {
+      "status": "PASS",
+      "detail": "0"
+    },
+    "local_hash_ed4560e3-3039-4c04-97aa-e52801d9e3db": {
+      "status": "PASS",
+      "detail": "Mulan The Brave (NZ)"
+    },
+    "local_order_ed4560e3-3039-4c04-97aa-e52801d9e3db": {
+      "status": "PASS",
+      "detail": "Mulan The Brave (NZ)"
+    },
+    "local_pedigree_ed4560e3-3039-4c04-97aa-e52801d9e3db": {
+      "status": "PASS",
+      "detail": "Mulan The Brave (NZ)"
+    },
+    "local_hash_fa4c599a-eb47-48a1-8c56-b7f8d460f038": {
+      "status": "PASS",
+      "detail": "I Stole A Manolo (NZ)"
+    },
+    "local_order_fa4c599a-eb47-48a1-8c56-b7f8d460f038": {
+      "status": "PASS",
+      "detail": "I Stole A Manolo (NZ)"
+    },
+    "local_pedigree_fa4c599a-eb47-48a1-8c56-b7f8d460f038": {
+      "status": "PASS",
+      "detail": "I Stole A Manolo (NZ)"
+    },
+    "local_hash_afa51a15-5fc3-4b75-aab5-ec2aed5468a9": {
+      "status": "PASS",
+      "detail": "Lady Ketchikan (NZ)"
+    },
+    "local_order_afa51a15-5fc3-4b75-aab5-ec2aed5468a9": {
+      "status": "PASS",
+      "detail": "Lady Ketchikan (NZ)"
+    },
+    "local_pedigree_afa51a15-5fc3-4b75-aab5-ec2aed5468a9": {
+      "status": "PASS",
+      "detail": "Lady Ketchikan (NZ)"
+    },
+    "local_hash_ddde8e6c-d44f-4db9-9dd0-03160d7209cb": {
+      "status": "PASS",
+      "detail": "First Gear (NZ)"
+    },
+    "local_order_ddde8e6c-d44f-4db9-9dd0-03160d7209cb": {
+      "status": "PASS",
+      "detail": "First Gear (NZ)"
+    },
+    "local_pedigree_ddde8e6c-d44f-4db9-9dd0-03160d7209cb": {
+      "status": "PASS",
+      "detail": "First Gear (NZ)"
+    },
+    "local_hash_cdc6a2bd-7727-4445-854b-db28a302023c": {
+      "status": "PASS",
+      "detail": "Prudentia (NZ)"
+    },
+    "local_order_cdc6a2bd-7727-4445-854b-db28a302023c": {
+      "status": "PASS",
+      "detail": "Prudentia (NZ)"
+    },
+    "local_pedigree_cdc6a2bd-7727-4445-854b-db28a302023c": {
+      "status": "PASS",
+      "detail": "Prudentia (NZ)"
+    },
+    "local_hash_d9442d9d-9ae5-4561-812b-d3b651ff0d0d": {
+      "status": "PASS",
+      "detail": "Hottathanafantasy (NZ)"
+    },
+    "local_order_d9442d9d-9ae5-4561-812b-d3b651ff0d0d": {
+      "status": "PASS",
+      "detail": "Hottathanafantasy (NZ)"
+    },
+    "local_pedigree_d9442d9d-9ae5-4561-812b-d3b651ff0d0d": {
+      "status": "PASS",
+      "detail": "Hottathanafantasy (NZ)"
+    },
+    "local_mulan_dsl": {
+      "status": "PASS",
+      "detail": "60.00|65.00|5.00|0.50|0.50|75.00|2027-06-30"
+    },
+    "r2_mulan-the-brave/01": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_mulan-the-brave/02": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_mulan-the-brave/03": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_i-stole-a-manolo/01": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_i-stole-a-manolo/02": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_i-stole-a-manolo/03": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_i-stole-a-manolo/04": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_lady-ketchikan/01": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_lady-ketchikan/02": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_lady-ketchikan/03": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_lady-ketchikan/04": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_lady-ketchikan/05": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_lady-ketchikan/06": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_first-gear/01": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_first-gear/02": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_first-gear/03": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_first-gear/04": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_prudentia/01": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_prudentia/02": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_prudentia/03": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_prudentia/04": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_prudentia/05": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_hottathanafantasy/01": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_hottathanafantasy/02": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "r2_overall": {
+      "status": "PASS",
+      "detail": "all 24 objects"
+    },
+    "local_source_unchanged": {
+      "status": "PASS",
+      "detail": "87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1"
+    },
+    "disposable_stack_start": {
+      "status": "PASS",
+      "detail": "isolated full Supabase stack"
+    },
+    "disposable_schema_version": {
+      "status": "PASS",
+      "detail": "00033"
+    },
+    "disposable_count_horses": {
+      "status": "PASS",
+      "detail": "6"
+    },
+    "disposable_count_parties": {
+      "status": "PASS",
+      "detail": "4"
+    },
+    "disposable_count_party_roles": {
+      "status": "PASS",
+      "detail": "5"
+    },
+    "disposable_count_dsls": {
+      "status": "PASS",
+      "detail": "1"
+    },
+    "disposable_zero_sales": {
+      "status": "PASS",
+      "detail": "0"
+    },
+    "disposable_zero_checkout_sessions": {
+      "status": "PASS",
+      "detail": "0"
+    },
+    "disposable_hash_ed4560e3-3039-4c04-97aa-e52801d9e3db": {
+      "status": "PASS",
+      "detail": "Mulan The Brave (NZ)"
+    },
+    "disposable_order_ed4560e3-3039-4c04-97aa-e52801d9e3db": {
+      "status": "PASS",
+      "detail": "Mulan The Brave (NZ)"
+    },
+    "disposable_pedigree_ed4560e3-3039-4c04-97aa-e52801d9e3db": {
+      "status": "PASS",
+      "detail": "Mulan The Brave (NZ)"
+    },
+    "disposable_hash_fa4c599a-eb47-48a1-8c56-b7f8d460f038": {
+      "status": "PASS",
+      "detail": "I Stole A Manolo (NZ)"
+    },
+    "disposable_order_fa4c599a-eb47-48a1-8c56-b7f8d460f038": {
+      "status": "PASS",
+      "detail": "I Stole A Manolo (NZ)"
+    },
+    "disposable_pedigree_fa4c599a-eb47-48a1-8c56-b7f8d460f038": {
+      "status": "PASS",
+      "detail": "I Stole A Manolo (NZ)"
+    },
+    "disposable_hash_afa51a15-5fc3-4b75-aab5-ec2aed5468a9": {
+      "status": "PASS",
+      "detail": "Lady Ketchikan (NZ)"
+    },
+    "disposable_order_afa51a15-5fc3-4b75-aab5-ec2aed5468a9": {
+      "status": "PASS",
+      "detail": "Lady Ketchikan (NZ)"
+    },
+    "disposable_pedigree_afa51a15-5fc3-4b75-aab5-ec2aed5468a9": {
+      "status": "PASS",
+      "detail": "Lady Ketchikan (NZ)"
+    },
+    "disposable_hash_ddde8e6c-d44f-4db9-9dd0-03160d7209cb": {
+      "status": "PASS",
+      "detail": "First Gear (NZ)"
+    },
+    "disposable_order_ddde8e6c-d44f-4db9-9dd0-03160d7209cb": {
+      "status": "PASS",
+      "detail": "First Gear (NZ)"
+    },
+    "disposable_pedigree_ddde8e6c-d44f-4db9-9dd0-03160d7209cb": {
+      "status": "PASS",
+      "detail": "First Gear (NZ)"
+    },
+    "disposable_hash_cdc6a2bd-7727-4445-854b-db28a302023c": {
+      "status": "PASS",
+      "detail": "Prudentia (NZ)"
+    },
+    "disposable_order_cdc6a2bd-7727-4445-854b-db28a302023c": {
+      "status": "PASS",
+      "detail": "Prudentia (NZ)"
+    },
+    "disposable_pedigree_cdc6a2bd-7727-4445-854b-db28a302023c": {
+      "status": "PASS",
+      "detail": "Prudentia (NZ)"
+    },
+    "disposable_hash_d9442d9d-9ae5-4561-812b-d3b651ff0d0d": {
+      "status": "PASS",
+      "detail": "Hottathanafantasy (NZ)"
+    },
+    "disposable_order_d9442d9d-9ae5-4561-812b-d3b651ff0d0d": {
+      "status": "PASS",
+      "detail": "Hottathanafantasy (NZ)"
+    },
+    "disposable_pedigree_d9442d9d-9ae5-4561-812b-d3b651ff0d0d": {
+      "status": "PASS",
+      "detail": "Hottathanafantasy (NZ)"
+    },
+    "disposable_mulan_dsl": {
+      "status": "PASS",
+      "detail": "60.00|65.00|5.00|0.50|0.50|75.00|2027-06-30"
+    },
+    "disposable_unpublished_fixture": {
+      "status": "PASS",
+      "detail": "00000000-0000-4000-8000-000000000001"
+    },
+    "anon_published": {
+      "status": "PASS",
+      "detail": "1"
+    },
+    "anon_private": {
+      "status": "PASS",
+      "detail": "0"
+    },
+    "service_private": {
+      "status": "PASS",
+      "detail": "1"
+    },
+    "anon_write_denied": {
+      "status": "PASS",
+      "detail": "401"
+    },
+    "service_write_reaches_constraints": {
+      "status": "PASS",
+      "detail": "400"
+    },
+    "write_boundary_no_mutation": {
+      "status": "PASS",
+      "detail": "6"
+    },
+    "cloud_pre_migration": {
+      "status": "PASS",
+      "detail": "expected: 00033 not yet applied"
+    }
+  },
+  "summary": {
+    "pass": 87,
+    "fail_or_not_run": 0
+  },
+  "blockers": []
+}

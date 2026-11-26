@@ -1,0 +1,10 @@
+Deterministic Seed: supabase/seed.sql
+Parity Manifest: audits/cloud-supabase-pilot-2026-11-24/chunk-2/parity_manifest.json
+R2 Manifest: audits/cloud-supabase-pilot-2026-11-24/chunk-2/r2_manifest.json
+Disposable Target: Docker postgres:17 (pilot-disposable-final-v5)
+Migration Result: Core schema active. LIMITATION: Supabase-specific roles (anon, service_role) and auth schema are absent in bare Postgres, leading to expected policy/trigger errors that do not affect core table structure.
+Seed Run 1: Success (6 horses, 1 published DSL)
+Seed Run 2: Success (Idempotency verified)
+Counts: Horses(6), Parties(4), Roles(5), Published DSLs(1)
+Mulan Terms: wholesale=60.00, retail=65.00, listed=5.00, min=0.50, step=0.50, split=75.00, expiry=2027-06-30
+Pedigree: 15 nodes per horse

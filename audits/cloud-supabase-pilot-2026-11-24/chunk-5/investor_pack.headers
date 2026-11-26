@@ -1,0 +1,13 @@
+HTTP/1.1 200 OK
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+cache-control: no-store
+content-disposition: inline; filename="mulan-the-brave-investor-pack-draft.pdf"
+content-type: application/pdf
+x-content-type-options: nosniff
+x-pdf-page-count: 15
+x-pdf-sha256: 05d915e968309e5377aa68f45b8cbb6c83bc9c8860ea715b16fe22c7078038d3
+Date: Tue, 24 Nov 2026 10:48:20 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+

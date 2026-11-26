@@ -1,0 +1,8 @@
+supabase migration list --linked
+cloud business-row preflight
+supabase db push --linked --yes
+supabase db query --linked --file supabase/seed.sql (run 1)
+supabase db query --linked --file supabase/seed.sql (run 2)
+checks_pass=18
+checks_fail_or_not_run=0
+final_status=PASS

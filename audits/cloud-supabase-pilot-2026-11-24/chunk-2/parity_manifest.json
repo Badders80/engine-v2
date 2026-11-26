@@ -1,0 +1,100 @@
+{
+  "horses": {
+    "count": 6,
+    "records": {
+      "ed4560e3-3039-4c04-97aa-e52801d9e3db": {
+        "name": "Mulan The Brave (NZ)",
+        "content_hash": "c3462084f719b9f5ddcbbad4b098ea49abbcfba96be5bcce3a9d06909128ea31",
+        "image_count": 3,
+        "image_order": [
+          1,
+          2,
+          3
+        ],
+        "pedigree_count": 15
+      },
+      "fa4c599a-eb47-48a1-8c56-b7f8d460f038": {
+        "name": "I Stole A Manolo (NZ)",
+        "content_hash": "71b8f8e7ae17772016fd5a1bbf401281bf977c8e502bc3aea70b2b7fb0bd3ad0",
+        "image_count": 4,
+        "image_order": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "pedigree_count": 15
+      },
+      "afa51a15-5fc3-4b75-aab5-ec2aed5468a9": {
+        "name": "Lady Ketchikan (NZ)",
+        "content_hash": "bc4ebf9fde84f1aff90c01a7386c090690d60e60636e7b86e0826b78b306548b",
+        "image_count": 6,
+        "image_order": [
+          1,
+          2,
+          6,
+          3,
+          4,
+          5
+        ],
+        "pedigree_count": 15
+      },
+      "ddde8e6c-d44f-4db9-9dd0-03160d7209cb": {
+        "name": "First Gear (NZ)",
+        "content_hash": "ce05ee0e5fffef1226bc310251486d8150aa380c6f28ba39ed81a706e9c041d9",
+        "image_count": 4,
+        "image_order": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "pedigree_count": 15
+      },
+      "cdc6a2bd-7727-4445-854b-db28a302023c": {
+        "name": "Prudentia (NZ)",
+        "content_hash": "92f8804f19123e47c6bb59a018deb1ec050123b11a699d9186b468fe4095cd90",
+        "image_count": 5,
+        "image_order": [
+          5,
+          1,
+          2,
+          3,
+          4
+        ],
+        "pedigree_count": 15
+      },
+      "d9442d9d-9ae5-4561-812b-d3b651ff0d0d": {
+        "name": "Hottathanafantasy (NZ)",
+        "content_hash": "013cb435764b3ccbbc48acea04d032dcb1c3420382639f9a956d5450e5f66fb3",
+        "image_count": 2,
+        "image_order": [
+          1,
+          2
+        ],
+        "pedigree_count": 15
+      }
+    }
+  },
+  "parties": {
+    "count": 4
+  },
+  "party_roles": {
+    "count": 5
+  },
+  "dsls": {
+    "count": 1,
+    "published_count": 1,
+    "records": {
+      "ff316bf4-dce2-4160-b502-c89b58adf632": {
+        "wholesale": "60.00",
+        "retail": "65.00",
+        "listed_stake": "5.00",
+        "min_stake": "0.50",
+        "step": "0.50",
+        "investor_split": "75.00",
+        "end_date": "2027-06-30"
+      }
+    }
+  }
+}

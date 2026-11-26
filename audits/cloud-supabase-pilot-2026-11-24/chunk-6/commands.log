@@ -1,0 +1,19 @@
+record backup and branch capability
+logical pg_dump backup of active pilot
+pause pilot project sjzhbssggonojtodcuzb
+resume temp project bnxytinikttypaxixemw
+link temp project bnxytinikttypaxixemw
+replay schema into disposable target before data restore
+clear disposable public data before restore
+restore logical backup atomically with constraint and trigger enforcement deferred
+verify restored foreign keys and DSL party roles
+reset disposable target schemas
+replay migrations to disposable target
+seed disposable target twice
+pause temp project bnxytinikttypaxixemw
+resume pilot project sjzhbssggonojtodcuzb
+link pilot project sjzhbssggonojtodcuzb
+verify active pilot after temp cleanup
+checks_pass=89
+checks_fail_or_not_run=0
+final_status=PASS

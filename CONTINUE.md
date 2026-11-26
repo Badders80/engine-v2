@@ -2,9 +2,35 @@
 
 > Shape (LOCKED): **Next action · State · Ledger · Blocked**. Chat is not storage.
 
-**Next action:** open `audits/cloud-supabase-pilot-2026-11-24/chunk-6/result.json`,
-review the last saved failure, then rerun `scripts/run-chunk.sh 6`; the runner now
-uses migrations plus a data-only backup restore and automatically recovers the pilot.
+**Next action:** plan the deferred V2 Website integration against the accepted
+cloud engine. Do not change website configuration until that focused milestone
+is scoped and approved.
+
+## State — 2026-11-26
+
+- **Chunk 7 is complete with one accepted operational warning.** The V2 DSL
+  Engine cloud DB and runtime connection are accepted as the engine SSOT.
+  `pnpm verify`, the local database gate and cloud-to-local rollback all pass.
+  Kimi accepts the migration scope; its warning is limited to forced external
+  termination potentially bypassing the pilot-restoration EXIT trap.
+- **Cloud pilot Chunk 6 is ACCEPTED.** The isolated durability proof passes
+  89/89 checks: data-only restore, FK/role integrity, restored parity and RLS,
+  schema/data reset, 33-migration replay, two idempotent seed runs, replayed
+  parity and RLS, pilot recovery and unchanged protected source.
+- **Cloud V2 database is the accepted engine SSOT.** Active pilot
+  `sjzhbssggonojtodcuzb` is `ACTIVE_HEALTHY` at schema `00033` with 6 horses,
+  4 parties, 5 roles, 1 DSL, 1 Published DSL, 0 sales and 0 checkouts. Disposable
+  project `bnxytinikttypaxixemw` is paused.
+- **Hosted engine deployment is a separate decision.** Chunk 7 moves the engine
+  runtime connection to cloud and proves the cloud DB as SSOT; deploying the
+  engine application on remote infrastructure remains deferred.
+- **Website scope is explicitly deferred.** Chunk 5 remains useful integration
+  evidence, but its website process was started with temporary runtime cloud
+  variables. Persistent V2 Website plumbing, deployment and cutover are not part
+  of Chunk 7.
+- **Protected local source is unchanged.** The scoped application-schema hash is
+  `c90b902d0ca917989f8e0ae7a22e0ae4666aabd24b4f48907054224eb40adf2a`; the
+  historical all-schema hash is `87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1`.
 
 ## State — 2026-11-25
 
@@ -281,6 +307,8 @@ continues through the horse-intake work above.**
 
 | date | what | repo | commit | state |
 |---|---|---|---|---|
+| 2026-11-26 | V2 DSL Engine cloud SSOT handoff | engine_v2/website; Supabase cloud | this commit | Chunk 7 PASS with accepted warning; gates and rollback pass; website plumbing and engine hosting deferred |
+| 2026-11-26 | Cloud pilot Chunk 6 isolated restore/reset durability proof | engine_v2/website; Supabase cloud | this commit | ACCEPTED; 89/89 checks; pilot healthy, disposable paused; website plumbing deferred |
 | 2026-11-25 | Cloud pilot Chunks 4–5 accepted; Chunk 6 durability proof wrapped mid-run | engine_v2/website; Supabase cloud | this commit | Chunk 5 PASS 27/27; pilot healthy; Chunk 6 BLOCKED pending rerun |
 | 2026-11-24 | Hottathanafantasy soft content founder-approved and saved | engine_v2/website; local Supabase | this commit | done; DB hashes match approved source; 105 / 127 / 58 words |
 | 2026-11-24 | Wrap after interrupted Hottathanafantasy soft-content save | engine_v2/website; local Supabase | this commit | approved copy preserved; DB remains unfilled |
@@ -329,52 +357,20 @@ continues through the horse-intake work above.**
 
 ## Blocked
 
-- **Chunk 6 durability proof is incomplete.** The last saved
-  `audits/cloud-supabase-pilot-2026-11-24/chunk-6/result.json` is the old restore
-  failure. The runner now replays schema into the disposable target before a
-  data-only restore, then resets/replays/seeds and checks parity twice. Rerun
-  `scripts/run-chunk.sh 6`; do not treat the temporary project as accepted yet.
+- **Website integration is the next planned milestone.** Plan persistent V2
+  Website configuration, SSR/middleware wiring, deployment and rollback before
+  changing configuration.
+- **Hosted engine deployment remains deferred.** The accepted endpoint proves
+  the engine runtime connection and cloud SSOT, not a remote engine deployment.
 - **Disposable durability project** `bnxytinikttypaxixemw` is paused. Its mode-600
-  password is `/home/evo/.supabase/pilots/bnxytinikttypaxixemw.dbpass`. Chunk 6
-  reuses this project, pauses it at exit and resumes/relinks the pilot.
-- **Chunk 7 remains locked** until Chunk 6 produces a PASS and is accepted.
-
-- **Hottathanafantasy's approved soft-content copy remains unseeded.** It is
-  saved in local Supabase, but the local proof data is not migration-backed.
-  Preserve this copy for replay after a reset or hosted migration:
-
-```text
-About the horse
-Hottathanafantasy is a New Zealand-bred bay filly foaled on 24 October 2023, by Contributer out of Whiffle. Bred by Goldeye Trust, she is prepared by Lance O’Sullivan and Andrew Scott at Wexford Stables in Matamata.
-
-She remains unraced. Wexford’s Andrew Scott described her as “a snappy little filly who came a long way very quickly,” reflecting the regard for her early development within the stable.
-
-Wexford Stables continues the legacy of Hall of Fame trainer Dave O’Sullivan, with the O’Sullivan–Scott partnership having prepared more than 600 winners and Group 1 winners including Waitak, Molly Bloom and Rocket Spade. Hottathanafantasy is developing inside that established programme.
-
-Racing outlook and pedigree
-Contributer was a dual Group 1 winner, taking the Chipping Norton Stakes over 1600m and Ranvet Stakes over 2000m in Australia. By High Chaparral and out of Serisia, he brings the Sadler’s Wells and European classic-distance influence associated with his sire line. His other notable wins included the Group 2 Apollo Stakes, Group 3 David Jones Cup and Listed Wolferton Handicap.
-
-Whiffle is by Red Ransom, while the next dam, Whist, is by Mr. Prospector. The family continues through Wajd, by Northern Dancer, and Dahlia, winner of 15 races across four countries, including two King George VI and Queen Elizabeth Stakes. That background gives Hottathanafantasy a pedigree shaped by proven middle-distance and staying influences. Her distance range will be determined by the Wexford team as she develops.
-
-Race expectation
-Hottathanafantasy remains unraced, with no official starts recorded. Her trial and race programme will be set by the Wexford team according to fitness, education and nominations. No debut date or target is fixed. Members will receive stable updates as her preparation develops and will be notified once the next step is confirmed and entered in the race record.
-```
-
+  password is `/home/evo/.supabase/pilots/bnxytinikttypaxixemw.dbpass`.
+- **V2 Website cloud plumbing is deferred.** Do not treat the Chunk 5 temporary
+  runtime connection or dirty SSR/middleware worktree files as the permanent
+  website integration. Keep them out of the engine migration release.
 - **Lifecycle implementation is still uncommitted.** The lifecycle utility,
   tests, operator-surface wiring and legal-gate correction are present on
   `dsl-sidequest` but not committed. Preserve them with the pre-existing
-  `engine/tsconfig.json` and `website/.impeccable/` worktree changes; do not reset
-  the branch before reviewing and committing that code.
-- **Hosted v2 replay** — `rkcptsghxovoeaycabah.supabase.co` is unreachable from
-  this environment. Re-run migrations and verify the six horse rows, R2 counts,
-  soft content, trainer/owner parties and the Mulan DSL against the hosted target
-  before relying on it.
-- **Local proof data is not migration-backed** — horse rows, trainer parties and
-  saved soft content live in local Supabase only. A reset removes them; preserve
-  them in an idempotent seed or re-enter through the operator UI.
-- **Trainer rollout is on hold** by founder decision. Resolve duplicate matching
-  and hosted-v2 access before turning the three local trainer profiles into a
-  durable seed.
+  `engine/tsconfig.json` and `website/.impeccable/` worktree changes.
 
 - **Cloudflare Access** on the engine host — `/sales` has no in-app auth; do not
   expose the host without it.

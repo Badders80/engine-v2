@@ -1,0 +1,27 @@
+local_schema_version	PASS	00033
+local_count_horses	PASS	6
+local_count_parties	PASS	4
+local_count_party_roles	PASS	5
+local_count_dsls	PASS	1
+local_zero_sales	PASS	0
+local_zero_checkout_sessions	PASS	0
+local_hash_ed4560e3-3039-4c04-97aa-e52801d9e3db	PASS	Mulan The Brave (NZ)
+local_order_ed4560e3-3039-4c04-97aa-e52801d9e3db	PASS	Mulan The Brave (NZ)
+local_pedigree_ed4560e3-3039-4c04-97aa-e52801d9e3db	PASS	Mulan The Brave (NZ)
+local_hash_fa4c599a-eb47-48a1-8c56-b7f8d460f038	PASS	I Stole A Manolo (NZ)
+local_order_fa4c599a-eb47-48a1-8c56-b7f8d460f038	PASS	I Stole A Manolo (NZ)
+local_pedigree_fa4c599a-eb47-48a1-8c56-b7f8d460f038	PASS	I Stole A Manolo (NZ)
+local_hash_afa51a15-5fc3-4b75-aab5-ec2aed5468a9	PASS	Lady Ketchikan (NZ)
+local_order_afa51a15-5fc3-4b75-aab5-ec2aed5468a9	PASS	Lady Ketchikan (NZ)
+local_pedigree_afa51a15-5fc3-4b75-aab5-ec2aed5468a9	PASS	Lady Ketchikan (NZ)
+local_hash_ddde8e6c-d44f-4db9-9dd0-03160d7209cb	PASS	First Gear (NZ)
+local_order_ddde8e6c-d44f-4db9-9dd0-03160d7209cb	PASS	First Gear (NZ)
+local_pedigree_ddde8e6c-d44f-4db9-9dd0-03160d7209cb	PASS	First Gear (NZ)
+local_hash_cdc6a2bd-7727-4445-854b-db28a302023c	PASS	Prudentia (NZ)
+local_order_cdc6a2bd-7727-4445-854b-db28a302023c	PASS	Prudentia (NZ)
+local_pedigree_cdc6a2bd-7727-4445-854b-db28a302023c	PASS	Prudentia (NZ)
+local_hash_d9442d9d-9ae5-4561-812b-d3b651ff0d0d	PASS	Hottathanafantasy (NZ)
+local_order_d9442d9d-9ae5-4561-812b-d3b651ff0d0d	PASS	Hottathanafantasy (NZ)
+local_pedigree_d9442d9d-9ae5-4561-812b-d3b651ff0d0d	PASS	Hottathanafantasy (NZ)
+local_mulan_dsl	PASS	60.00|65.00|5.00|0.50|0.50|75.00|2027-06-30
+local_source_unchanged	PASS	87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1

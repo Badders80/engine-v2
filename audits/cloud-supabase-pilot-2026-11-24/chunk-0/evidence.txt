@@ -1,0 +1,11 @@
+Local Reference Raw Hash: 20d3e6262317f4bcfed0c9d2cd7825d863aed72253a715d41932ca187b52bc62
+Local Reference Normalized Hash: 87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1
+--------------------------------------------------
+20d3e6262317f4bcfed0c9d2cd7825d863aed72253a715d41932ca187b52bc62  /home/evo/evolution/engine_v2/website/audits/cloud-supabase-pilot-2026-11-24/chunk-0/local_reference_dump.sql
+Target Ref: rkcptsghxovoeaycabah
+Project Status: COMING_UP (Active Healthy pending)
+Migration History: Empty (No remote migrations found)
+PITR: Disabled
+Branches: Supported (CLI), 0 current
+Temp Project: Supported (CLI)
+Selected Restore Strategy: Temporary Isolated Project

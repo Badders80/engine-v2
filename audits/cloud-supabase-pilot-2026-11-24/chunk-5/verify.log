@@ -1,0 +1,203 @@
+$ pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build
+$ pnpm --recursive --if-present run typecheck
+Scope: 2 of 3 workspace projects
+engine typecheck$ next typegen && tsc --noEmit
+website typecheck$ next typegen && tsc --noEmit
+engine typecheck: Generating route types...
+website typecheck: Generating route types...
+engine typecheck: ✓ Route types generated successfully
+website typecheck: ✓ Route types generated successfully
+website typecheck: Done
+engine typecheck: Done
+$ pnpm --recursive --if-present run lint
+Scope: 2 of 3 workspace projects
+engine lint$ eslint . --max-warnings=0
+website lint$ eslint . --max-warnings=0
+website lint: Done
+engine lint: Done
+$ bash scripts/assert-no-anti-patterns.sh && bash scripts/assert-operations-doc.sh && bash scripts/assert-design-tokens.sh && bash scripts/assert-read-policies.sh && bash scripts/assert-search-layer.sh && bash scripts/assert-legal-templates.sh && bash scripts/assert-purchase-fences.sh && bash scripts/assert-email-fences.sh && pnpm --recursive --if-present run test
+OK: 0 of 10 banned legacy tokens across 345 files.
+OK: engine/OPERATIONS.md present (482 lines).
+[32mdesign enforcement: clean[0m [2m(102 files scanned, theme file exempt)[0m
+[32mread policy enforcement: clean[0m [2m(6 policies, 6 grants, no direct reads)[0m
+[2msearch layer — website/[0m
+  [32mok[0m   website/src/app/robots.ts exists
+  [32mok[0m   website/src/app/sitemap.ts exists
+  [32mok[0m   website/src/app/marketplace/page.tsx renders per request
+  [32mok[0m   website/src/app/marketplace/[slug]/page.tsx renders per request
+  [32mok[0m   website/src/app/sitemap.ts renders per request
+  [32mok[0m   website/src/app/robots.ts reads nothing and stays static
+  [32mok[0m   the canonical host is the www host
+  [32mok[0m   the apex host appears as a URL nowhere in the app
+  [32mok[0m   robots.txt disallows /mystable
+  [32mok[0m   robots.txt disallows /login
+  [32mok[0m   robots.txt disallows /checkout
+  [32mok[0m   the sitemap derives its set from the read layer
+  [32mok[0m   the retired /horses/ path appears nowhere
+  [32mok[0m   every asset path resolves (21 referenced)
+[32msearch layer: clean[0m [2m(5 rule groups)[0m
+[32mok[0m eight legal prose files present
+[32mok[0m SHA256SUMS verifies for all eight files
+[32mok[0m no banned term in the raw corpus
+[32mok[0m SA zero soft slots, PDS all four
+[32mok[0m token union exhaustive and matched, braces balanced
+[32mok[0m compiler wired to the preview and the tests
+[32mok[0m legal templates
+[2mpurchase fences — website/[0m
+  [32mok[0m   00012_accounts_signup.sql populates public.accounts from auth.users
+  [32mok[0m   website/src/ imports nothing from engine/ or sandbox/rebuild
+  [32mok[0m   website/src/ holds no Stripe or service-role secret
+  [32mok[0m   website/src/ performs no pricing math or template compilation
+  [32mok[0m   only website/src/lib/mystable.ts queries accounts/sales; all other reads target dsls
+  [32mok[0m   verbatim refund sentence wired into BuyFlowModal.tsx
+  [32mok[0m   zero day-count expressions in buy flow copy
+  [32mok[0m   no "NZTR-verified member" claim in website/src/
+  [32mok[0m   website/src/app/mystable/page.tsx renders per request (force-dynamic)
+  [32mok[0m   no Stripe secret literal in any tracked file
+[32mpurchase fences: clean[0m [2m(7 rule groups)[0m
+[2memail fences — engine/ & website/[0m
+  [32mok[0m   EMAIL_KINDS contains the exact four email kinds and no fifth kind
+  [32mok[0m   canonical MyStable URL https://www.evolutionstables.nz/mystable present in engine/src/lib/email.ts
+  [32mok[0m   zero bare apex URLs in engine/src/lib/email.ts
+  [32mok[0m   zero Gmail SMTP references (smtp.gmail.com / nodemailer) in engine/src/ and website/src/
+  [32mok[0m   website/src/ holds zero email imports and zero ENGINE_EMAIL_* / ENGINE_FOUNDER_EMAIL references
+[32memail fences: clean[0m [2m(4 rule groups)[0m
+Scope: 2 of 3 workspace projects
+engine test$ vitest run
+website test$ vitest run
+engine test:  RUN  v3.2.7 /home/evo/evolution/engine_v2/website/engine
+website test:  RUN  v3.2.7 /home/evo/evolution/engine_v2/website/website
+website test:  ✓ tests/scroll-reveal.test.ts (3 tests) 3ms
+website test:  ✓ tests/nav-motion.test.ts (3 tests) 2ms
+website test:  ✓ tests/page-foundation.test.ts (3 tests) 3ms
+website test:  ✓ tests/scaffold.test.ts (1 test) 2ms
+website test:  ✓ tests/search.test.ts (20 tests) 11ms
+engine test:  ✓ tests/storage.test.ts (43 tests) 17ms
+website test:  ✓ tests/status.test.ts (9 tests) 14ms
+website test:  ✓ tests/listings.test.ts (16 tests) 27ms
+engine test:  ✓ tests/loveracing-fetch.test.ts (21 tests) 44ms
+website test:  ✓ tests/purchase-flow.test.ts (11 tests) 15ms
+website test:  Test Files  8 passed (8)
+website test:       Tests  66 passed (66)
+website test:    Start at  23:48:59
+website test:    Duration  673ms (transform 530ms, setup 0ms, collect 1.29s, tests 77ms, environment 1ms, prepare 858ms)
+engine test:  ✓ tests/legal-package.test.ts (3 tests) 70ms
+engine test:  ✓ tests/legal-compile.test.ts (34 tests) 43ms
+engine test:  ✓ tests/checkout-reservation.test.ts (7 tests) 41ms
+engine test:  ✓ tests/email.test.ts (10 tests) 38ms
+engine test:  ✓ tests/purchase.test.ts (10 tests) 59ms
+engine test:  ✓ tests/chunk4.test.ts (20 tests) 73ms
+website test: Done
+engine test:  ✓ tests/stripe-webhook.test.ts (11 tests) 85ms
+engine test:  ✓ tests/legal-templates.test.ts (15 tests) 21ms
+engine test:  ✓ tests/dsl-save.test.ts (27 tests) 15ms
+engine test:  ✓ tests/pricing.test.ts (26 tests) 5ms
+engine test:  ✓ tests/dsl-edit.test.ts (14 tests) 6ms
+engine test:  ✓ tests/loveracing.test.ts (18 tests) 6ms
+engine test:  ✓ tests/chunk3.test.ts (17 tests) 16ms
+engine test:  ✓ tests/soft-content.test.ts (6 tests) 5ms
+engine test:  ✓ tests/nztr-disclosure.test.ts (29 tests) 6ms
+engine test:  ✓ tests/structure.test.ts (9 tests) 6ms
+engine test:  ✓ tests/dsl-images.test.ts (11 tests) 5ms
+engine test:  ✓ tests/readiness.test.ts (18 tests) 11ms
+engine test:  ✓ tests/term.test.ts (15 tests) 6ms
+engine test:  ✓ tests/dsl-gate.test.ts (29 tests) 5ms
+engine test:  ✓ tests/term-sheet.test.ts (11 tests) 6ms
+engine test:  ✓ tests/image-order.test.ts (6 tests) 4ms
+engine test:  ✓ tests/dsl-lifecycle.test.ts (7 tests) 3ms
+engine test:  ✓ tests/narrative-parity.test.ts (7 tests) 5ms
+engine test:  ✓ tests/scaffold.test.ts (1 test) 2ms
+engine test:  ✓ tests/slug.test.ts (6 tests) 4ms
+engine test:  ✓ tests/social.test.ts (3 tests) 3ms
+engine test:  ↓ tests/chunk4-local-fixture.test.ts (1 test | 1 skipped)
+engine test:  Test Files  29 passed | 1 skipped (30)
+engine test:       Tests  434 passed | 1 skipped (435)
+engine test:    Start at  23:48:59
+engine test:    Duration  1.53s (transform 1.29s, setup 0ms, collect 3.60s, tests 611ms, environment 4ms, prepare 2.33s)
+engine test: Done
+$ pnpm --recursive --if-present run build
+Scope: 2 of 3 workspace projects
+engine build$ next build
+website build$ next build
+engine build:    ▲ Next.js 15.5.27
+engine build:    - Environments: .env.local
+engine build:    - Experiments (use with caution):
+engine build:      · serverActions
+website build:    ▲ Next.js 15.5.27
+website build:    - Environments: .env.local
+engine build:    Creating an optimized production build ...
+website build:    Creating an optimized production build ...
+website build: <w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (113kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+website build: <w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (268kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+engine build:  ✓ Compiled successfully in 2.4s
+engine build:    Linting and checking validity of types ...
+website build:  ✓ Compiled successfully in 4.1s
+website build:    Linting and checking validity of types ...
+engine build:    Collecting page data ...
+website build:    Collecting page data ...
+website build:    Generating static pages (0/5) ...
+engine build:    Generating static pages (0/11) ...
+engine build:    Generating static pages (2/11) 
+engine build:    Generating static pages (5/11) 
+engine build:    Generating static pages (8/11) 
+website build:    Generating static pages (1/5) 
+website build:    Generating static pages (2/5) 
+website build:    Generating static pages (3/5) 
+website build:  ✓ Generating static pages (5/5)
+engine build:  ✓ Generating static pages (11/11)
+engine build:    Finalizing page optimization ...
+engine build:    Collecting build traces ...
+website build:    Finalizing page optimization ...
+website build:    Collecting build traces ...
+website build: Route (app)                                 Size  First Load JS
+website build: ┌ ○ /                                      916 B         112 kB
+website build: ├ ○ /_not-found                            994 B         104 kB
+website build: ├ ƒ /login                                 164 B         106 kB
+website build: ├ ƒ /marketplace                           172 B         111 kB
+website build: ├ ƒ /marketplace/[slug]                  4.58 kB         116 kB
+website build: ├ ƒ /mystable                              164 B         106 kB
+website build: ├ ○ /robots.txt                            127 B         103 kB
+website build: └ ƒ /sitemap.xml                           127 B         103 kB
+website build: + First Load JS shared by all             103 kB
+website build:   ├ chunks/180-3697e50c25bfe1a3.js       46.4 kB
+website build:   ├ chunks/3c63a50f-df0fb5ce01fda6fb.js  54.2 kB
+website build:   └ other shared chunks (total)          1.92 kB
+website build: ƒ Middleware                             94.7 kB
+website build: ○  (Static)   prerendered as static content
+website build: ƒ  (Dynamic)  server-rendered on demand
+website build: Done
+engine build: Route (app)                                 Size  First Load JS
+engine build: ┌ ƒ /                                      189 B         106 kB
+engine build: ├ ○ /_not-found                            994 B         104 kB
+engine build: ├ ƒ /api/dsl/[id]/legal-preview            140 B         103 kB
+engine build: ├ ƒ /api/purchase/checkout                 140 B         103 kB
+engine build: ├ ƒ /api/purchase/documents                140 B         103 kB
+engine build: ├ ƒ /api/purchase/expire                   140 B         103 kB
+engine build: ├ ƒ /api/purchase/identity                 140 B         103 kB
+engine build: ├ ƒ /api/purchase/quote                    140 B         103 kB
+engine build: ├ ƒ /api/stripe/webhook                    140 B         103 kB
+engine build: ├ ƒ /dsl                                   189 B         106 kB
+engine build: ├ ƒ /dsl/[id]                              189 B         106 kB
+engine build: ├ ƒ /dsl/[id]/edit                         124 B         114 kB
+engine build: ├ ƒ /dsl/[id]/legal                       1.3 kB         107 kB
+engine build: ├ ƒ /dsl/new                               123 B         114 kB
+engine build: ├ ƒ /horses                                189 B         106 kB
+engine build: ├ ƒ /horses/[id]                         1.77 kB         108 kB
+engine build: ├ ƒ /horses/[id]/edit                      189 B         106 kB
+engine build: ├ ƒ /horses/new                            189 B         106 kB
+engine build: ├ ƒ /owners                                189 B         106 kB
+engine build: ├ ƒ /owners/[id]                           189 B         106 kB
+engine build: ├ ƒ /owners/[id]/edit                    1.39 kB         107 kB
+engine build: ├ ƒ /owners/new                          1.39 kB         107 kB
+engine build: ├ ƒ /sales                                 189 B         106 kB
+engine build: ├ ƒ /trainers                              189 B         106 kB
+engine build: ├ ƒ /trainers/[id]                         189 B         106 kB
+engine build: ├ ƒ /trainers/[id]/edit                  1.39 kB         107 kB
+engine build: └ ƒ /trainers/new                        1.39 kB         107 kB
+engine build: + First Load JS shared by all             103 kB
+engine build:   ├ chunks/180-3697e50c25bfe1a3.js       46.4 kB
+engine build:   ├ chunks/3c63a50f-df0fb5ce01fda6fb.js  54.2 kB
+engine build:   └ other shared chunks (total)          1.92 kB
+engine build: ○  (Static)   prerendered as static content
+engine build: ƒ  (Dynamic)  server-rendered on demand
+engine build: Done

@@ -1,0 +1,36 @@
+NOTICE:  drop cascades to 34 other objects
+DETAIL:  drop cascades to type payment_model
+drop cascades to type close_style
+drop cascades to type status
+drop cascades to type kyc_status
+drop cascades to table horses
+drop cascades to table dsls
+drop cascades to table accounts
+drop cascades to table sales
+drop cascades to function assert_dsl_available()
+drop cascades to function dsl_term_months(date,date)
+drop cascades to function assert_payment_model_eligible()
+drop cascades to function handle_auth_user_created()
+drop cascades to trigger on_auth_user_created on table auth.users
+drop cascades to table checkout_sessions
+drop cascades to function release_checkout_stake(uuid,text)
+drop cascades to function expire_checkout_stakes()
+drop cascades to function sell_stake_atomically(uuid,numeric)
+drop cascades to function reserve_checkout_stake(uuid,uuid,text,text,text,numeric,numeric,date,text,text,text,text,integer)
+drop cascades to table parties
+drop cascades to table party_roles
+drop cascades to function assert_dsl_status_transition()
+drop cascades to function assert_dsl_party_roles()
+drop cascades to function assert_party_editable()
+drop cascades to function assert_party_role_removal()
+drop cascades to function assert_horse_editable()
+drop cascades to function narrative_trim(text)
+drop cascades to function resolve_narrative(uuid,uuid,uuid)
+drop cascades to function record_sale_atomically(uuid,text,integer,text,text)
+drop cascades to function close_dsl(uuid,text,text)
+drop cascades to function refuse_sales_mutation()
+drop cascades to function resolve_paid_unfulfilled(uuid,text,text)
+drop cascades to function assert_dsl_not_closed()
+drop cascades to function record_checkout_acceptance(uuid,jsonb,text)
+drop cascades to function assert_checkout_acceptance_transition()
+NOTICE:  drop cascades to table supabase_migrations.schema_migrations

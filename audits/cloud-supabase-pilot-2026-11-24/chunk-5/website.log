@@ -1,0 +1,25 @@
+$ next dev --port 3000
+   ▲ Next.js 15.5.27
+   - Local:        http://localhost:3000
+   - Network:      http://10.255.255.254:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 1182ms
+ ✓ Compiled /middleware in 232ms (174 modules)
+ ○ Compiling / ...
+ ✓ Compiled / in 1076ms (677 modules)
+ GET / 200 in 1474ms
+ GET / 200 in 76ms
+ ○ Compiling /marketplace ...
+ ✓ Compiled /marketplace in 921ms (751 modules)
+ GET /marketplace 200 in 1297ms
+ ✓ Compiled /marketplace/[slug] in 318ms (760 modules)
+ GET /marketplace/mulan-the-brave 200 in 993ms
+ GET / 200 in 96ms
+ ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+ GET /marketplace 200 in 185ms
+ GET /marketplace/mulan-the-brave 200 in 168ms
+[ELIFECYCLE] Command failed.
+[?25h

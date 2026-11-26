@@ -1,0 +1,26 @@
+{
+  "chunk": 7,
+  "status": "PASS_WITH_ACCEPTED_WARNING",
+  "scope": "engine_cloud_handoff_website_deferred",
+  "checks": {
+    "pnpm_verify": "PASS",
+    "verify_db": "PASS",
+    "cloud_pilot": "ACTIVE_HEALTHY",
+    "cloud_schema": "00033",
+    "cloud_counts": "6/4/5/1/1/0/0",
+    "rollback": "PASS",
+    "release_scope": "PASS",
+    "secret_scan": "PASS",
+    "independent_audit": "WARN_ACCEPTED"
+  },
+  "accepted_warnings": [
+    {
+      "source": "kimi-k2.7-code",
+      "summary": "Forced external termination can bypass the runner EXIT trap after the active pilot is paused. The runner performs no active-pilot data reset or local-source write; post-run project states must be checked after forced termination."
+    }
+  ],
+  "deferred": {
+    "website_plumbing": "DEFERRED",
+    "engine_hosting": "DEFERRED"
+  }
+}

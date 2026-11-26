@@ -1,0 +1,120 @@
+{
+  "chunk": 5,
+  "status": "PASS",
+  "target": "sjzhbssggonojtodcuzb",
+  "checks": {
+    "chunk4_accepted": {
+      "status": "PASS",
+      "detail": "ACCEPTED"
+    },
+    "chunk4_evidence": {
+      "status": "PASS",
+      "detail": "{\"pass\":18,\"fail_or_not_run\":0}"
+    },
+    "chunk4_target": {
+      "status": "PASS",
+      "detail": "sjzhbssggonojtodcuzb"
+    },
+    "project_ref": {
+      "status": "PASS",
+      "detail": "sjzhbssggonojtodcuzb"
+    },
+    "project_status": {
+      "status": "PASS",
+      "detail": "ACTIVE_HEALTHY"
+    },
+    "local_source_before": {
+      "status": "PASS",
+      "detail": "87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1"
+    },
+    "cloud_keys": {
+      "status": "PASS",
+      "detail": "publishable and service keys loaded"
+    },
+    "pilot_ports": {
+      "status": "PASS",
+      "detail": "3000 and 3001 free"
+    },
+    "engine_start": {
+      "status": "PASS",
+      "detail": "http://127.0.0.1:3001"
+    },
+    "website_start": {
+      "status": "PASS",
+      "detail": "http://127.0.0.1:3000"
+    },
+    "website_home": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "website_marketplace": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "website_mulan": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "engine_dsl": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "engine_legal": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "investor_pack": {
+      "status": "PASS",
+      "detail": "200 application/pdf"
+    },
+    "marketplace_mulan_only": {
+      "status": "PASS",
+      "detail": "Mulan only"
+    },
+    "website_mulan_content": {
+      "status": "PASS",
+      "detail": "Mulan rendered"
+    },
+    "engine_dsl_content": {
+      "status": "PASS",
+      "detail": "Mulan rendered"
+    },
+    "engine_legal_content": {
+      "status": "PASS",
+      "detail": "draft warning rendered"
+    },
+    "buy_disabled": {
+      "status": "PASS",
+      "detail": "no Buy Now control"
+    },
+    "anon_published": {
+      "status": "PASS",
+      "detail": "1"
+    },
+    "anon_private": {
+      "status": "PASS",
+      "detail": "0"
+    },
+    "anon_operator_private": {
+      "status": "PASS",
+      "detail": "200"
+    },
+    "browser_walk": {
+      "status": "PASS",
+      "detail": "4 pages and screenshots"
+    },
+    "pnpm_verify": {
+      "status": "PASS",
+      "detail": "exit 0"
+    },
+    "local_source_after": {
+      "status": "PASS",
+      "detail": "87022bbd77b62fff4a17926d0b09fed05b1f7fc4906ce366e576d12232450ee1"
+    }
+  },
+  "summary": {
+    "pass": 27,
+    "fail_or_not_run": 0
+  },
+  "blockers": []
+}

@@ -1,0 +1,26 @@
+$ next dev --port 3001
+   ▲ Next.js 15.5.27
+   - Local:        http://localhost:3001
+   - Network:      http://10.255.255.254:3001
+   - Environments: .env.local
+   - Experiments (use with caution):
+     · serverActions
+
+ ✓ Starting...
+ ✓ Ready in 1178ms
+ ○ Compiling / ...
+ ✓ Compiled / in 873ms (659 modules)
+ GET / 200 in 1853ms
+ ○ Compiling /dsl/[id] ...
+ ✓ Compiled /dsl/[id] in 555ms (696 modules)
+ GET /dsl/ff316bf4-dce2-4160-b502-c89b58adf632 200 in 1538ms
+ ✓ Compiled /dsl/[id]/legal in 215ms (710 modules)
+ GET /dsl/ff316bf4-dce2-4160-b502-c89b58adf632/legal 200 in 928ms
+ ✓ Compiled /api/dsl/[id]/legal-preview in 168ms (723 modules)
+ GET /api/dsl/ff316bf4-dce2-4160-b502-c89b58adf632/legal-preview 200 in 1111ms
+ GET /dsl/ff316bf4-dce2-4160-b502-c89b58adf632/legal 200 in 434ms
+ ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+ GET /api/dsl/ff316bf4-dce2-4160-b502-c89b58adf632/legal-preview?stake=0.5&buyer=Preview&date=2026-11-24 200 in 528ms
+[ELIFECYCLE] Command failed.
+[?25h

@@ -1,0 +1,8 @@
+cloud_migrations	PASS	db push completed
+cloud_schema_00033	PASS	00033
+seed_run_1	PASS	seed.sql executed
+seed_run_2	PASS	seed.sql executed idempotently
+cloud_counts	PASS	{"horses":6,"parties":4,"party_roles":5,"dsls":1,"sales":0,"checkout_sessions":0}
+cloud_mulan_facts	PASS	60.00|65.00|5.00|0.50|0.50|75.00|2027-06-30
+cloud_anon_published	PASS	1
+cloud_anon_private	PASS	0

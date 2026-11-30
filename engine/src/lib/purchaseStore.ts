@@ -210,6 +210,8 @@ export interface PurchaseStore extends DslStore {
   closeDsl(dslId: string, reason: string, closedBy: string): Promise<DslRow>
   /** Every checkout row, newest first. The ledger's cap-table read. */
   listCheckoutSessions(): Promise<CheckoutSessionRow[]>
+  /** Sprint 02: tries to reserve a contract id; throws if already taken. */
+  reserveContractId(contractId: string): Promise<void>
   /**
    * B6: takes `stake` out of the DSL and writes the binding row in one step.
    * Throws when the DSL is not available or has less than `stake` left, so two
@@ -266,6 +268,7 @@ export type PurchaseStoreSnapshot = StoreSnapshot & {
 
 export type InMemoryPurchaseStore = PurchaseStore & {
   dump(): PurchaseStoreSnapshot
+  __testCreatePendingFollowup(saleId: string, kind: SaleFollowupKind): Promise<void>
 }
 
 function newId(): string {
@@ -694,6 +697,14 @@ const saleFollowups: SaleFollowup[] = []
       return [...checkoutSessions].reverse().map((row) => ({ ...row }))
     },
 
+    async reserveContractId(contractId: string) {
+      const exists = checkoutSessions.some((row) => row.contractId === contractId)
+          || sales.some((row) => row.contractId === contractId)
+      if (exists) {
+        throw new Error(`contract id ${contractId} already exists`)
+      }
+    },
+
     async reserveCheckoutSession(row) {
       const dsl = await base.findDslById(row.dslId)
       if (dsl === null) {
@@ -858,6 +869,20 @@ const saleFollowups: SaleFollowup[] = []
         sales: sales.map((row) => ({ ...row })),
         checkoutSessions: checkoutSessions.map((row) => ({ ...row })),
       }
+    },
+
+    async __testCreatePendingFollowup(saleId: string, kind: SaleFollowupKind): Promise<void> {
+      saleFollowups.push({
+        saleId,
+        kind,
+        attachmentSha256: null,
+        status: 'pending',
+        requestedAt: nowIso(),
+        sentAt: null,
+        resendMessageId: null,
+        operator: null,
+        evidencePath: null,
+      })
     },
   }
 }

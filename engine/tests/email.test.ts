@@ -560,3 +560,86 @@ describe('Step 9 — checkout email triggers and buyer-fault silence', () => {
     expect(sender.sent).toHaveLength(0)
   })
 })
+
+describe('Step 9 — replay outbox re-sends confirmation on send failure', () => {
+  it('re-sends buyer_sale_written on idempotent replay when confirmation_email is pending', async () => {
+    const { store, dslId, accountId } = await seedStore()
+    const sender = createInMemoryEmailSender('alex@evolutionstables.nz')
+
+    const checkout = await store.reserveCheckoutSession({
+      dslId,
+      accountId,
+      printedName: 'Aroha Williams',
+      email: 'aroha@example.co.nz',
+      horseLegalName: 'Lady Ketchikan',
+      stake: 20,
+      amountNzd: 7100,
+      executedDate: '2026-10-21',
+      pdsMarkdown: '# PDS',
+      saMarkdown: '# SA',
+      pdsHash: 'a'.repeat(64),
+      saHash: 'b'.repeat(64),
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    })
+    await store.attachStripeSession(checkout.id, 'cs_replay_retry_1')
+    await store.attachExecutedPack({
+      checkoutId: checkout.id,
+      contractId: 'ES-DSL-2026-900020',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
+
+    const event = {
+      id: 'evt_replay_retry',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_replay_retry_1',
+          payment_status: 'paid',
+          amount_total: 710_000,
+          currency: 'nzd',
+          metadata: { checkout_id: checkout.id, stripe_identity_id: 'vs_retry_1' },
+        },
+      },
+    }
+
+    // First, create the sale directly (simulating a sale that was written)
+    const saleResult = await store.recordSaleAtomically({
+      checkoutId: checkout.id,
+      stripeSessionId: 'cs_replay_retry_1',
+      stripeAmountTotalCents: 710_000,
+      stripeCurrency: 'nzd',
+      stripeIdentityId: 'vs_retry_1',
+    })
+    expect(saleResult.outcome).toBe('sale_written')
+    const saleId = saleResult.sale!.id
+
+    // Create a pending confirmation_email followup (simulating the webhook created the 
+    // sale and followup but the email send failed before markSaleFollowupSent was called)
+    await store.__testCreatePendingFollowup(saleId, 'confirmation_email')
+
+    // Verify the followup is pending
+    let followup = await store.getSaleFollowup(saleId, 'confirmation_email')
+    expect(followup).not.toBeNull()
+    expect(followup!.status).toBe('pending')
+
+    // Now replay the webhook event - this should trigger the idempotent_replay path
+    // and re-send the confirmation email since it's still pending
+    const replay = await recordWebhookEvent(event, store, sender)
+    expect(replay.ok).toBe(true)
+    if (replay.ok && replay.value.action === 'sale_written') {
+      expect(replay.value.idempotentReplay).toBe(true)
+    }
+
+    // The buyer_sale_written email should have been sent on replay
+    expect(sender.sent.filter((e) => e.kind === 'buyer_sale_written')).toHaveLength(1)
+    expect(sender.sent[0].to).toBe('aroha@example.co.nz')
+    expect(sender.sent[0].text).toContain('20%')
+    expect(sender.sent[0].text).toContain('$7100 NZD')
+
+    // The followup should now be marked sent
+    followup = await store.getSaleFollowup(saleId, 'confirmation_email')
+    expect(followup!.status).toBe('sent')
+    expect(followup!.resendMessageId).toBeDefined()
+  })
+})

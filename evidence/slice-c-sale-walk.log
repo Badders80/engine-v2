@@ -1,0 +1,105 @@
+# Slice C — one real Stripe test-mode payment walk
+Date: 2026-12-01 (Pacific/Auckland) · UTC run window 2026-11-30T20:48Z–21:07Z
+Repo: /home/evo/evolution/engine_v2/website (branch purchase-journey-visual, Slice B base bec7a3d + working-tree Slice C changes)
+Local pilot only: Supabase 127.0.0.1:54422 (API :54421), engine :3001, website :3000, capture proxy :3005.
+
+## 1. Before frame
+- migrations max = 00035; sales = 0; checkout_sessions = 1 (expired); dsls.stake_remaining = 4.00.
+- Published DSL: ff316bf4-dce2-4160-b502-c89b58adf632 (Mulan The Brave), status available.
+- Test account: arlo-walk-5d59592d@example.co.nz (public.accounts.kyc_status = verified). Password was reset through the local GoTrue admin API for this local walk; value not recorded.
+- stripe listen started with the engine's gitignored sk_test (CLI key never printed). Ephemeral secret written to gitignored engine/.env.local.
+- Capture proxy recorded raw bodies + headers before forwarding to the engine byte-identically (Stripe-Signature preserved). 12 s hold on checkout.session.completed so the pending MyStable view is observable.
+
+## 2. Environment incidents (resolved)
+- Docker/WSL restart left the Supabase containers running but detached from networking (Kong DNS "name error"). Repaired with `supabase stop` + `supabase start` (volumes preserved; data restored from backup).
+- Automation reached the hosted Checkout page but Stripe gated it behind hCaptcha in both headless and headed Chromium. The completion was therefore made by the founder manually in a normal browser against the single open session (no automation bypass).
+
+## 3. The one hosted completion
+- Checkout session: cs_test_a08UDvTBgMxITztRElUfZ22Acfj9bU0POWAPMYIbPzLTkib9PZmABv3fwQ
+- Checkout row: d8085596-0374-4aab-89ff-7378a8ea311f, contract ES-DSL-2026-900020, stake 0.5%, amount NZ$162.50.
+- Payment: test card 4242 4242 4242 4242, completed in hosted Stripe Checkout by the founder.
+- One completion only. No second payment was made.
+
+## 4. Live webhook delivery (first attempt) — REFUSED BY ENGINE
+evidence/deliveries/2026-11-30T21-05-16-387Z-001.body (4553 bytes, raw, as delivered)
+evidence/deliveries/...-001.headers.json (incl. Stripe-Signature; t=1796072716)
+event: evt_1UhblAJ2fl0Q0SxYpbWHKd71 · checkout.session.completed
+forwarded 21:05:29.043Z → HTTP 400
+{"ok":false,"reason":"record_sale_atomically: checkout d8085596-0374-4aab-89ff-7378a8ea311f executed_pack_pdf digest mismatch: refusing the sale"}
+sales count after refusal = 0. MyStable correctly stayed on "Checkout Return — Pending Confirmation".
+
+## 5. Root cause (data, not webhook logic)
+The checkout writer sent a Node Buffer through supabase-js. JSON serialisation stored
+{"type":"Buffer","data":[...]} as the bytea value instead of PDF bytes.
+SQL proof (before repair):
+  head = '{"type":"' ; octet_length = 357218
+  executed_pack_pdf_hash = d8c69bb7ba15d313b2d0b354f09a25293917a4fd5999825ad863d90d0d116390
+  sha256(stored bytes)   = 8430cd45199a76f4b7eb93fb2dcfe526fe699d09a5cc639b1e0acc424aa206c6
+The in-transaction re-hash therefore refused the sale, exactly as designed.
+
+## 6. Fix at source + data repair
+- Fix: engine/src/lib/purchaseStoreSupabase.ts now sends PostgREST bytea as '\x' + hex via toPostgrestBytea(); regression test engine/tests/postgrest-bytea.test.ts (2/2 PASS).
+- The exact original PDF was recovered from the stored Buffer JSON: 106,475 bytes, %PDF-1.4,
+  sha256 = d8c69bb7ba15d313b2d0b354f09a25293917a4fd5999825ad863d90d0d116390 (matches stored hash).
+- The single affected checkout row was repaired to those exact verified bytes (hash re-check now true).
+
+## 7. Signed replay proofs (same delivered body + Stripe-Signature, within tolerance)
+replay-1 2026-11-30T21:06:24Z → HTTP 200 · action sale_written · idempotentReplay false · sales = 1
+replay-2 2026-11-30T21:06:29Z → HTTP 200 · action sale_written · idempotentReplay true  · sales = 1
+Outputs: evidence/replay-1.response, evidence/replay-2.response. Signature age at replay: 68 s (< 300 s).
+The sale was written by the exact live-delivered event bytes after the source fix; no second Stripe completion was performed.
+
+## 8. Sale verification
+sales.id = b5a2d3b3-5fff-4ccb-a2f3-b19e2a60d193
+contract_id = ES-DSL-2026-900020 (checkout row carries the same id)
+stake = 0.50 · amount = 162.50 · currency NZD
+executed_pack_pdf_hash = d8c69bb7ba15d313b2d0b354f09a25293917a4fd5999825ad863d90d0d116390
+sha256(sales.executed_pack_pdf) = d8c69bb7ba15d313b2d0b354f09a25293917a4fd5999825ad863d90d0d116390
+bytes = 106475 · head = '%PDF-' · 15 A4 pages (pdfinfo) · PDF text contains ES-DSL-2026-900020
+sale hash = checkout hash (t) · sale bytes = checkout bytes (t)
+frozen PDS/SA markdown hashes recompute true.
+dsls.stake_remaining after sale = 3.50 (from 4.00), i.e. the 0.5% stake is drawn down.
+The unpaid automation session cs_test_a0Gu… (ES-DSL-2026-900019) was expired via the guarded /api/purchase/expire sweep (expired: 1) so no stale hold remains.
+
+## 9. MyStable flip (observed)
+Pending (founder paste): "Checkout Return — Pending Confirmation … Stripe Session: cs_test_a08U…"
+Holding (evidence/shots/15-mystable-holding.txt, .png): "RECORDED LEASEHOLD SALE", Arlo Testwalker,
+stake 0.5%, initial amount paid $162.50, frozen PDS SHA-256 b078b5d4… and SA hash rendered.
+
+## 10. Gates
+pnpm verify → EXIT 0 (engine 437 passed / 1 skipped; website 89 passed; both builds done) — evidence/verify.log
+just verify-db → PASS (schema 00035 probes + narrative 6/6) — evidence/verify-db.log
+vitest tests/postgrest-bytea.test.ts → 2/2 PASS
+
+## 11. Defects/observations found by the walk (outside Slice C's write scope)
+1. Executed Pack PDF carried a hardcoded "MOCK — NOT EXECUTED" banner and "(MOCK)" title.
+   RESOLVED by Option A (mode-aware renderer) on 2026-12-01 — see Addendum.
+2. Website auth reads a legacy `evo_access_token` cookie that nothing writes (`website/src/lib/auth.ts`, marketplace/[slug]/page.tsx, mystable/page.tsx); the buy flow on the horse page therefore sees a signed-out account and bounces to /login.
+3. The horse-page BuyFlowModal calls the engine directly from the browser (no CORS headers); the working surface is /marketplace/[slug]/invest through same-origin /api/purchase/* proxies.
+   Both website defects are website-code fixes and were left untouched per PLAN §C "Out of bounds: website code".
+4. The stale unpaid session's checkout.session.expired was not observed through stripe listen in-window; the guarded expiry sweep released it. Worth checking CLI webhook coverage for expiry events.
+
+## 12. Result
+Slice C core contract: PASS with recorded recovery — exactly one hosted completion, one sale, matching contract id,
+byte-exact executed pack hash, idempotent replay, MyStable holding observation. The initial live delivery exposed and
+fixed a real serialisation defect; the MOCK banner remains an open product/document issue.
+
+
+## Addendum 2026-12-01 — Option A (mode-aware renderer)
+Decision: drafts keep MOCK; executed packs print EXECUTED.
+
+Implementation:
+- engine/scripts/render-legal-pdf.py requires document_status = draft|executed. Draft: cover/footer "MOCK — NOT EXECUTED", title "(MOCK)". Executed: cover "EXECUTED — <date>", footer "{contract} · EXECUTED <date>", title without "(MOCK)".
+- engine/src/lib/legal/package.ts exposes LegalPdfDocumentStatus, carries document_status in the ReportLab payload, and buildLegalPackage renders executed.
+- engine/src/lib/purchase.ts (checkout execution) renders executed; engine/src/lib/legal/renderDraftPdf.ts renders draft.
+- engine/scripts/legal-package.ts defaults to executed and accepts --document-status=draft for proof packs (buildLegalPackage validates the value).
+- Regression tests: engine/tests/pack-banner.test.ts (2/2) assert draft contains MOCK — NOT EXECUTED and executed contains EXECUTED + contract id with no MOCK.
+- Direct evidence: evidence/banner/draft.txt/.pdf and evidence/banner/executed.txt/.pdf.
+  executed.txt: "EXECUTED — 1 Dec 2026" + footer "ES-DSL-2026-900020 · EXECUTED 1 Dec 2026"; no MOCK.
+- Gate: pnpm verify EXIT 0 — engine 439 passed / 1 skipped, website 89, both builds (evidence/verify-mode-aware.log).
+
+Audit rule: the historical pilot sale ES-DSL-2026-900020 retains its MOCK-stamped pack by design.
+sales is append-only (00024_ledger.sql refuses UPDATE/DELETE/TRUNCATE), so the historical pack is NOT rewritten.
+It proves money → sale → hash; it is not proof of the executed banner. Audit the renderer via
+tests/pack-banner.test.ts and evidence/banner/executed.txt, and a future sale's executed pack.
+See engine/OPERATIONS.md § "Draft vs executed pack PDFs".

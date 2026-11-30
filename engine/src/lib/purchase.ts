@@ -552,6 +552,7 @@ export async function openCheckoutSession(
     await renderLegalPdfWithReportLab({
       outputPath: executedPdf,
       contractId,
+      documentStatus: 'executed',
       legalPackVersion: compiled.value.pack.version,
       investorName: account.fullName,
       horseName: quoteResult.value.horseLegalName,
@@ -860,6 +861,8 @@ export async function recordWebhookEvent(
 const CONTRACT_ID_PREFIX = /^ES-DSL-(\d{4})-(\d{6})$/
 const CONTRACT_ID_SEQUENCE_SEED = 900018
 
+const CONTRACT_ID_MAX_RETRIES = 3
+
 /**
  * Allocates the next `ES-DSL-YYYY-NNNNNN` contract id (MODEL.md durable sale
  * record). The pilot seeds from the highest existing sequence across
@@ -879,6 +882,16 @@ async function allocateContractId(store: PurchaseStore): Promise<string> {
     const match = CONTRACT_ID_PREFIX.exec(row.contractId)
     if (match !== null && Number(match[1]) === year) {
       max = Math.max(max, Number(match[2]))
+    }
+  }
+  for (let attempt = 0; attempt < CONTRACT_ID_MAX_RETRIES; attempt++) {
+    const candidate = createContractId(year, max + 1)
+    try {
+      await store.reserveContractId(candidate)
+      return candidate
+    } catch {
+      max++
+      if (attempt === CONTRACT_ID_MAX_RETRIES - 1) throw new Error("contract id allocation exhausted retries")
     }
   }
   return createContractId(year, max + 1)

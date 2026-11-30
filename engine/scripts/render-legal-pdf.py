@@ -431,6 +431,11 @@ def display_date(value: str) -> str:
 
 
 def cover_flowables(payload: dict[str, str]) -> list[object]:
+    status_label = (
+        "MOCK — NOT EXECUTED"
+        if payload["document_status"] == "draft"
+        else f"EXECUTED — {display_date(payload['executed_date'])}"
+    )
     rows = (
         ("Prepared for", payload["investor_name"]),
         ("Horse", payload["horse_name"]),
@@ -464,7 +469,7 @@ def cover_flowables(payload: dict[str, str]) -> list[object]:
     )
 
     status = Table(
-        [[Paragraph("MOCK — NOT EXECUTED", STYLE["coverStatus"])]],
+        [[Paragraph(status_label, STYLE["coverStatus"])]],
         colWidths=[68 * mm],
         hAlign="LEFT",
     )
@@ -591,7 +596,7 @@ class InvestorPackCanvas(canvas.Canvas):
         self.drawString(
             left,
             footer_y,
-            f"{self._document.contract_id} · MOCK — NOT EXECUTED",
+            f"{self._document.contract_id} · {self._document.status_text}",
         )
         self.drawRightString(right, footer_y, f"Page {page_number} of {total_pages}")
         self.restoreState()
@@ -605,6 +610,7 @@ class InvestorPackDocTemplate(SimpleDocTemplate):
         self._toc_entry_index = 0
         self.section_pages: dict[str, int] = {}
         self.contract_id = ""
+        self.status_text = ""
 
     def beforeDocument(self) -> None:
         self._toc_entry_index = 0
@@ -630,6 +636,9 @@ class InvestorPackDocTemplate(SimpleDocTemplate):
 def build(payload: dict[str, str]) -> None:
     output_path = Path(payload["output_path"])
     contract_id = payload["contract_id"]
+    status = payload.get("document_status")
+    if status not in ("draft", "executed"):
+        raise SystemExit("document_status must be 'draft' or 'executed'")
 
     doc = InvestorPackDocTemplate(
         str(output_path),
@@ -640,10 +649,15 @@ def build(payload: dict[str, str]) -> None:
         bottomMargin=20 * mm,
         allowWidows=0,
         allowOrphans=0,
-        title=f"{contract_id} — Investor Pack (PDS + SA) (MOCK)",
+        title=f"{contract_id} — Investor Pack (PDS + SA)" + (" (MOCK)" if status == "draft" else ""),
         author="Evolution Stables Ltd",
     )
     doc.contract_id = contract_id
+    doc.status_text = (
+        "MOCK — NOT EXECUTED"
+        if status == "draft"
+        else f"EXECUTED {display_date(payload['executed_date'])}"
+    )
 
     story: list[object] = [
         *cover_flowables(payload),

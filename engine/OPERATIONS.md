@@ -179,6 +179,25 @@ The compiler lives in `engine/src/lib/legal/`. It loads `SA.template.md`, `PDS.t
 
 The preview writes no sale row, stores no document, and creates no PDF. Step 8 replaces the three inputs with the real account and the sale write.
 
+
+### Draft vs executed pack PDFs (Option A, 2026-12-01)
+
+Every PDF render must carry `document_status`:
+
+- **`draft`** — cover badge **MOCK — NOT EXECUTED**, footer `{contract} · MOCK — NOT EXECUTED`, title suffix `(MOCK)`. Used by `renderDraftLegalPdf` (legal preview).
+- **`executed`** — cover badge **EXECUTED — <date>**, footer `{contract} · EXECUTED <date>`, no `(MOCK)`. Used by checkout execution (`purchase.ts`) and `buildLegalPackage`. The `legal-package` CLI defaults to executed; pass `--document-status=draft` for a proof pack that must stay MOCK.
+
+The renderer refuses a missing or unknown status (`render-legal-pdf.py`), and `tests/pack-banner.test.ts` asserts both modes: draft contains `MOCK — NOT EXECUTED`; executed contains `EXECUTED` plus the contract id and **no** `MOCK`.
+
+**Audit rule — the historical pilot sale is not a bug to "fix".** Sale `ES-DSL-2026-900020` (2026-12-01) stored the MOCK-stamped pack because it was compiled before this mode flag. `sales` is append-only (`00024_ledger.sql` refuses UPDATE, DELETE and TRUNCATE), so that pack must not be rewritten. It is evidence for money → sale → hash, not evidence of the executed banner. Audit the renderer with:
+
+```
+pnpm --filter ./engine exec vitest run tests/pack-banner.test.ts
+# and inspect evidence/banner/executed.txt (EXECUTED, contract id, no MOCK)
+```
+
+The signed PDS markdown still contains the template line `Contract ID: DRAFT — NOT ASSIGNED`. It is kept verbatim because the buyer signed that exact markdown; the cover and footer carry execution status and the assigned contract id. Removing the phrase from the PDS itself is a versioned legal-pack change (new template hash and fresh acceptance), not a renderer edit.
+
 ### Changing a legal template
 
 The six prose files are pinned in `engine/src/templates/SHA256SUMS`. An edit is deliberate or it is drift:

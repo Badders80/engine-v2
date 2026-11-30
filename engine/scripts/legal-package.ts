@@ -46,6 +46,14 @@ const { values } = parseArgs({
   allowPositionals: false,
 })
 
+function resolveDocumentStatus(): 'draft' | 'executed' {
+  const raw = arg('document-status') ?? 'executed'
+  if (raw !== 'draft' && raw !== 'executed') {
+    throw new Error("document-status must be 'draft' or 'executed'")
+  }
+  return raw
+}
+
 function arg(name: string): string | undefined {
   const value = values[name as keyof typeof values]
   return typeof value === 'string' && value.trim() !== '' ? value : undefined
@@ -132,6 +140,7 @@ async function buildFromFixture(): Promise<LegalPackageResult> {
     ...fixture,
     outDir: arg('out-dir') ?? defaultOutDir(),
     createdAt: arg('created-at') ?? new Date().toISOString(),
+    documentStatus: resolveDocumentStatus(),
     pdfRenderer: renderLegalPdfWithReportLab,
   })
 }
@@ -153,6 +162,7 @@ async function buildFromSavedRecords(): Promise<LegalPackageResult> {
     accountId: loaded.accountId,
     outDir: arg('out-dir') ?? defaultOutDir(),
     createdAt: arg('created-at') ?? new Date().toISOString(),
+    documentStatus: resolveDocumentStatus(),
     pdfRenderer: renderLegalPdfWithReportLab,
   })
 }

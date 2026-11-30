@@ -24,6 +24,7 @@ async function renderPdf(input: {
     JSON.stringify({
       output_path: input.outputPath,
       contract_id: 'DRAFT-NOT-ASSIGNED',
+      document_status: 'draft',
       legal_pack_version: input.pack.version,
       investor_name: input.investorName,
       horse_name: input.horseName,

@@ -18,9 +18,12 @@ const ENGINE_ROOT = join(
   '..',
 )
 
+export type LegalPdfDocumentStatus = 'draft' | 'executed'
+
 export type PdfRenderer = (input: {
   outputPath: string
   contractId: string
+  documentStatus: LegalPdfDocumentStatus
   legalPackVersion: string
   investorName: string
   horseName: string
@@ -39,6 +42,7 @@ export type LegalPackageInput = {
   accountId: string
   outDir: string
   createdAt: string
+  documentStatus?: LegalPdfDocumentStatus
   pdfRenderer: PdfRenderer
 }
 
@@ -80,6 +84,7 @@ export function createContractId(year: number, sequence: number): string {
 export async function renderLegalPdfWithReportLab(input: {
   outputPath: string
   contractId: string
+  documentStatus: LegalPdfDocumentStatus
   legalPackVersion: string
   investorName: string
   horseName: string
@@ -94,6 +99,7 @@ export async function renderLegalPdfWithReportLab(input: {
     JSON.stringify({
       output_path: input.outputPath,
       contract_id: input.contractId,
+      document_status: input.documentStatus,
       legal_pack_version: input.legalPackVersion,
       investor_name: input.investorName,
       horse_name: input.horseName,
@@ -146,6 +152,10 @@ export async function buildLegalPackage(
   if (!CONTRACT_ID_PATTERN.test(input.contractId)) {
     throw new Error(`invalid contract_id: ${input.contractId}`)
   }
+  const documentStatus = input.documentStatus ?? 'executed'
+  if (documentStatus !== 'draft' && documentStatus !== 'executed') {
+    throw new Error(`invalid document_status: ${String(documentStatus)}`)
+  }
 
   const pack = compileLegalPack({
     ...input.input,
@@ -163,6 +173,7 @@ export async function buildLegalPackage(
     await input.pdfRenderer({
       outputPath: tempPdfPath,
       contractId: input.contractId,
+      documentStatus,
       legalPackVersion: pack.version,
       investorName: input.input.account.fullName,
       horseName: input.input.horse.legalName,

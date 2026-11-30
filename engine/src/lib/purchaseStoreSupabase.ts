@@ -26,6 +26,15 @@ import {
 
 type Db = Record<string, unknown>
 
+/**
+ * PostgREST expects `bytea` as a `\\x`-prefixed hex string. Sending a Node
+ * Buffer through supabase-js JSON serialises it as {"type":"Buffer","data":[]}
+ * and stores that JSON text instead of the bytes (Slice C sale-walk defect).
+ */
+export function toPostgrestBytea(bytes: Uint8Array): string {
+  return '\\x' + Buffer.from(bytes).toString('hex')
+}
+
 function nowIso(): string {
   return new Date().toISOString()
 }
@@ -288,6 +297,27 @@ export function createSupabasePurchaseStore(
       return (data ?? []).map(toCheckoutSession)
     },
 
+    async reserveContractId(contractId: string) {
+      const { data, error } = await client
+        .from("checkout_sessions")
+        .select("id")
+        .eq("contract_id", contractId)
+        .maybeSingle()
+      if (error) fail("checkout_sessions", error.message)
+      if (data !== null) {
+        throw new Error(`contract id ${contractId} already exists`)
+      }
+      const { data: saleData, error: saleError } = await client
+        .from("sales")
+        .select("id")
+        .eq("contract_id", contractId)
+        .maybeSingle()
+      if (saleError) fail("sales", saleError.message)
+      if (saleData !== null) {
+        throw new Error(`contract id ${contractId} already exists`)
+      }
+    },
+
     async reserveCheckoutSession(row) {
       const { data, error } = await client.rpc('reserve_checkout_stake', {
         p_dsl_id: row.dslId,
@@ -326,7 +356,7 @@ export function createSupabasePurchaseStore(
         .from('checkout_sessions')
         .update({
           contract_id: input.contractId,
-          executed_pack_pdf: input.pdf,
+          executed_pack_pdf: toPostgrestBytea(input.pdf),
           executed_pack_pdf_hash: input.pdfHash,
         })
         .eq('id', input.checkoutId)

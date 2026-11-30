@@ -4,7 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from 'react'
 
-import { BUY_FLOW_SA_DECLARATIONS, type EnginePurchaseQuote } from '../../lib/engineClient'
+import {
+  BUY_FLOW_SA_DECLARATIONS,
+  type EnginePurchaseQuote,
+} from '../../lib/engineClient'
+import type { KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
   PURCHASE_STAGES,
   type PurchasePreview,
@@ -15,7 +19,7 @@ import {
 import StatusBadge from '../StatusBadge'
 import { enterVerifyAction, signOutAction } from '../../app/login/actions'
 
-type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
+export type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
 
 type QuoteState = {
   status: 'loading' | 'ready' | 'error'
@@ -67,6 +71,87 @@ class EngineApiErrorWithStatus extends Error {
   }
 }
 
+type CompiledDocs = {
+  stake: number
+  quote: ServerQuote
+  pack: { pds: { markdown: string; hash: string }; sa: { markdown: string; hash: string }; version: string }
+  declarations: readonly string[]
+}
+
+type AcceptanceSnapshot = {
+  dslId: string
+  stake: number
+  pdsHash: string
+  saHash: string
+  pdsRead: boolean
+  saRead: boolean
+  pdsAccepted: boolean
+  saAccepted: boolean
+  declarations: string[]
+  signature: string
+}
+
+const ACCEPTANCE_STORAGE_PREFIX = 'purchase-acceptance'
+
+function acceptanceStorageKey(dslId: string): string {
+  return `${ACCEPTANCE_STORAGE_PREFIX}:${dslId}`
+}
+
+function saveAcceptanceSnapshot(snapshot: AcceptanceSnapshot | null, dslId: string) {
+  try {
+    if (snapshot === null) {
+      window.sessionStorage.removeItem(acceptanceStorageKey(dslId))
+      return
+    }
+    window.sessionStorage.setItem(acceptanceStorageKey(dslId), JSON.stringify(snapshot))
+  } catch {
+    // Storage unavailable (private mode); acceptance stays in memory only.
+  }
+}
+
+function readAcceptanceSnapshot(
+  dslId: string,
+  matching: { stake: number; pdsHash: string; saHash: string },
+): AcceptanceSnapshot | null {
+  try {
+    const raw = window.sessionStorage.getItem(acceptanceStorageKey(dslId))
+    if (raw === null) return null
+    const parsed = JSON.parse(raw) as Partial<AcceptanceSnapshot>
+    if (
+      parsed.dslId !== dslId ||
+      !Number.isFinite(parsed.stake) ||
+      Math.abs((parsed.stake ?? Number.NaN) - matching.stake) >= 0.005 ||
+      parsed.pdsHash !== matching.pdsHash ||
+      parsed.saHash !== matching.saHash
+    ) {
+      // Stale snapshot: a different stake or recompiled documents remove it.
+      window.sessionStorage.removeItem(acceptanceStorageKey(dslId))
+      return null
+    }
+    return {
+      dslId: parsed.dslId as string,
+      stake: parsed.stake as number,
+      pdsHash: parsed.pdsHash as string,
+      saHash: parsed.saHash as string,
+      pdsRead: parsed.pdsRead === true,
+      saRead: parsed.saRead === true,
+      pdsAccepted: parsed.pdsAccepted === true,
+      saAccepted: parsed.saAccepted === true,
+      declarations: Array.isArray(parsed.declarations)
+        ? parsed.declarations.filter((item): item is string => typeof item === 'string')
+        : [],
+      signature: typeof parsed.signature === 'string' ? parsed.signature : '',
+    }
+  } catch {
+    return null
+  }
+}
+
+function signaturesMatch(typed: string, confirmed: string | null): boolean {
+  if (confirmed === null) return false
+  return typed.trim().length > 0 && typed.trim().toLowerCase() === confirmed.trim().toLowerCase()
+}
+
 type PurchaseJourneyProps = {
   preview: PurchasePreview
   heroUrl: string | null
@@ -74,6 +159,11 @@ type PurchaseJourneyProps = {
   initialSelectedIndex?: number
   initialStakeValue?: number
   signedIn?: boolean
+  accountSummary?: {
+    id: string
+    fullName: string
+    kycStatus: AccountKycSummary
+  } | null
   previewMode?: boolean
 }
 
@@ -404,81 +494,146 @@ function TermsStep({
   )
 }
 
-function LegalDocumentSummary({
-  title,
-  version,
-  sections,
+function ScrollTrackedDoc({
+  heading,
+  versionLabel,
+  hash,
+  markdown,
+  read,
+  onRead,
 }: {
-  title: string
-  version: string
-  sections: string[]
+  heading: string
+  versionLabel: string
+  hash: string
+  markdown: string
+  read: boolean
+  onRead: (value: boolean) => void
 }) {
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [progress, setProgress] = useState(0)
+
+  const measure = useCallback(() => {
+    const element = containerRef.current
+    if (element === null) return
+    if (element.scrollHeight <= element.clientHeight + 4) {
+      setProgress(1)
+      if (!read) onRead(true)
+      return
+    }
+    const remaining = element.scrollHeight - element.scrollTop - element.clientHeight
+    setProgress(Math.min(1, Math.max(0, 1 - remaining / element.scrollHeight)))
+    if (remaining <= 4 && !read) onRead(true)
+  }, [onRead, read])
+
+  useEffect(() => {
+    if (!open) return
+    measure()
+    const element = containerRef.current
+    element?.addEventListener('scroll', measure, { passive: true })
+    return () => element?.removeEventListener('scroll', measure)
+  }, [markdown, measure, open])
+
+  const readLabel = read ? 'Read' : `${Math.round(progress * 100)}% read`
+
   return (
-    <details className="group border-t border-border py-4 first:border-t-0">
+    <details
+      className="group border-t border-border py-4 first:border-t-0"
+      open={open}
+      onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+    >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
         <span>
-          <span className="block text-body font-medium text-heading">{title}</span>
-          <span className="mt-1 block label-spec text-muted-foreground">Version {version}</span>
+          <span className="block text-body font-medium text-heading">{heading}</span>
+          <span className="mt-1 block label-spec text-muted-foreground">Version {versionLabel}</span>
         </span>
         <span className="label-action text-gold group-open:hidden">Review</span>
-        <span className="label-action hidden text-muted-foreground group-open:inline">Close</span>
+        <span className="label-action hidden text-muted-foreground group-open:inline">{readLabel}</span>
       </summary>
-      <div className="legal-doc mt-4 rounded-sm border border-legal-border bg-legal-surface p-5 text-legal-ink">
-        <p className="text-body font-medium">Contents</p>
-        <ol className="mt-3 grid gap-x-8 gap-y-2 text-body-small sm:grid-cols-2">
-          {sections.map((section, index) => (
-            <li key={section} className="flex gap-2">
-              <span className="font-mono text-micro">{String(index + 1).padStart(2, '0')}</span>
-              <span>{section}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-5 border-t border-legal-border pt-4 text-micro leading-body">
-          The complete executed document is loaded from the engine before signing.
-        </p>
+      <div ref={containerRef} className="legal-doc mt-4 max-h-[26rem] overflow-y-auto rounded-sm border border-legal-border bg-legal-surface p-5 text-legal-ink">
+        <p className="text-body font-medium">Complete document</p>
+        <p className="mt-1 font-mono text-micro break-all">SHA-256: {hash}</p>
+        <div className="mt-4 text-body-small whitespace-pre-wrap">{markdown}</div>
       </div>
     </details>
   )
 }
 
 function VerifyStep({
-  preview,
-  legalComplete,
+  offer,
+  documents,
+  documentsState,
+  documentsMessage,
+  pdsRead,
   pdsAccepted,
+  saRead,
   saAccepted,
   declarationsAccepted,
   typedSignature,
-  kycState,
+  signatureReady,
+  retryDocuments,
+  setPdsRead,
   setPdsAccepted,
+  setSaRead,
   setSaAccepted,
-  setDeclarationsAccepted,
+  toggleDeclaration,
   setTypedSignature,
-  startIdentity,
-  checkIdentity,
 }: {
-  preview: PurchasePreview
-  legalComplete: boolean
+  offer: PurchasePreview['offer']
+  documents: CompiledDocs | null
+  documentsState: 'idle' | 'loading' | 'ready' | 'error'
+  documentsMessage: string | null
+  pdsRead: boolean
   pdsAccepted: boolean
+  saRead: boolean
   saAccepted: boolean
   declarationsAccepted: readonly string[]
   typedSignature: string
-  kycState: 'verified' | 'required' | 'verification-pending' | 'failed'
+  signatureReady: boolean
+  retryDocuments: () => void
+  setPdsRead: (value: boolean) => void
   setPdsAccepted: (value: boolean) => void
+  setSaRead: (value: boolean) => void
   setSaAccepted: (value: boolean) => void
-  setDeclarationsAccepted: (value: string[]) => void
+  toggleDeclaration: (declaration: string) => void
   setTypedSignature: (value: string) => void
-  startIdentity: () => void
-  checkIdentity: () => void
 }) {
   const signatureId = useId()
 
-  function toggleDeclaration(declaration: string) {
-    setDeclarationsAccepted(
-      declarationsAccepted.includes(declaration)
-        ? declarationsAccepted.filter((item) => item !== declaration)
-        : [...declarationsAccepted, declaration],
+  function toggle(declaration: string) {
+    toggleDeclaration(declaration)
+  }
+
+  if (documentsState !== 'ready' || documents === null) {
+    const failed = documentsState === 'error'
+    return (
+      <section className="rounded-lg border border-border bg-surface p-6 md:p-8" aria-labelledby="verify-sign-heading">
+        <h2 id="verify-sign-heading" className="text-section-heading font-light leading-display tracking-display text-heading">
+          Review the pack and verify your identity
+        </h2>
+        <div className="mt-8 rounded-sm border border-border bg-raised p-6" aria-live="polite">
+          {failed ? (
+            <div className="rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3" role="alert">
+              <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
+            </div>
+          ) : (
+            <p className="flex items-center gap-3 text-body-small font-light text-muted-foreground">
+              <ClockIcon />
+              The engine is compiling the Investor Pack for your stake…
+            </p>
+          )}
+        </div>
+        {failed ? (
+          <button type="button" onClick={retryDocuments} className={`${SECONDARY_CLASS} mt-6 w-auto`}>
+            Try the pack again
+            <ArrowIcon />
+          </button>
+        ) : null}
+      </section>
     )
   }
+
+  const versionLabel = documents.pack.version
 
   return (
     <section className="rounded-lg border border-border bg-surface p-6 md:p-8" aria-labelledby="verify-sign-heading">
@@ -490,37 +645,21 @@ function VerifyStep({
       </p>
 
       <div className="mt-9">
-        <LegalDocumentSummary
-          title="Product Disclosure Statement"
-          version={preview.legal.pdsVersion}
-          sections={[
-            'Key information summary',
-            'Title and structure',
-            'Asset specifics',
-            'Commercial model',
-            'Deposit, float and billing',
-            'Investor return and allocation',
-            'Exit, default and forfeiture',
-            'Risk disclosure',
-            'Investment details',
-            'Investor declaration',
-          ]}
+        <ScrollTrackedDoc
+          heading="Product Disclosure Statement"
+          versionLabel={versionLabel}
+          hash={documents.pack.pds.hash}
+          markdown={documents.pack.pds.markdown}
+          read={pdsRead}
+          onRead={setPdsRead}
         />
-        <LegalDocumentSummary
-          title="Syndicate Agreement"
-          version={preview.legal.saVersion}
-          sections={[
-            'Formation and parties',
-            'Syndicate shares',
-            'Lease duration',
-            'Equine welfare',
-            'Manager powers and duties',
-            'Fees and billing',
-            'Investor returns',
-            'Insurance and termination',
-            'Dispute resolution',
-            'Statutory declarations and execution',
-          ]}
+        <ScrollTrackedDoc
+          heading="Syndicate Agreement"
+          versionLabel={versionLabel}
+          hash={documents.pack.sa.hash}
+          markdown={documents.pack.sa.markdown}
+          read={saRead}
+          onRead={setSaRead}
         />
       </div>
 
@@ -530,6 +669,7 @@ function VerifyStep({
           <input
             type="checkbox"
             checked={pdsAccepted}
+            disabled={!pdsRead}
             onChange={(event) => setPdsAccepted(event.target.checked)}
             className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           />
@@ -541,6 +681,7 @@ function VerifyStep({
           <input
             type="checkbox"
             checked={saAccepted}
+            disabled={!saRead}
             onChange={(event) => setSaAccepted(event.target.checked)}
             className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           />
@@ -548,6 +689,11 @@ function VerifyStep({
             I have read and accept the Syndicate Agreement.
           </span>
         </label>
+        {!pdsRead || !saRead ? (
+          <p className="text-micro font-light leading-body text-muted-foreground">
+            Both boxes unlock after their document reaches the end.
+          </p>
+        ) : null}
       </fieldset>
 
       <details className="mt-6 border-t border-border pt-6">
@@ -563,7 +709,7 @@ function VerifyStep({
               <input
                 type="checkbox"
                 checked={declarationsAccepted.includes(declaration)}
-                onChange={() => toggleDeclaration(declaration)}
+                onChange={() => toggle(declaration)}
                 className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
               />
               <span className="text-body-small font-light leading-body text-ink">{declaration}</span>
@@ -585,7 +731,8 @@ function VerifyStep({
           className="mt-3 min-h-11 w-full rounded-sm border border-border bg-raised px-4 text-body text-heading outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
         />
         <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-          Your acceptance is recorded with the document hashes and timestamp at the signing action.
+          Your signature must match your confirmed legal name
+          {signatureReady ? '' : ' — it does not match yet'}.
         </p>
       </div>
 
@@ -593,76 +740,14 @@ function VerifyStep({
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-xl">
             <h3 className="text-card-heading font-medium text-heading">Identity verification</h3>
-            {kycState === 'required' ? (
-              <p className="mt-2 text-body-small font-light leading-body text-ink">
-                Stripe Identity confirms your identity once. Your legal acceptance remains attached if you leave and return.
-              </p>
-            ) : null}
-            {kycState === 'verification-pending' ? (
-              <p className="mt-2 text-body-small font-light leading-body text-ink">
-                Verification is in progress. You can safely leave this page and return when Stripe has completed the check.
-              </p>
-            ) : null}
-            {kycState === 'failed' ? (
-              <p className="mt-2 text-body-small font-light leading-body text-ink">
-                We could not verify your identity. Check that your document is current and clearly readable, then try again.
-              </p>
-            ) : null}
-            {kycState === 'verified' ? (
-              <p className="mt-2 text-body-small font-light leading-body text-ink">
-                Your identity is verified. You can continue to the payment summary.
-              </p>
-            ) : null}
+            <p className="mt-2 text-body-small font-light leading-body text-ink">
+              Identity confirms your identity once. Your legal acceptance remains attached if you leave and return.
+            </p>
           </div>
-          <span
-            className={[
-              'inline-flex min-h-11 items-center gap-2 rounded-pill border px-4 text-label font-medium',
-              kycState === 'verified'
-                ? 'border-edge text-heading'
-                : kycState === 'failed'
-                  ? 'border-destructive/40 text-destructive'
-                  : 'border-border text-muted-foreground',
-            ].join(' ')}
-          >
-            {kycState === 'verified' ? <CheckIcon /> : kycState === 'verification-pending' ? <ClockIcon /> : <AlertIcon />}
-            {kycState === 'verified'
-              ? 'Verified'
-              : kycState === 'verification-pending'
-                ? 'Pending'
-                : kycState === 'failed'
-                  ? 'Action needed'
-                  : 'Required'}
-          </span>
         </div>
-
-        <div className="mt-5 flex flex-wrap gap-3">
-          {kycState === 'required' ? (
-            <button type="button" onClick={startIdentity} disabled={!legalComplete} className={SECONDARY_CLASS}>
-              Start identity verification
-              <ArrowIcon />
-            </button>
-          ) : null}
-          {kycState === 'verification-pending' ? (
-            <button type="button" onClick={checkIdentity} className={SECONDARY_CLASS}>
-              Check verification
-            </button>
-          ) : null}
-          {kycState === 'failed' ? (
-            <button type="button" onClick={startIdentity} className={SECONDARY_CLASS}>
-              Try identity again
-            </button>
-          ) : null}
-          {kycState === 'verified' ? (
-            <span className="inline-flex min-h-11 items-center gap-2 text-body-small font-medium text-heading">
-              <CheckIcon /> Identity complete
-            </span>
-          ) : null}
-        </div>
-        {!legalComplete && kycState === 'required' ? (
-          <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-            Complete the legal acceptance and signature first.
-          </p>
-        ) : null}
+        <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
+          {offer.retailPerPercentMonth !== undefined ? '' : ''}
+        </p>
       </div>
     </section>
   )
@@ -803,6 +888,7 @@ export function PurchaseJourney({
   initialSelectedIndex,
   initialStakeValue,
   signedIn = false,
+  accountSummary = null,
   previewMode = false,
 }: PurchaseJourneyProps) {
   useEffect(() => {
@@ -929,6 +1015,15 @@ export function PurchaseJourney({
     }
   }
 
+  function toggleDeclaration(declaration: string) {
+    if (!documents) return
+    setDeclarationsAccepted((previous) =>
+      previous.includes(declaration)
+        ? previous.filter((item) => item !== declaration)
+        : [...previous, declaration],
+    )
+  }
+
   function selectStake(index: number) {
     const stake = quoteState.ladder[index]
     if (stake === undefined) return
@@ -978,10 +1073,139 @@ export function PurchaseJourney({
       await enterVerifyAction({ slug: preview.horse.slug, stake })
     })
   }
+  const [pdsRead, setPdsRead] = useState(false)
   const [pdsAccepted, setPdsAccepted] = useState(false)
+  const [saRead, setSaRead] = useState(false)
   const [saAccepted, setSaAccepted] = useState(false)
   const [declarationsAccepted, setDeclarationsAccepted] = useState<string[]>([])
   const [typedSignature, setTypedSignature] = useState('')
+  const [documents, setDocuments] = useState<CompiledDocs | null>(null)
+  const [documentsState, setDocumentsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const [documentsMessage, setDocumentsMessage] = useState<string | null>(null)
+  const documentsRequestSeq = useRef(0)
+
+  const documentsLoadRef = useRef('')
+
+  // — Slice C: the engine compiles the pack for the confirmed stake once the
+  // investor reaches Verify and Sign. A stake change makes the pack stale and
+  // clears acceptance; a full page return (identity redirect, browser back)
+  // restores the acceptance snapshot from session storage when the compiled
+  // hashes still match. Snapshot hashes other than the current pack are
+  // removed at restore time, never served again.
+  const loadDocuments = useCallback(async (stake: number): Promise<void> => {
+    if (previewMode || !signedIn || accountSummary === null) return
+    const seq = ++documentsRequestSeq.current
+    setDocumentsState('loading')
+    setDocumentsMessage(null)
+    try {
+      const response = await fetch('/api/purchase/documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dslId: preview.dslId, stake }),
+        cache: 'no-store',
+      })
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean
+        reason?: string
+        documents?: {
+          quote: ServerQuote
+          pack: CompiledDocs['pack']
+          declarations: readonly string[]
+        }
+      } | null
+      if (seq !== documentsRequestSeq.current) return
+      if (!response.ok || !data || data.ok !== true || data.documents === undefined) {
+        setDocumentsState('error')
+        setDocumentsMessage(
+          typeof data?.reason === 'string' && data.reason.trim() !== ''
+            ? data.reason
+            : `the investor pack could not be loaded (HTTP ${response.status})`,
+        )
+        return
+      }
+      const compiled: CompiledDocs = { stake, ...data.documents }
+      setDocuments(compiled)
+      setDocumentsState('ready')
+      const snapshot = readAcceptanceSnapshot(preview.dslId, {
+        stake,
+        pdsHash: compiled.pack.pds.hash,
+        saHash: compiled.pack.sa.hash,
+      })
+      if (snapshot && signaturesMatch(snapshot.signature, accountSummary.fullName)) {
+        setPdsRead(snapshot.pdsRead)
+        setPdsAccepted(snapshot.pdsAccepted)
+        setSaRead(snapshot.saRead)
+        setSaAccepted(snapshot.saAccepted)
+        setDeclarationsAccepted(snapshot.declarations)
+        setTypedSignature(snapshot.signature)
+      } else {
+        setPdsRead(false)
+        setPdsAccepted(false)
+        setSaRead(false)
+        setSaAccepted(false)
+        setDeclarationsAccepted([])
+        setTypedSignature('')
+        saveAcceptanceSnapshot(null, preview.dslId)
+      }
+    } catch {
+      if (seq !== documentsRequestSeq.current) return
+      setDocumentsState('error')
+      setDocumentsMessage('the investor pack could not be loaded right now')
+    }
+  }, [accountSummary, preview.dslId, previewMode, signedIn])
+
+  useEffect(() => {
+    if (view !== 'verify' || previewMode || !signedIn) return
+    const stake = quoteState.quote?.stake
+    if (stake === undefined) return
+    const identity = `${stake}:${documentsState}`
+    if (documentsLoadRef.current === identity) return
+    documentsLoadRef.current = identity
+    void loadDocuments(stake)
+  }, [documentsState, loadDocuments, previewMode, quoteState.quote, signedIn, view])
+
+  // Persist the acceptance snapshot whenever it changes and the pack is live.
+  useEffect(() => {
+    if (!documents || documentsState !== 'ready') return
+    saveAcceptanceSnapshot(
+      {
+        dslId: preview.dslId,
+        stake: documents.stake,
+        pdsHash: documents.pack.pds.hash,
+        saHash: documents.pack.sa.hash,
+        pdsRead,
+        saRead,
+        pdsAccepted,
+        saAccepted,
+        declarations: declarationsAccepted,
+        signature: typedSignature,
+      },
+      preview.dslId,
+    )
+  }, [documents, documentsState, declarationsAccepted, pdsAccepted, pdsRead, preview.dslId, saAccepted, saRead, typedSignature])
+
+  // Reset documents when the stake changes away from the compiled one.
+  useEffect(() => {
+    const stake = quoteState.quote?.stake
+    if (stake === undefined) {
+      setDocuments(null)
+      documentsLoadRef.current = ''
+      return
+    }
+    if (documents !== null && !stakeEquals(documents.stake, stake)) {
+      setDocuments(null)
+      setDocumentsState('idle')
+      setDocumentsMessage(null)
+      documentsLoadRef.current = ''
+      setPdsRead(false)
+      setPdsAccepted(false)
+      setSaRead(false)
+      setSaAccepted(false)
+      setDeclarationsAccepted([])
+      setTypedSignature('')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteState.quote])
 
   const serverQuote = quoteState.quote
   const stakeQuote: StakeQuote | null = previewMode
@@ -1019,11 +1243,15 @@ export function PurchaseJourney({
   const kycState = currentKyc(view)
   const paymentState = currentPayment(view)
   const result = purchaseResult(view)
+  const confirmedFullName = accountSummary?.fullName ?? null
+  const signatureReady = signaturesMatch(typedSignature, confirmedFullName)
   const legalComplete =
+    pdsRead &&
     pdsAccepted &&
+    saRead &&
     saAccepted &&
     declarationsAccepted.length === BUY_FLOW_SA_DECLARATIONS.length &&
-    typedSignature.trim().length > 0
+    signatureReady
 
   const action = (() => {
     if (stage === 'terms') {
@@ -1197,19 +1425,24 @@ export function PurchaseJourney({
             ) : null}
             {stage === 'verify' ? (
               <VerifyStep
-                preview={preview}
-                legalComplete={legalComplete}
+                offer={resolvedOffer ?? preview.offer}
+                documents={documents}
+                documentsState={documentsState}
+                documentsMessage={documentsMessage}
+                pdsRead={pdsRead}
                 pdsAccepted={pdsAccepted}
+                saRead={saRead}
                 saAccepted={saAccepted}
                 declarationsAccepted={declarationsAccepted}
                 typedSignature={typedSignature}
-                kycState={kycState}
+                signatureReady={signatureReady}
+                retryDocuments={() => documentsLoadRef.current = ''}
+                setPdsRead={setPdsRead}
                 setPdsAccepted={setPdsAccepted}
+                setSaRead={setSaRead}
                 setSaAccepted={setSaAccepted}
-                setDeclarationsAccepted={setDeclarationsAccepted}
+                toggleDeclaration={toggleDeclaration}
                 setTypedSignature={setTypedSignature}
-                startIdentity={() => setView('kyc-pending')}
-                checkIdentity={() => setView('pay')}
               />
             ) : null}
             {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} /> : null}

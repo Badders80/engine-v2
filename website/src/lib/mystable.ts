@@ -14,7 +14,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { createUserClient } from './auth'
 
-export type KycStatus = string
+import type { KycStatus } from './kycStatus'
+
+export type { KycStatus }
 
 export type AccountWireRow = {
   id: string

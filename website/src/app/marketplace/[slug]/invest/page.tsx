@@ -8,6 +8,7 @@ import {
   MULAN_PURCHASE_PREVIEW,
   viewFromSearch,
 } from '../../../../lib/purchasePreview'
+import type { KycStatus } from '../../../../lib/kycStatus'
 import { heroImageUrl, R2_PUBLIC_URL_ENV } from '../../../../lib/site'
 import { createSupabaseServerClient } from '../../../../utils/supabase/server'
 
@@ -52,6 +53,18 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
   const { data: { user } } = await supabase.auth.getUser()
   const signedIn = Boolean(user)
 
+  let accountSummary: { id: string; fullName: string; kycStatus: KycStatus } | null = null
+  if (signedIn) {
+    const account = await readAccountProfile({ client: supabase })
+    if (account !== null && account.legalNameConfirmedAt !== null) {
+      accountSummary = {
+        id: account.id,
+        fullName: account.fullName,
+        kycStatus: account.kycStatus as KycStatus,
+      }
+    }
+  }
+
   if (initialView !== 'terms') {
     const returnQuery = stakeIndex >= 0 ? `&stake=${encodeURIComponent(String(stake))}` : ''
     const returnPath = sanitizeReturnPath(
@@ -86,7 +99,9 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
       heroUrl={heroUrl}
       initialView={initialView}
       initialSelectedIndex={stakeIndex >= 0 ? stakeIndex : undefined}
+      initialStakeValue={stakeIndex >= 0 ? stake : undefined}
       signedIn={signedIn}
+      accountSummary={accountSummary}
       previewMode={search.preview === '1'}
     />
   )

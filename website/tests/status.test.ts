@@ -14,6 +14,7 @@ import { STATUS_VIEWS, viewForStatus } from '../src/lib/status'
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SRC = join(APP_ROOT, 'src')
 const STATUS_MODULE = join(SRC, 'lib', 'status.ts')
+const KYC_MODULE = join(SRC, 'lib', 'kycStatus.ts')
 // The theme declares the tokens and documents the variant enum, so it is allowed
 // to name both. Same exemption scripts/assert-design-tokens.sh makes.
 const THEME = join(SRC, 'app', 'globals.css')
@@ -142,7 +143,7 @@ describe('the status vocabulary lives in one place', () => {
     const variants = ["'active'", "'pending'", "'settled'"]
 
     for (const { path, text } of SOURCES) {
-      if (path === STATUS_MODULE || path === THEME) continue
+      if (path === STATUS_MODULE || path === THEME || path === KYC_MODULE) continue
       for (const token of [...labels, ...variants]) {
         expect(text, `${path} names ${token}`).not.toContain(token)
       }

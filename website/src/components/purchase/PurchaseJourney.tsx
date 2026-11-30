@@ -1158,11 +1158,13 @@ export function PurchaseJourney({
     if (view !== 'verify' || previewMode || !signedIn) return
     const stake = quoteState.quote?.stake
     if (stake === undefined) return
-    const identity = `${stake}:${documentsState}`
+    // Stake-keyed identity only: a pending→ready transition must not re-arm
+    // the fetch, or the loader loops forever on its own state changes.
+    const identity = `stake:${stake}`
     if (documentsLoadRef.current === identity) return
     documentsLoadRef.current = identity
     void loadDocuments(stake)
-  }, [documentsState, loadDocuments, previewMode, quoteState.quote, signedIn, view])
+  }, [loadDocuments, previewMode, quoteState.quote, signedIn, view])
 
   // Persist the acceptance snapshot whenever it changes and the pack is live.
   useEffect(() => {

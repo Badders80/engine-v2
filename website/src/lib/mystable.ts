@@ -21,6 +21,7 @@ export type AccountWireRow = {
   full_name: string
   email: string
   kyc_status: KycStatus
+  legal_name_confirmed_at?: string | null
   created_at: string
 }
 
@@ -29,6 +30,7 @@ export type AccountProfile = {
   fullName: string
   email: string
   kycStatus: KycStatus
+  legalNameConfirmedAt: string | null
   createdAt: string
 }
 
@@ -76,7 +78,7 @@ export type MyStableView = {
 export const PENDING_CHECKOUT_NOTICE =
   'Payment confirmation is pending from Stripe. This stake is pending settlement and is not recorded until the sale row is written.'
 
-const ACCOUNT_SELECT = 'id, full_name, email, kyc_status, created_at'
+const ACCOUNT_SELECT = 'id, full_name, email, kyc_status, legal_name_confirmed_at, created_at'
 
 const SALE_SELECT = [
   'id',
@@ -101,6 +103,7 @@ export function toAccountProfile(row: AccountWireRow): AccountProfile {
     fullName: row.full_name,
     email: row.email,
     kycStatus: row.kyc_status,
+    legalNameConfirmedAt: row.legal_name_confirmed_at ?? null,
     createdAt: row.created_at,
   }
 }
@@ -155,6 +158,25 @@ export function resolveMyStableView(input: {
   }
 }
 
+/**
+ * Reads only the signed-in account row (accounts, auth.uid() = id) without
+ * pulling sales — the Slice A Verify and Sign guard uses this so the invest
+ * page can decide access from the server-resolved session.
+ */
+export async function readAccountProfile(options: {
+  client: SupabaseClient
+}): Promise<AccountProfile | null> {
+  const { data, error } = await options.client
+    .from('accounts')
+    .select(ACCOUNT_SELECT)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(`readAccountProfile failed: ${error.message}`)
+  }
+
+  return data ? toAccountProfile(data as unknown as AccountWireRow) : null
+}
 export async function readMyStable(options: {
   accessToken?: string | null
   checkoutSessionId?: string | null

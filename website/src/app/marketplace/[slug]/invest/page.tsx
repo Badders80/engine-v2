@@ -1,18 +1,21 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 
 import { PurchaseJourney } from '../../../../components/purchase/PurchaseJourney'
+import { decideVerifyAccess, sanitizeReturnPath } from '../../../../lib/auth'
+import { readAccountProfile } from '../../../../lib/mystable'
 import {
   MULAN_PURCHASE_PREVIEW,
   viewFromSearch,
 } from '../../../../lib/purchasePreview'
 import { heroImageUrl, R2_PUBLIC_URL_ENV } from '../../../../lib/site'
+import { createSupabaseServerClient } from '../../../../utils/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
 type InvestPageProps = {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ view?: string; preview?: string }>
+  searchParams: Promise<{ view?: string; preview?: string; stake?: string }>
 }
 
 export async function generateMetadata({ params }: InvestPageProps): Promise<Metadata> {
@@ -36,6 +39,40 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
   // when the flow is wired; no purchase action is executed from this page yet.
   if (slug !== MULAN_PURCHASE_PREVIEW.horse.slug) notFound()
 
+  const initialView = viewFromSearch(search.view)
+  const stake = Number(search.stake)
+  const stakeIndex = Number.isFinite(stake)
+    ? MULAN_PURCHASE_PREVIEW.quotes.findIndex((quote) => quote.stake === stake)
+    : -1
+
+  // Sprint 01, Slice A. The server owns the Verify and Sign gate: only the
+  // terms stage is readable unauthenticated, and every deep link past terms
+  // resolves the session and the confirmed legal name before it renders.
+  const supabase = await createSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const signedIn = Boolean(user)
+
+  if (initialView !== 'terms') {
+    const returnQuery = stakeIndex >= 0 ? `&stake=${encodeURIComponent(String(stake))}` : ''
+    const returnPath = sanitizeReturnPath(
+      `/marketplace/${slug}/invest?view=${encodeURIComponent(initialView)}${returnQuery}`,
+    )
+
+    const account = signedIn ? await readAccountProfile({ client: supabase }) : null
+    const decision = decideVerifyAccess({
+      signedIn,
+      hasConfirmedLegalName: Boolean(account?.legalNameConfirmedAt),
+    })
+
+    if (decision.kind === 'login') {
+      redirect(`/login?next=${encodeURIComponent(returnPath)}`)
+    }
+    if (decision.kind === 'confirm-name') {
+      redirect(`/login/confirm-name?next=${encodeURIComponent(returnPath)}`)
+    }
+    void returnPath
+  }
+
   const heroUrl = heroImageUrl(
     MULAN_PURCHASE_PREVIEW.horse.slug,
     3,
@@ -47,7 +84,9 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
     <PurchaseJourney
       preview={MULAN_PURCHASE_PREVIEW}
       heroUrl={heroUrl}
-      initialView={viewFromSearch(search.view)}
+      initialView={initialView}
+      initialSelectedIndex={stakeIndex >= 0 ? stakeIndex : undefined}
+      signedIn={signedIn}
       previewMode={search.preview === '1'}
     />
   )

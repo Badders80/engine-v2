@@ -2,13 +2,15 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { sanitizeReturnPath } from '../../lib/auth'
+import GoogleButton from './GoogleButton'
+import LoginForm from './LoginForm'
 
 /**
- * Investor sign-in and account creation (`/login`). PLAN.md step 8 (`PLAN.md:24`, `:226`).
+ * Investor sign-in and account creation (`/login`), Sprint 01 Slice A.
  *
- * Collects full legal name at signup (`raw_user_meta_data.full_name`), supports
- * email and Google OAuth, and preserves the return path (`?next=/marketplace/[slug]`)
- * so an investor who clicks Buy Now while logged out returns directly to the horse page.
+ * Server actions own email signup/sign-in and Google OAuth; `@supabase/ssr`
+ * owns the session cookies; the return path stays a sanitized internal path so
+ * an investor who clicked Buy comes back to the exact stage and stake.
  */
 
 export const dynamic = 'force-dynamic'
@@ -21,11 +23,12 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; mode?: string }>
+  searchParams: Promise<{ next?: string; mode?: string; notice?: string }>
 }) {
   const params = await searchParams
   const returnPath = sanitizeReturnPath(params.next)
   const isSignup = params.mode === 'signup'
+  const notice = params.notice
 
   return (
     <main className="min-h-screen bg-canvas text-ink">
@@ -44,6 +47,22 @@ export default async function LoginPage({
               ? 'Your full legal name is recorded on your Product Disclosure Statement and Syndicate Agreement.'
               : 'Sign in with your email or Google account to continue.'}
           </p>
+
+          {notice === 'signed-out' ? (
+            <div role="status" className="mt-6 rounded-sm border border-border bg-raised px-4 py-3">
+              <p className="text-body-small font-medium text-heading">
+                You are signed out. Your purchase stage is kept and restored when you sign back in.
+              </p>
+            </div>
+          ) : null}
+
+          {notice === 'google-unavailable' ? (
+            <div role="alert" className="mt-6 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3">
+              <p className="text-body-small font-medium text-destructive">
+                Google sign-in is not available right now. Use email sign in, or try again later.
+              </p>
+            </div>
+          ) : null}
 
           <div className="mt-8 flex gap-4 border-b border-border pb-4">
             <Link
@@ -68,71 +87,10 @@ export default async function LoginPage({
             </Link>
           </div>
 
-          <form method="post" action={returnPath} className="mt-8 space-y-6">
-            <input type="hidden" name="next" value={returnPath} />
-            <input type="hidden" name="mode" value={isSignup ? 'signup' : 'signin'} />
-
-            {isSignup ? (
-              <div>
-                <label htmlFor="fullName" className="label-spec block text-muted-foreground">
-                  Full legal name
-                </label>
-                <input
-                  id="fullName"
-                  name="fullName"
-                  type="text"
-                  required
-                  autoComplete="name"
-                  placeholder="As shown on your driver licence or passport"
-                  className="mt-2 min-h-11 w-full rounded border border-border bg-raised px-4 py-3 text-body text-heading placeholder:text-muted-foreground focus:border-gold focus:outline-none"
-                />
-              </div>
-            ) : null}
-
-            <div>
-              <label htmlFor="email" className="label-spec block text-muted-foreground">
-                Email address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                className="mt-2 min-h-11 w-full rounded border border-border bg-raised px-4 py-3 text-body text-heading placeholder:text-muted-foreground focus:border-gold focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="label-spec block text-muted-foreground">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                minLength={8}
-                autoComplete={isSignup ? 'new-password' : 'current-password'}
-                className="mt-2 min-h-11 w-full rounded border border-border bg-raised px-4 py-3 text-body text-heading placeholder:text-muted-foreground focus:border-gold focus:outline-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="label-action min-h-11 w-full rounded-pill bg-gold px-6 py-3 text-on-gold transition duration-hover hover:bg-gold-hover"
-            >
-              {isSignup ? 'Create Account & Continue' : 'Sign In & Continue'}
-            </button>
-          </form>
+          <LoginForm returnPath={returnPath} mode={isSignup ? 'signup' : 'signin'} />
 
           <div className="mt-6 border-t border-border pt-6">
-            <a
-              href={`/login?provider=google&next=${encodeURIComponent(returnPath)}`}
-              className="label-action min-h-11 inline-flex w-full items-center justify-center rounded-pill border border-border bg-raised px-6 py-3 text-heading transition duration-hover hover:border-edge"
-            >
-              Continue with Google
-            </a>
+            <GoogleButton returnPath={returnPath} />
           </div>
         </div>
       </div>

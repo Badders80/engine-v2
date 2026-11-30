@@ -27,6 +27,48 @@ export type LoginInput = {
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; reason: string }
 
 /**
+ * Validates a full legal name before it is accepted for an account. Names are
+ * rendered into legal surfaces, so control chars and HTML-significant
+ * characters never belong in a legal name, whatever the document renderer
+ * does later.
+ */
+export function validateLegalName(value: string): ValidationResult<string> {
+  const fullName = value.trim()
+  if (fullName.length < 2) {
+    return { ok: false, reason: 'Enter your full legal name as it appears on your ID.' }
+  }
+  const forbidden = /[\u0000-\u001f\u007f]|[<>]/
+  if (forbidden.test(fullName)) {
+    return { ok: false, reason: 'Your name cannot contain control or markup characters.' }
+  }
+  return { ok: true, value: fullName }
+}
+
+/**
+ * The Verify and Sign guard (Sprint 01, Slice A). Pure so both the invest page
+ * and the enter-verify server action make the same decision from the same
+ * server-resolved session state.
+ */
+export type VerifyAccessDecision =
+  | { kind: 'open' }
+  | { kind: 'login' }
+  | { kind: 'confirm-name' }
+
+export type AuthFormState =
+  | { status: 'idle' }
+  | { status: 'error'; message: string }
+  | { status: 'confirm-email' }
+
+export function decideVerifyAccess(input: {
+  signedIn: boolean
+  hasConfirmedLegalName: boolean
+}): VerifyAccessDecision {
+  if (!input.signedIn) return { kind: 'login' }
+  if (!input.hasConfirmedLegalName) return { kind: 'confirm-name' }
+  return { kind: 'open' }
+}
+
+/**
  * Ensures the post-login redirect path is a safe internal relative path on
  * this site (`/marketplace/[slug]` or `/mystable`), preventing open redirects.
  */
@@ -44,13 +86,13 @@ export function sanitizeReturnPath(nextParam: string | null | undefined): string
  * non-empty when `00012_accounts_signup.sql` runs.
  */
 export function validateSignupInput(input: SignupInput): ValidationResult<SignupInput> {
-  const fullName = input.fullName.trim()
+  const legalName = validateLegalName(input.fullName)
+  if (!legalName.ok) {
+    return legalName
+  }
+  const fullName = legalName.value
   const email = input.email.trim().toLowerCase()
   const password = input.password
-
-  if (fullName.length < 2) {
-    return { ok: false, reason: 'Enter your full legal name as it appears on your ID.' }
-  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, reason: 'Enter a valid email address.' }
   }

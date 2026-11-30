@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, useTransition } from 'react'
 
 import { BUY_FLOW_SA_DECLARATIONS } from '../../lib/engineClient'
 import {
@@ -13,11 +13,14 @@ import {
   type StakeQuote,
 } from '../../lib/purchasePreview'
 import StatusBadge from '../StatusBadge'
+import { enterVerifyAction, signOutAction } from '../../app/login/actions'
 
 type PurchaseJourneyProps = {
   preview: PurchasePreview
   heroUrl: string | null
   initialView?: PurchasePreviewState
+  initialSelectedIndex?: number
+  signedIn?: boolean
   previewMode?: boolean
 }
 
@@ -722,6 +725,8 @@ export function PurchaseJourney({
   preview,
   heroUrl,
   initialView = 'terms',
+  initialSelectedIndex,
+  signedIn = false,
   previewMode = false,
 }: PurchaseJourneyProps) {
   useEffect(() => {
@@ -731,7 +736,25 @@ export function PurchaseJourney({
 
 
   const [view, setView] = useState<PurchasePreviewState>(initialView)
-  const [selectedIndex, setSelectedIndex] = useState(1)
+  const [initialStakeIndex] = useState(() => {
+    const requested = initialSelectedIndex
+    return typeof requested === 'number' && Number.isInteger(requested)
+      && requested >= 0 && requested < preview.quotes.length
+      ? requested
+      : 1
+  })
+  const [selectedIndex, setSelectedIndex] = useState(initialStakeIndex)
+  const [isEnteringVerify, startEnterVerify] = useTransition()
+
+  // The server owns the Verify and Sign gate (Sprint 01, Slice A): the action
+  // redirects to sign-in or legal-name confirmation, or back to this stage with
+  // the same stake once the guard opens. The redirect resolves the action;
+  // a real failure is surfaced by the router, never as an accepted stage.
+  function handleReviewAndSign() {
+    startEnterVerify(async () => {
+      await enterVerifyAction({ slug: preview.horse.slug, stake: preview.quotes[selectedIndex].stake })
+    })
+  }
   const [pdsAccepted, setPdsAccepted] = useState(false)
   const [saAccepted, setSaAccepted] = useState(false)
   const [declarationsAccepted, setDeclarationsAccepted] = useState<string[]>([])
@@ -750,7 +773,7 @@ export function PurchaseJourney({
 
   const action = (() => {
     if (stage === 'terms') {
-      return { label: 'Review and sign', onClick: () => setView('verify'), href: null, disabled: false }
+      return { label: 'Review and sign', onClick: handleReviewAndSign, href: null, disabled: isEnteringVerify }
     }
     if (stage === 'verify') {
       if (!legalComplete) {
@@ -794,7 +817,24 @@ export function PurchaseJourney({
           >
             <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
           </Link>
-          <p className="label-spec text-muted-foreground">Investor checkout</p>
+          <div className="flex items-center gap-4">
+            {signedIn ? (
+              <form action={signOutAction}>
+                <input
+                  type="hidden"
+                  name="next"
+                  value={`/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`}
+                />
+                <button
+                  type="submit"
+                  className="label-action min-h-11 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+                >
+                  Sign out
+                </button>
+              </form>
+            ) : null}
+            <p className="label-spec text-muted-foreground">Investor checkout</p>
+          </div>
         </div>
 
         <div className="mt-8 max-w-4xl">

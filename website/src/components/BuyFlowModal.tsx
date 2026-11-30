@@ -383,11 +383,11 @@ export default function BuyFlowModal({
                   <div className="border-b border-legal-border pb-3">
                     <p className="label-spec text-legal-ink">1. Product Disclosure Statement</p>
                     <p className="mt-1 font-mono text-micro break-all text-legal-ink">
-                      SHA-256: {compiled.pds.hash}
+                      SHA-256: {compiled.pack.pds.hash}
                     </p>
                   </div>
                   <pre className="mt-4 max-h-60 overflow-y-auto font-mono text-micro whitespace-pre-wrap text-legal-ink">
-                    {compiled.pds.markdown}
+                    {compiled.pack.pds.markdown}
                   </pre>
                   <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 border-t border-legal-border pt-4 text-body-small text-legal-ink">
                     <input
@@ -404,11 +404,11 @@ export default function BuyFlowModal({
                   <div className="border-b border-legal-border pb-3">
                     <p className="label-spec text-legal-ink">2. Syndicate Agreement</p>
                     <p className="mt-1 font-mono text-micro break-all text-legal-ink">
-                      SHA-256: {compiled.sa.hash}
+                      SHA-256: {compiled.pack.sa.hash}
                     </p>
                   </div>
                   <pre className="mt-4 max-h-60 overflow-y-auto font-mono text-micro whitespace-pre-wrap text-legal-ink">
-                    {compiled.sa.markdown}
+                    {compiled.pack.sa.markdown}
                   </pre>
                   <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 border-t border-legal-border pt-4 text-body-small text-legal-ink">
                     <input

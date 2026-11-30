@@ -2,9 +2,9 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useId, useState, useTransition } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useTransition } from 'react'
 
-import { BUY_FLOW_SA_DECLARATIONS } from '../../lib/engineClient'
+import { BUY_FLOW_SA_DECLARATIONS, type EnginePurchaseQuote } from '../../lib/engineClient'
 import {
   PURCHASE_STAGES,
   type PurchasePreview,
@@ -15,11 +15,64 @@ import {
 import StatusBadge from '../StatusBadge'
 import { enterVerifyAction, signOutAction } from '../../app/login/actions'
 
+type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
+
+type QuoteState = {
+  status: 'loading' | 'ready' | 'error'
+  quote: ServerQuote | null
+  ladder: number[]
+  message: string | null
+  updating: boolean
+}
+
+function roundTwo(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+/** Engine single source of truth: the stake ladder is min → remaining, by step. */
+function buildLadder(effectiveMinStake: number, maxStake: number, step: number): number[] {
+  if (!Number.isFinite(effectiveMinStake) || effectiveMinStake <= 0) return []
+  const ladder: number[] = []
+  const max = Number.isFinite(maxStake) && maxStake >= effectiveMinStake ? maxStake : effectiveMinStake
+  let value = roundTwo(effectiveMinStake)
+  for (let index = 0; index < 24; index += 1) {
+    ladder.push(roundTwo(value))
+    if (value >= max) break
+    value = roundTwo(value + step)
+  }
+  return ladder
+}
+
+function formatCampaignEnd(endDate: string): string {
+  return new Intl.DateTimeFormat('en-NZ', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Pacific/Auckland',
+  }).format(new Date(endDate))
+}
+
+function stakeEquals(a: number, b: number): boolean {
+  return Math.abs(a - b) < 0.005
+}
+
+class StaleQuoteRequest extends Error {}
+
+/** A proxy 4xx carries the engine's reason; 5xx is an outage. */
+class EngineApiErrorWithStatus extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
 type PurchaseJourneyProps = {
   preview: PurchasePreview
   heroUrl: string | null
   initialView?: PurchasePreviewState
   initialSelectedIndex?: number
+  initialStakeValue?: number
   signedIn?: boolean
   previewMode?: boolean
 }
@@ -154,11 +207,13 @@ function StageProgress({ stage }: { stage: PurchaseStage | 'return' }) {
 function PurchaseSummary({
   preview,
   quote,
+  offer,
   heroUrl,
   stage,
 }: {
   preview: PurchasePreview
   quote: StakeQuote
+  offer: PurchasePreview['offer']
   heroUrl: string | null
   stage: PurchaseStage | 'return'
 }) {
@@ -207,35 +262,50 @@ function PurchaseSummary({
         </div>
         <div className="flex items-end justify-between gap-6">
           <dt className="label-spec text-muted-foreground">Investor split</dt>
-          <dd className="font-mono text-body font-medium text-heading">{preview.offer.investorSplit}%</dd>
+          <dd className="font-mono text-body font-medium text-heading">{offer.investorSplit}%</dd>
         </div>
         <div className="flex items-end justify-between gap-6">
           <dt className="label-spec text-muted-foreground">Campaign end</dt>
-          <dd className="font-mono text-body font-medium text-heading">{preview.offer.campaignEnd}</dd>
+          <dd className="font-mono text-body font-medium text-heading">{offer.campaignEnd}</dd>
         </div>
       </dl>
 
       <p className="mt-5 text-body-small font-light leading-body text-muted-foreground">
         {stage === 'return'
           ? 'The final holding appears only after the payment and sale record agree.'
-          : `${formatStake(preview.offer.remainingStake)} remains available. Your stake is reserved when checkout opens, not when it is selected.`}
+          : `${formatStake(offer.remainingStake)} remains available. Your stake is reserved when checkout opens, not when it is selected.`}
       </p>
     </div>
   )
 }
 
 function TermsStep({
-  preview,
-  selectedIndex,
-  setSelectedIndex,
+  ladder,
+  offer,
+  refundSentence,
+  selectedStake,
   quote,
+  stakeUpdating,
+  onSelectStake,
 }: {
-  preview: PurchasePreview
-  selectedIndex: number
-  setSelectedIndex: (index: number) => void
+  ladder: number[]
+  offer: PurchasePreview['offer']
+  refundSentence: string
+  selectedStake: number
   quote: StakeQuote
+  stakeUpdating: boolean
+  onSelectStake: (index: number) => void
 }) {
-  const quickPicks = [0, 1, 4, preview.quotes.length - 1]
+  const lastIndex = ladder.length - 1
+  const currentIndex = Math.max(
+    0,
+    ladder.findIndex((value) => stakeEquals(value, selectedStake)),
+  )
+  const quickPicks = [...new Set([0, 1, Math.min(4, lastIndex), lastIndex])]
+
+  function go(index: number) {
+    onSelectStake(index)
+  }
 
   return (
     <section className="rounded-lg border border-border bg-surface p-6 md:p-8" aria-labelledby="investment-terms-heading">
@@ -249,28 +319,28 @@ function TermsStep({
           </p>
         </div>
         <p className="label-spec text-muted-foreground">
-          {formatStake(preview.offer.minimumStake)} minimum · {formatStake(preview.offer.step)} steps
+          {formatStake(offer.minimumStake)} minimum · {formatStake(offer.step)} steps
         </p>
       </div>
 
       <div className="mt-10 flex items-center justify-between gap-5 border-y border-border py-7">
         <button
           type="button"
-          onClick={() => setSelectedIndex(Math.max(0, selectedIndex - 1))}
-          disabled={selectedIndex === 0}
+          onClick={() => go(Math.max(0, currentIndex - 1))}
+          disabled={stakeUpdating || currentIndex === 0}
           className="flex size-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-colors duration-hover hover:border-heading/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:opacity-45"
           aria-label="Decrease stake"
         >
           −
         </button>
         <div className="text-center" aria-live="polite">
-          <p className="font-mono text-display font-light leading-none tracking-display text-heading">{formatStake(quote.stake)}</p>
-          <p className="mt-3 text-body-small font-light text-muted-foreground">of the horse</p>
+          <p className="font-mono text-display font-light leading-none tracking-display text-heading">{formatStake(selectedStake)}</p>
+          <p className="mt-3 text-body-small font-light text-muted-foreground">{stakeUpdating ? 'Updating quote…' : 'of the horse'}</p>
         </div>
         <button
           type="button"
-          onClick={() => setSelectedIndex(Math.min(preview.quotes.length - 1, selectedIndex + 1))}
-          disabled={selectedIndex === preview.quotes.length - 1}
+          onClick={() => go(Math.min(lastIndex, currentIndex + 1))}
+          disabled={stakeUpdating || currentIndex === lastIndex}
           className="flex size-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-colors duration-hover hover:border-heading/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:opacity-45"
           aria-label="Increase stake"
         >
@@ -279,15 +349,16 @@ function TermsStep({
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2" aria-label="Quick stake choices">
-        {quickPicks.map((index) => {
-          const option = preview.quotes[index]
-          const selected = index === selectedIndex
+        {quickPicks.filter((index) => index >= 0 && index < ladder.length).map((index) => {
+          const option = ladder[index]
+          const selected = stakeEquals(option, selectedStake)
           return (
             <button
-              key={option.stake}
+              key={option}
               type="button"
-              onClick={() => setSelectedIndex(index)}
+              onClick={() => go(index)}
               aria-pressed={selected}
+              disabled={stakeUpdating}
               className={[
                 'label-spec min-h-11 rounded-pill border px-4 transition-colors duration-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge',
                 selected
@@ -295,21 +366,23 @@ function TermsStep({
                   : 'border-border text-muted-foreground hover:border-edge hover:text-heading',
               ].join(' ')}
             >
-              {formatStake(option.stake)}
+              {formatStake(option)}
             </button>
           )
         })}
       </div>
 
       <dl className="mt-10 divide-y divide-border">
+        {offer.retailPerPercentMonth !== undefined ? (
+          <div className="flex items-end justify-between gap-6 py-4 first:pt-0">
+            <dt className="label-spec text-muted-foreground">Retail rate</dt>
+            <dd className="font-mono text-body font-medium text-heading">
+              {formatMoney(offer.retailPerPercentMonth)}
+              <span className="ml-2 text-body-small font-normal text-muted-foreground">per 1% / month</span>
+            </dd>
+          </div>
+        ) : null}
         <div className="flex items-end justify-between gap-6 py-4 first:pt-0">
-          <dt className="label-spec text-muted-foreground">Retail rate</dt>
-          <dd className="font-mono text-body font-medium text-heading">
-            {formatMoney(preview.offer.retailPerPercentMonth)}
-            <span className="ml-2 text-body-small font-normal text-muted-foreground">per 1% / month</span>
-          </dd>
-        </div>
-        <div className="flex items-end justify-between gap-6 py-4">
           <dt className="label-spec text-muted-foreground">Initial payment</dt>
           <dd className="text-right">
             <p className="font-mono text-card-heading font-medium text-heading">{formatMoney(quote.initialNzd)}</p>
@@ -322,11 +395,11 @@ function TermsStep({
         </div>
         <div className="flex items-end justify-between gap-6 py-4">
           <dt className="label-spec text-muted-foreground">Your share of gross stakes</dt>
-          <dd className="font-mono text-card-heading font-medium text-heading">{preview.offer.investorSplit}%</dd>
+          <dd className="font-mono text-card-heading font-medium text-heading">{offer.investorSplit}%</dd>
         </div>
       </dl>
 
-      <p className="mt-8 max-w-2xl text-body-small font-light leading-body text-ink">{preview.refundSentence}</p>
+      <p className="mt-8 max-w-2xl text-body-small font-light leading-body text-ink">{refundSentence}</p>
     </section>
   )
 }
@@ -596,12 +669,14 @@ function VerifyStep({
 }
 
 function PayStep({
-  preview,
+  offer,
   quote,
+  refundSentence,
   paymentState,
 }: {
-  preview: PurchasePreview
+  offer: PurchasePreview['offer']
   quote: StakeQuote
+  refundSentence: string
   paymentState: 'ready' | 'declined' | 'cancelled'
 }) {
   return (
@@ -644,15 +719,15 @@ function PayStep({
         </div>
         <div className="flex items-end justify-between gap-6 py-4">
           <dt className="label-spec text-muted-foreground">Campaign end</dt>
-          <dd className="font-mono text-body font-medium text-heading">{preview.offer.campaignEnd}</dd>
+          <dd className="font-mono text-body font-medium text-heading">{offer.campaignEnd}</dd>
         </div>
         <div className="flex items-end justify-between gap-6 py-4">
           <dt className="label-spec text-muted-foreground">Investor split</dt>
-          <dd className="font-mono text-body font-medium text-heading">{preview.offer.investorSplit}%</dd>
+          <dd className="font-mono text-body font-medium text-heading">{offer.investorSplit}%</dd>
         </div>
       </dl>
 
-      <p className="mt-7 max-w-2xl text-body-small font-light leading-body text-ink">{preview.refundSentence}</p>
+      <p className="mt-7 max-w-2xl text-body-small font-light leading-body text-ink">{refundSentence}</p>
 
       <div className="mt-8 flex items-start gap-3 border-t border-border pt-6">
         <span className="mt-0.5 text-muted-foreground"><LockIcon /></span>
@@ -726,6 +801,7 @@ export function PurchaseJourney({
   heroUrl,
   initialView = 'terms',
   initialSelectedIndex,
+  initialStakeValue,
   signedIn = false,
   previewMode = false,
 }: PurchaseJourneyProps) {
@@ -736,23 +812,170 @@ export function PurchaseJourney({
 
 
   const [view, setView] = useState<PurchasePreviewState>(initialView)
-  const [initialStakeIndex] = useState(() => {
+  const [selectedIndex, setSelectedIndex] = useState(() => {
     const requested = initialSelectedIndex
     return typeof requested === 'number' && Number.isInteger(requested)
       && requested >= 0 && requested < preview.quotes.length
       ? requested
       : 1
   })
-  const [selectedIndex, setSelectedIndex] = useState(initialStakeIndex)
   const [isEnteringVerify, startEnterVerify] = useTransition()
+  const isLiveFlow = !previewMode
 
-  // The server owns the Verify and Sign gate (Sprint 01, Slice A): the action
-  // redirects to sign-in or legal-name confirmation, or back to this stage with
-  // the same stake once the guard opens. The redirect resolves the action;
-  // a real failure is surfaced by the router, never as an accepted stage.
+  // — Slice B: the engine is the only price authority. The fixture ladder is
+  // preview mode only; live runs load the initial engine quote, then the
+  // requested stake, one request per change with a stale-response guard.
+  const [quoteState, setQuoteState] = useState<QuoteState>({
+    status: 'loading',
+    quote: null,
+    ladder: [],
+    message: null,
+    updating: false,
+  })
+  const quoteRequestSeq = useRef(0)
+  const lastRequestedStakeRef = useRef<number | undefined>(undefined)
+
+  const requestQuote = useCallback(async (stake?: number): Promise<ServerQuote> => {
+    const seq = ++quoteRequestSeq.current
+    const response = await fetch('/api/purchase/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        stake === undefined ? { dslId: preview.dslId } : { dslId: preview.dslId, stake },
+      ),
+      cache: 'no-store',
+    })
+    const data = (await response.json().catch(() => null)) as {
+      ok?: boolean
+      reason?: string
+      quote?: ServerQuote
+    } | null
+    if (!response.ok || !data || data.ok !== true || data.quote === undefined) {
+      const reason =
+        typeof data?.reason === 'string' && data.reason.trim() !== ''
+          ? data.reason
+          : `the quote could not be loaded right now (HTTP ${response.status})`
+      throw new EngineApiErrorWithStatus(reason, response.status)
+    }
+    if (seq !== quoteRequestSeq.current) throw new StaleQuoteRequest()
+    return data.quote
+  }, [preview.dslId])
+
+  useEffect(() => {
+    if (!isLiveFlow) return
+    let cancelled = false
+    async function run() {
+      try {
+        setQuoteState({ status: 'loading', quote: null, ladder: [], message: null, updating: false })
+        const initial = await requestQuote(undefined)
+        if (cancelled) return
+        const ladder = buildLadder(initial.effectiveMinStake, initial.maxStake, initial.step)
+        const wantedStake =
+          initialStakeValue !== undefined && ladder.some((value) => stakeEquals(value, initialStakeValue))
+            ? initialStakeValue
+            : undefined
+        if (wantedStake === undefined) {
+          setQuoteState({ status: 'ready', quote: initial, ladder, message: null, updating: false })
+          return
+        }
+        setQuoteState({ status: 'loading', quote: initial, ladder, message: null, updating: true })
+        const requested = await requestQuote(wantedStake)
+        if (cancelled) return
+        lastRequestedStakeRef.current = wantedStake
+        setQuoteState({ status: 'ready', quote: requested, ladder, message: null, updating: false })
+      } catch (error) {
+        if (error instanceof StaleQuoteRequest || cancelled) return
+        setQuoteState((previous) => ({
+          status: 'error',
+          quote: previous.quote,
+          ladder: previous.ladder,
+          message: error instanceof Error ? error.message : 'the quote could not be loaded right now',
+          updating: false,
+        }))
+      }
+    }
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [initialStakeValue, requestQuote, isLiveFlow])
+
+  async function requestStake(index: number, stake: number) {
+    try {
+      setQuoteState((previous) => ({ ...previous, status: 'ready', updating: true, message: null }))
+      const next = await requestQuote(stake)
+      lastRequestedStakeRef.current = stake
+      setQuoteState((previous) => ({
+        ...previous,
+        status: 'ready',
+        quote: next,
+        message: null,
+        updating: false,
+      }))
+      setSelectedIndex(index)
+    } catch (error) {
+      if (error instanceof StaleQuoteRequest) return
+      const reason =
+        error instanceof EngineApiErrorWithStatus
+          ? error.message
+          : 'the quote could not be loaded right now. Check your connection and try again.'
+      const isClientRefusal = error instanceof EngineApiErrorWithStatus ? error.status < 500 : false
+      setQuoteState((previous) => ({
+        ...previous,
+        updating: false,
+        message: reason,
+        status: isClientRefusal ? 'ready' : 'error',
+      }))
+    }
+  }
+
+  function selectStake(index: number) {
+    const stake = quoteState.ladder[index]
+    if (stake === undefined) return
+    if (quoteState.updating) return
+    if (quoteState.quote && stakeEquals(quoteState.quote.stake, stake)) return
+    setSelectedIndex(index)
+    void requestStake(index, stake)
+  }
+
+  function retryQuote() {
+    if (quoteState.updating) return
+    const stake = lastRequestedStakeRef.current
+    if (stake !== undefined) {
+      const index = quoteState.ladder.findIndex((value) => stakeEquals(value, stake))
+      const targetIndex = index >= 0 ? index : 0
+      void requestStake(targetIndex, stake)
+      return
+    }
+    void (async () => {
+      try {
+        setQuoteState((previous) => ({ ...previous, status: 'loading', updating: false, message: null }))
+        const initial = await requestQuote(undefined)
+        setQuoteState({
+          status: 'ready',
+          quote: initial,
+          ladder: buildLadder(initial.effectiveMinStake, initial.maxStake, initial.step),
+          message: null,
+          updating: false,
+        })
+      } catch (error) {
+        if (error instanceof StaleQuoteRequest) return
+        setQuoteState((previous) => ({
+          ...previous,
+          status: 'error',
+          message: error instanceof Error ? error.message : 'the quote could not be loaded right now',
+        }))
+      }
+    })()
+  }
+
+  // — Slice A: the server owns the Verify and Sign gate. The action redirects
+  // to sign-in or legal-name confirmation, or back to this stage with the same
+  // stake once the guard opens.
   function handleReviewAndSign() {
+    const stake = quoteState.quote?.stake ?? preview.quotes[selectedIndex].stake
     startEnterVerify(async () => {
-      await enterVerifyAction({ slug: preview.horse.slug, stake: preview.quotes[selectedIndex].stake })
+      await enterVerifyAction({ slug: preview.horse.slug, stake })
     })
   }
   const [pdsAccepted, setPdsAccepted] = useState(false)
@@ -760,7 +983,38 @@ export function PurchaseJourney({
   const [declarationsAccepted, setDeclarationsAccepted] = useState<string[]>([])
   const [typedSignature, setTypedSignature] = useState('')
 
-  const quote = preview.quotes[selectedIndex]
+  const serverQuote = quoteState.quote
+  const stakeQuote: StakeQuote | null = previewMode
+    ? preview.quotes[selectedIndex]
+    : serverQuote
+      ? {
+          stake: serverQuote.stake,
+          monthlyNzd: serverQuote.monthlyPaymentNzd,
+          initialNzd: serverQuote.initialPaymentNzd,
+        }
+      : null
+  const resolvedOffer:
+    | (Omit<PurchasePreview['offer'], 'retailPerPercentMonth'> & {
+        retailPerPercentMonth?: number
+      })
+    | null = previewMode
+    ? preview.offer
+    : serverQuote
+      ? {
+          listedStake: serverQuote.maxStake,
+          remainingStake: serverQuote.maxStake,
+          minimumStake: serverQuote.effectiveMinStake,
+          step: serverQuote.step,
+          investorSplit: serverQuote.investorSplit,
+          campaignEnd: formatCampaignEnd(serverQuote.endDate),
+        }
+      : null
+  const resolvedRefundSentence = previewMode
+    ? preview.refundSentence
+    : serverQuote?.refundSentence ?? preview.refundSentence
+  const ladder = previewMode ? preview.quotes.map((option) => option.stake) : quoteState.ladder
+
+  const quote: StakeQuote = stakeQuote ?? preview.quotes[selectedIndex]
   const stage = currentStage(view)
   const kycState = currentKyc(view)
   const paymentState = currentPayment(view)
@@ -806,6 +1060,62 @@ export function PurchaseJourney({
     }
     return { label: 'Contact support', onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
   })()
+
+  if (isLiveFlow && (!stakeQuote || !resolvedOffer) && !previewMode) {
+    const failed = quoteState.status === 'error' && quoteState.message !== null
+    return (
+      <main className="bg-canvas pb-32 text-ink lg:pb-0">
+        <section className="mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link
+              href={`/marketplace/${preview.horse.slug}`}
+              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            >
+              <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
+            </Link>
+            <p className="label-spec text-muted-foreground">Investor checkout</p>
+          </div>
+
+          <div className="mt-10 max-w-2xl rounded-lg border border-border bg-surface p-8 shadow-panel" aria-live="polite">
+            {failed ? (
+              <>
+                <span className="inline-flex size-11 items-center justify-center rounded-pill border border-destructive/40 text-destructive">
+                  <AlertIcon />
+                </span>
+                <h1 className="mt-6 text-section-heading font-light leading-display tracking-display text-heading">
+                  The live quote is unavailable
+                </h1>
+                <p className="mt-4 max-w-xl text-body-small font-light leading-body text-ink">
+                  {quoteState.message}
+                </p>
+                <button
+                  type="button"
+                  onClick={retryQuote}
+                  disabled={quoteState.updating}
+                  className={`${ACTION_CLASS} mt-8 w-auto`}
+                >
+                  Try the quote again
+                  <ArrowIcon />
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex size-11 items-center justify-center rounded-pill border border-border text-muted-foreground">
+                  <ClockIcon />
+                </span>
+                <h1 className="mt-6 text-section-heading font-light leading-display tracking-display text-heading">
+                  Loading the live quote
+                </h1>
+                <p className="mt-4 max-w-xl text-body-small font-light leading-body text-ink">
+                  The engine sets the price for this offer. Financial figures appear here the moment the quote arrives.
+                </p>
+              </>
+            )}
+          </div>
+        </section>
+      </main>
+    )
+  }
 
   return (
     <main className="bg-canvas pb-32 text-ink lg:pb-0">
@@ -876,10 +1186,13 @@ export function PurchaseJourney({
             <StageProgress stage={stage} />
             {stage === 'terms' ? (
               <TermsStep
-                preview={preview}
-                selectedIndex={selectedIndex}
-                setSelectedIndex={setSelectedIndex}
+                ladder={ladder}
+                offer={resolvedOffer ?? preview.offer}
+                refundSentence={resolvedRefundSentence}
+                selectedStake={quote.stake}
                 quote={quote}
+                stakeUpdating={quoteState.updating}
+                onSelectStake={selectStake}
               />
             ) : null}
             {stage === 'verify' ? (
@@ -899,12 +1212,18 @@ export function PurchaseJourney({
                 checkIdentity={() => setView('pay')}
               />
             ) : null}
-            {stage === 'pay' ? <PayStep preview={preview} quote={quote} paymentState={paymentState} /> : null}
+            {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} /> : null}
             {stage === 'return' && result ? <OutcomeStep result={result} /> : null}
           </div>
 
           <aside className="hidden self-start rounded-lg border border-border bg-surface p-6 shadow-panel lg:sticky lg:top-28 lg:order-2 lg:block">
-            <PurchaseSummary preview={preview} quote={quote} heroUrl={heroUrl} stage={stage} />
+            <PurchaseSummary
+              preview={preview}
+              quote={quote}
+              offer={resolvedOffer ?? preview.offer}
+              heroUrl={heroUrl}
+              stage={stage}
+            />
             {action.href ? (
               <Link href={action.href} className={`${ACTION_CLASS} mt-7`}>
                 {action.label}

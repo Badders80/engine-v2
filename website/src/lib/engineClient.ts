@@ -48,11 +48,10 @@ export type EnginePurchaseQuote = {
 }
 
 export type EngineCompiledDocuments = {
-  quote: EnginePurchaseQuote
-  pds: { markdown: string; hash: string }
-  sa: { markdown: string; hash: string }
-  declarations: readonly string[]
   account: { id: string; fullName: string; email: string; kycStatus: string }
+  quote: EnginePurchaseQuote
+  pack: { pds: { markdown: string; hash: string }; sa: { markdown: string; hash: string }; version: string }
+  declarations: readonly string[]
 }
 
 export type EngineIdentityOutcome =
@@ -128,6 +127,16 @@ function resolveEngineBaseUrl(baseUrl?: string): string {
   return trimmed
 }
 
+export class EngineApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+    this.name = 'EngineApiError'
+  }
+}
+
 async function postEngineJson<T>(
   path: string,
   payload: Record<string, unknown>,
@@ -141,23 +150,34 @@ async function postEngineJson<T>(
     cache: 'no-store',
   })
 
-  const data = (await response.json()) as { ok?: boolean; error?: string } & T
-  if (!response.ok || data.ok === false) {
-    throw new Error(data.error ?? `Engine request ${path} failed with HTTP ${response.status}`)
+  const data = (await response.json()) as {
+    ok?: boolean
+    reason?: string
+    value?: T
   }
-  return data
+  if (!response.ok || data.ok !== true) {
+    throw new EngineApiError(
+      typeof data.reason === 'string' && data.reason.trim() !== ''
+        ? data.reason
+        : `Engine request ${path} failed with HTTP ${response.status}`,
+      response.status,
+    )
+  }
+  if (data.value === undefined) {
+    throw new EngineApiError(`Engine response ${path} is missing its value`, response.status)
+  }
+  return data.value
 }
 
 export async function fetchEngineQuote(
   input: { dslId: string; stake?: number },
   baseUrl?: string,
 ): Promise<EnginePurchaseQuote> {
-  const res = await postEngineJson<{ quote: EnginePurchaseQuote }>(
+  return postEngineJson<EnginePurchaseQuote>(
     '/api/purchase/quote',
     input,
     baseUrl,
   )
-  return res.quote
 }
 
 export async function fetchEngineDocuments(
@@ -181,12 +201,11 @@ export async function postEngineIdentity(
   },
   baseUrl?: string,
 ): Promise<EngineIdentityOutcome> {
-  const res = await postEngineJson<{ identity: EngineIdentityOutcome }>(
+  return postEngineJson<EngineIdentityOutcome>(
     '/api/purchase/identity',
     input,
     baseUrl,
   )
-  return res.identity
 }
 
 export async function postEngineCheckout(

@@ -51,7 +51,7 @@ export type PurchasePreview = {
     step: number
     investorSplit: number
     campaignEnd: string
-    retailPerPercentMonth: number
+    retailPerPercentMonth?: number
   }
   legal: {
     packVersion: string

@@ -153,18 +153,22 @@ describe('Step 8b — five-screen BuyFlowModal and Buy Now gate', () => {
       typedSignature: 'Test Investor',
     }
     const bodies: Record<string, unknown>[] = []
+    let engineCall = 0
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
       bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>)
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          identity: { status: 'verified', fullName: 'Test Investor', stripeIdentityId: null },
-          checkoutSessionId: 'cs_test',
-          checkoutUrl: 'https://checkout.stripe.com/test',
-          quote: {},
-        }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      )
+      engineCall += 1
+      const value =
+        engineCall === 1
+          ? { status: 'verified', fullName: 'Test Investor', stripeIdentityId: null }
+          : {
+              checkoutSessionId: 'cs_test',
+              checkoutUrl: 'https://checkout.stripe.com/test',
+              quote: {},
+            }
+      return new Response(JSON.stringify({ ok: true, value }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
     })
     vi.stubGlobal('fetch', fetchMock)
     try {

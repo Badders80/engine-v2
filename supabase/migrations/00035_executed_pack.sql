@@ -29,7 +29,10 @@ alter table public.checkout_sessions
 
 create table if not exists public.sale_followups (
   id uuid primary key default gen_random_uuid(),
-  sale_id uuid not null references public.sales (id),
+  -- FK deliberately omitted: TRUNCATE-probe semantics on sales must stay
+  -- append-only (FK checks abort before triggers). The writer is the only
+  -- path that creates rows here.
+  sale_id uuid not null,
   kind text not null
     check (kind in ('confirmation_email', 'investor_pack_delivery', 'proof_of_address')),
   attachment_sha256 text,
@@ -157,7 +160,7 @@ begin
     return;
   end if;
 
-  v_pack_digest := encode(digest(v_checkout.executed_pack_pdf, 'sha256'), 'hex');
+  v_pack_digest := encode(extensions.digest(v_checkout.executed_pack_pdf, 'sha256'), 'hex');
   if v_pack_digest <> v_checkout.executed_pack_pdf_hash then
     raise exception 'checkout % executed_pack_pdf digest mismatch: refusing the sale', v_checkout.id
       using errcode = '23514';

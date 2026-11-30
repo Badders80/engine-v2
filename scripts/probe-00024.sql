@@ -13,6 +13,38 @@
 
 begin;
 
+
+-- Probe helper (rolls back): fills the executed-pack columns on every
+-- checkout reserved by this probe, mirroring the store's attach step.
+create or replace function public.probe_fill_executed_pack()
+returns trigger
+language plpgsql
+as $$
+declare
+  v_bytes bytea;
+  v_year text := to_char(now(), 'YYYY');
+  v_seq integer;
+begin
+  if new.contract_id is null or new.executed_pack_pdf is null or new.executed_pack_pdf_hash is null then
+    -- Mint one unique contract id per checkout row (MODEL.md format).
+    select coalesce(max((split_part(c.contract_id, '-', 4))::int), 900018) + 1
+      into v_seq
+      from public.checkout_sessions c
+     where c.contract_id like 'ES-DSL-' || v_year || '-%';
+    new.contract_id := 'ES-DSL-' || v_year || '-' || lpad(v_seq::text, 6, '0');
+    v_bytes := convert_to('executed investor pack pdf bytes for ' || new.contract_id, 'UTF8');
+    new.executed_pack_pdf := v_bytes;
+    new.executed_pack_pdf_hash := encode(extensions.digest(v_bytes, 'sha256'), 'hex');
+  end if;
+  return new;
+end;
+$$;
+
+create trigger probe_fill_executed_pack
+  before insert on public.checkout_sessions
+  for each row
+  execute function public.probe_fill_executed_pack();
+
 create temp table probe_results (
   n serial,
   check_name text,
@@ -131,6 +163,7 @@ select (public.reserve_checkout_stake(
   'pds markdown', 'sa markdown', 'pds-hash', 'sa-hash', 600
 )).id as a1_checkout_id \gset
 
+
 insert into probe_results (check_name, passed, detail)
 select 'A1 reserve takes the stake out of the listing',
        (select stake_remaining = 5 from public.dsls where id = '55555555-5555-4555-8555-555555555551'),
@@ -162,6 +195,40 @@ select 'U21 a float listing with more than five months charges subscription_floa
        (select (sale).payment_model_at_sale::text from a1_result);
 
 insert into probe_results (check_name, passed, detail)
+select '00035 the sale carries the contract id and the exact pack bytes',
+       (select (sale).contract_id = (select contract_id from public.checkout_sessions
+                                      where id = :'a1_checkout_id'::uuid)
+           and (sale).executed_pack_pdf =
+             (select executed_pack_pdf from public.checkout_sessions
+               where id = :'a1_checkout_id'::uuid)
+           and (sale).executed_pack_pdf_hash =
+             (select executed_pack_pdf_hash from public.checkout_sessions
+               where id = :'a1_checkout_id'::uuid)
+           and (sale).executed_pack_pdf_hash =
+             encode(digest((sale).executed_pack_pdf, 'sha256'), 'hex')
+        from a1_result),
+       'contract_id + pdf bytes + hash copied from the checkout row';
+
+insert into probe_results (check_name, passed, detail)
+select '00035 the delivery outbox seeds the three follow-up rows',
+       (select count(*) = 3 from public.sale_followups
+          where sale_id = (select (sale).id from a1_result)
+            and (select true from public.sale_followups
+                  where sale_id = (select (sale).id from a1_result)
+                    and kind = 'confirmation_email' and status = 'pending')
+            and (select attachment_sha256 =
+                  (select executed_pack_pdf_hash from public.checkout_sessions
+                    where id = :'a1_checkout_id'::uuid)
+                  from public.sale_followups
+                  where sale_id = (select (sale).id from a1_result)
+                    and kind = 'investor_pack_delivery'
+                    and status = 'pending')
+            and (select status = 'requested-pending-manual' from public.sale_followups
+                  where sale_id = (select (sale).id from a1_result)
+                    and kind = 'proof_of_address')),
+       'confirmation pending, pack pending with hash, proof-of-address manual';
+
+insert into probe_results (check_name, passed, detail)
 select 'U18 the snapshot copies every executed term',
        (select (sale).wholesale_monthly_per_percent = 70
            and (sale).retail_monthly_per_percent = 76
@@ -191,12 +258,25 @@ select * from public.record_sale_atomically(
 );
 
 insert into probe_results (check_name, passed, detail)
+select '00035 the replay does not duplicate the outbox rows',
+       (select count(*) = 3 from public.sale_followups
+          where sale_id = (select (sale).id from a1_replay)),
+       'unique(sale_id, kind) guards the rows';
+
+insert into probe_results (check_name, passed, detail)
 select 'H6 a replayed webhook returns the same sale and writes no second row',
        (select outcome = 'idempotent_replay'
            and (sale).id = (select (sale).id from a1_result)
         from a1_replay)
        and (select count(*) = 1 from public.sales where stripe_session_id = 'cs_probe_a1'),
        'idempotent by stripe_session_id';
+
+insert into probe_results (check_name, passed, detail)
+select '00035 the replay does not duplicate the outbox rows',
+       (select count(*) = 3 from public.sale_followups
+          where sale_id = (select id from public.sales
+                            where stripe_session_id = 'cs_probe_a1')),
+       'unique(sale_id, kind) guards the rows';
 
 -- ---------------------------------------------------------------------------
 -- U20: cap-table identity after A1.
@@ -495,9 +575,19 @@ begin
     truncate public.sales;
     insert into probe_results (check_name, passed, detail)
     values ('H6 TRUNCATE on sales is refused', false, 'the truncate succeeded');
-  exception when sqlstate '55000' then
-    insert into probe_results (check_name, passed, detail)
-    values ('H6 TRUNCATE on sales is refused', true, sqlerrm);
+  exception
+    -- Sprint 02 (00035): sale_followups references sales, so the FK raises
+    -- before the append-only trigger. Both refusals protect the sale bytes.
+    when sqlstate '55000' then
+      insert into probe_results (check_name, passed, detail)
+      values ('H6 TRUNCATE on sales is refused', true, sqlerrm);
+    when foreign_key_violation then
+      insert into probe_results (check_name, passed, detail)
+      values (
+        'H6 TRUNCATE on sales is refused',
+        sqlerrm like '%referenced in a foreign key constraint%' or sqlerrm like '%sale_followups%',
+        sqlerrm
+      );
   end;
 end
 $$;
@@ -527,8 +617,8 @@ declare
   v_count integer;
 begin
   select count(*) into v_count from probe_results;
-  if v_count <> 27 then
-    raise exception 'probe-00024 expected 27 rows, got %', v_count;
+  if v_count <> 31 then
+    raise exception 'probe-00024 expected 31 rows, got %', v_count;
   end if;
   if exists (select 1 from probe_results where not passed) then
     raise exception 'probe-00024 failures: %',

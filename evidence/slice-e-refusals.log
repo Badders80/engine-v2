@@ -1,0 +1,66 @@
+# Slice E — refusal matrix + ledger agreement
+Date: 2026-12-01 (Pacific/Auckland) · local pilot
+Repo: /home/evo/evolution/engine_v2/website · entry commit b76571e (Slice D)
+Exactly one sale throughout. No second payment.
+
+## 0. Inventory decision (owner-approved 2026-12-01)
+- Old production test trades are NOT imported into v2.
+- Pilot ledger balances around THE sale: 5.00 listed = 0.50 sold + 4.50 remaining.
+- Launch inventory is the full offered 5.00 with zero sales, via a clean pilot→launch
+  seed/reset at Sprint 3/6 — never UPDATE/DELETE on append-only sales.
+- Two expired checkouts had stake_returned_at set; no hold owned the orphan 1.00.
+
+## 1. Guarded inventory repair (evidence/slice-e/inventory-repair.txt)
+BEGIN; DO block asserted no open/unresolved hold and sold = 0.50, then:
+  UPDATE dsls SET stake_remaining = listed_stake - sold;
+NOTICE: repair ok: listed=5.00 sold=0.50 remaining=4.50
+Post-check: listed 5.00 | remaining 4.50 | sold 0.50. COMMIT.
+
+## 2. Refusal 1 — oversell (pre-payment, no Stripe call)
+SQL probe (evidence/slice-e/refusal-1-oversell.txt):
+  before remaining 4.50
+  reserve_checkout_stake(..., stake=5.00, ...)
+  ERROR: no stake available on dsl ff316bf4-dce2-4160-b502-c89b58adf632
+  after remaining 4.50; checkout count 3 (unchanged) at that point.
+Repeatable script engine/scripts/probe-e-oversell.ts (evidence/slice-e/refusal-1-oversell-script.txt):
+  {attemptedStake:5, remainingBefore:4.5, remainingAfter:4.5,
+   checkoutsBefore:4, checkoutsAfter:4, refused:true,
+   reason:"no stake available on dsl ff316bf4-…"}
+No checkout row and no Stripe session were created.
+
+## 3. Refusal 2 — duplicate payment writes no second sale
+Fresh Stripe delivery via:
+  stripe events resend evt_1UhblAJ2fl0Q0SxYpbWHKd71 --api-key <test key> --confirm
+stripe listen delivered checkout.session.completed to the capture proxy; engine responses
+(evidence/slice-e/refusal-2-duplicate.txt):
+  action sale_written · sale id b5a2d3b3-5fff-4ccb-a2f3-b19e2a60d193 · idempotentReplay true
+  (two deliveries, same result)
+  count(sales) = 1 · contract ES-DSL-2026-900020.
+No second sale, no second payment.
+
+## 4. Refusal 3 — sale mutation refused (evidence/slice-e/refusal-3-mutation.txt)
+UPDATE  → ERROR: sales is append-only: UPDATE is refused
+DELETE  → ERROR: sales is append-only: DELETE is refused
+TRUNCATE→ ERROR: sales is append-only: TRUNCATE is refused
+After: count=1, contract ES-DSL-2026-900020, amount 162.50 — unchanged.
+
+## 5. Refusal 4 — close with money in flight (evidence/slice-e/refusal-4-close.txt)
+Created unpaid hold e94751ea-8b4f-492c-a0ac-8c833982e4e0 (0.50, no payment):
+  remaining 4.50 → 4.00
+close_dsl(...) →
+  ERROR: dsl ff316bf4-… cannot be closed: 1 held and 0 returned unresolved checkout(s) exist
+release_checkout_stake(hold,'expired') → released
+  remaining 4.50; checkout status expired, stake_returned_at set.
+No payment; hold fully released.
+
+## 6. Ledger agreement (evidence/slice-e/ledger.txt)
+sold 0.50 | remaining 4.50 | revenue 162.50 | term_end_matches t | ledger_balances t | listed 5.00
+sales.term_end = dsl.end_date = 2027-06-30.
+
+## 7. Gates
+pnpm verify → EXIT 0 (engine 439 passed / 1 skipped, website 89, both builds) — evidence/verify-slice-e.log
+just verify-db → PASS, schema 00035 — evidence/verify-db-slice-e.log
+
+## 8. Result
+Four refusal outputs + ledger agreement PASS. Exactly one sale and zero additional payments.
+Historical MOCK pack untouched; historical sale/bytes/hash unchanged.

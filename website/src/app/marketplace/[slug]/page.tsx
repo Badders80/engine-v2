@@ -1,10 +1,8 @@
 import type { Metadata } from 'next'
-import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 
-import BuyFlowModal from '../../../components/BuyFlowModal'
 import {
   HorseMobileBar,
   HorseOfferRail,
@@ -13,13 +11,10 @@ import {
 import { HorseDetailsTabs, type HorseDetailsData } from '../../../components/HorseDetailsTabs'
 import { HorseGallery } from '../../../components/HorseGallery'
 import { PageSection, PageShell } from '../../../components/PagePrimitives'
-import { AUTH_TOKEN_COOKIE } from '../../../lib/auth'
 import {
   canRenderBuyNow,
-  fetchEngineQuote,
   requireInvestorSplit,
   WEBSITE_BUY_ENABLED_ENV,
-  WEBSITE_ENGINE_URL_ENV,
 } from '../../../lib/engineClient'
 import { getListingsBySlug, sortForMarketplace, type Listing } from '../../../lib/listings'
 import {
@@ -29,7 +24,6 @@ import {
   formatThoroughbredAge,
   splitParagraphs,
 } from '../../../lib/marketplace'
-import { readMyStable, type AccountProfile } from '../../../lib/mystable'
 import {
   galleryImageUrls,
   heroImageUrl,
@@ -115,7 +109,7 @@ export async function generateMetadata({
   }
 }
 
-async function renderBuyFlowIfEnabled(listing: Listing, account: AccountProfile | null) {
+async function renderBuyFlowIfEnabled(listing: Listing) {
   const buyEnabled = canRenderBuyNow(
     listing.status,
     process.env[WEBSITE_BUY_ENABLED_ENV],
@@ -123,21 +117,15 @@ async function renderBuyFlowIfEnabled(listing: Listing, account: AccountProfile 
   )
   if (!buyEnabled) return null
 
-  const initialQuote = await fetchEngineQuote({ dslId: listing.id })
+  // Slice D: one buying surface. The horse page only links to the invest
+  // journey; it never opens a modal that calls the engine from the browser.
   return (
-    <BuyFlowModal
-      dslId={listing.id}
-      status={listing.status}
-      horseSlug={listing.horse.slug}
-      horseLegalName={listing.horse.legalName}
-      investorSplit={listing.investorSplit}
-      initialQuote={initialQuote}
-      accountId={account?.id ?? null}
-      accountFullName={account?.fullName ?? null}
-      accountKycStatus={account?.kycStatus ?? null}
-      engineBaseUrl={process.env[WEBSITE_ENGINE_URL_ENV]}
-      buyEnabled={buyEnabled}
-    />
+    <Link
+      href={`/marketplace/${listing.horse.slug}/invest?view=terms`}
+      className="label-action inline-flex min-h-11 items-center justify-center rounded-pill bg-gold px-6 py-3 text-on-gold"
+    >
+      Buy Now
+    </Link>
   )
 }
 
@@ -147,24 +135,6 @@ export default async function HorsePage({ params }: { params: Promise<{ slug: st
   const primary = listings.at(0)
 
   if (!primary) notFound()
-
-  const anyBuyEnabled = listings.some((listing) =>
-    canRenderBuyNow(
-      listing.status,
-      process.env[WEBSITE_BUY_ENABLED_ENV],
-      listing.stakeRemaining,
-    ),
-  )
-
-  let account: AccountProfile | null = null
-  if (anyBuyEnabled) {
-    const cookieStore = await cookies()
-    const token = cookieStore.get(AUTH_TOKEN_COOKIE)?.value ?? null
-    if (token) {
-      const stable = await readMyStable({ accessToken: token })
-      account = stable.account
-    }
-  }
 
   const { horse } = primary
   const r2PublicUrl = process.env[R2_PUBLIC_URL_ENV]
@@ -210,7 +180,7 @@ export default async function HorsePage({ params }: { params: Promise<{ slug: st
     listings.map(async (listing) => ({
       id: listing.id,
       offer: buildOfferSummary(listing),
-      buyFlow: await renderBuyFlowIfEnabled(listing, account),
+      buyFlow: await renderBuyFlowIfEnabled(listing),
     })),
   )
 

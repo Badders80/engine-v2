@@ -18,3 +18,4 @@ evidence/*
 !evidence/slice-c-sale-walk.log
 !evidence/banner/
 !evidence/banner/*.txt
+!evidence/slice-d-delivery.log

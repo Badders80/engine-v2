@@ -7,7 +7,8 @@
 #   3. website/src/ holds no STRIPE_* or SERVICE_ROLE / service_role / sb_secret_ secret,
 #      and performs no pricing math (1.08 expense uplift) or legal template compilation.
 #   4. website/src/lib/mystable.ts is the only file in website/src/ that queries
-#      `accounts` or `sales`; every other `.from(...)` in website/src/ targets `dsls`.
+#      `accounts`, `sales` or `sale_followups` (each has a *_read_own policy);
+#      every other `.from(...)` in website/src/ targets `dsls`.
 #   5. BuyFlowModal.tsx and engineClient.ts print the verbatim refund sentence,
 #      contain zero day-count expressions, and never claim "NZTR-verified member".
 #   6. /mystable renders per request (`export const dynamic = 'force-dynamic'`).
@@ -59,14 +60,14 @@ else
   ok 'website/src/ performs no pricing math or template compilation'
 fi
 
-# 4. .from(...) fence: only mystable.ts may read accounts/sales; everything else reads dsls
+# 4. .from(...) fence: only mystable.ts may read accounts/sales/sale_followups; everything else reads dsls
 bad_from=0
 while IFS=: read -r file line rest; do
   [ -n "$file" ] || continue
   table="$(printf '%s' "$rest" | sed -E "s/.*\.from\([[:space:]]*['\"]([a-z_]+)['\"].*/\1/")"
   if [ "$file" = "$MYSTABLE_LIB" ]; then
     case "$table" in
-      accounts|sales) ;;
+      accounts|sales|sale_followups) ;;
       *)
         no "mystable.ts queries disallowed table '$table' at line $line"
         bad_from=1
@@ -81,7 +82,7 @@ while IFS=: read -r file line rest; do
 done < <(grep -rnE "\.from\([[:space:]]*['\"][a-z_]+['\"]" "$WEBSITE_SRC" || true)
 
 if [ "$bad_from" -eq 0 ]; then
-  ok 'only website/src/lib/mystable.ts queries accounts/sales; all other reads target dsls'
+  ok 'only website/src/lib/mystable.ts queries accounts/sales/sale_followups; all other reads target dsls'
 fi
 
 # 5. Refund sentence, zero day-count expressions in buy flow, no NZTR-verified member claim

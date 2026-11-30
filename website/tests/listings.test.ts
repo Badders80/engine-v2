@@ -215,7 +215,8 @@ describe('the reads originate at dsls', () => {
     // anon in full, so reaching them directly leaks unpublished and unregistered
     // rows. Every public read starts at dsls and embeds outward.
     // Step 8b narrows this fence by one path: `website/src/lib/mystable.ts` reads
-    // the authenticated investor's own `accounts` and `sales` rows (migration 00009).
+    // the authenticated investor's own `accounts`, `sales` and `sale_followups`
+    // rows (migrations 00009 and 00035; each has an *_read_own policy).
     const reads = SOURCES.flatMap(({ path, text }) =>
       [...text.matchAll(/\.from\(\s*['"]([a-z_]+)['"]/g)].map((match) => ({
         path,
@@ -227,7 +228,7 @@ describe('the reads originate at dsls', () => {
     for (const { path, table } of reads) {
       if (path === MYSTABLE) {
         expect(
-          ['accounts', 'sales'],
+          ['accounts', 'sales', 'sale_followups'],
           `${path} reads disallowed table ${table}`,
         ).toContain(table)
       } else {

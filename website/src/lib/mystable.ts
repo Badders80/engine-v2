@@ -12,8 +12,6 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { createUserClient } from './auth'
-
 import type { KycStatus } from './kycStatus'
 
 export type { KycStatus }
@@ -50,7 +48,32 @@ export type SaleWireRow = {
   sa_markdown: string
   pds_hash: string
   sa_hash: string
+  contract_id: string
+  executed_pack_pdf_hash: string
   created_at: string
+}
+
+export type FollowupWireRow = {
+  sale_id: string
+  kind: 'confirmation_email' | 'investor_pack_delivery' | 'proof_of_address'
+  status: string
+  attachment_sha256: string | null
+  resend_message_id: string | null
+  operator: string | null
+  evidence_path: string | null
+  requested_at: string | null
+  sent_at: string | null
+}
+
+export type SaleFollowup = {
+  kind: FollowupWireRow['kind']
+  status: string
+  attachmentSha256: string | null
+  resendMessageId: string | null
+  operator: string | null
+  evidencePath: string | null
+  requestedAt: string | null
+  sentAt: string | null
 }
 
 export type SaleRecord = {
@@ -67,6 +90,9 @@ export type SaleRecord = {
   saMarkdown: string
   pdsHash: string
   saHash: string
+  contractId: string
+  executedPackPdfHash: string
+  followups: SaleFollowup[]
   createdAt: string
 }
 
@@ -96,7 +122,21 @@ const SALE_SELECT = [
   'sa_markdown',
   'pds_hash',
   'sa_hash',
+  'contract_id',
+  'executed_pack_pdf_hash',
   'created_at',
+].join(', ')
+
+const FOLLOWUP_SELECT = [
+  'sale_id',
+  'kind',
+  'status',
+  'attachment_sha256',
+  'resend_message_id',
+  'operator',
+  'evidence_path',
+  'requested_at',
+  'sent_at',
 ].join(', ')
 
 export function toAccountProfile(row: AccountWireRow): AccountProfile {
@@ -107,6 +147,19 @@ export function toAccountProfile(row: AccountWireRow): AccountProfile {
     kycStatus: row.kyc_status,
     legalNameConfirmedAt: row.legal_name_confirmed_at ?? null,
     createdAt: row.created_at,
+  }
+}
+
+export function toSaleFollowup(row: FollowupWireRow): SaleFollowup {
+  return {
+    kind: row.kind,
+    status: row.status,
+    attachmentSha256: row.attachment_sha256,
+    resendMessageId: row.resend_message_id,
+    operator: row.operator,
+    evidencePath: row.evidence_path,
+    requestedAt: row.requested_at,
+    sentAt: row.sent_at,
   }
 }
 
@@ -125,6 +178,9 @@ export function toSaleRecord(row: SaleWireRow): SaleRecord {
     saMarkdown: row.sa_markdown,
     pdsHash: row.pds_hash,
     saHash: row.sa_hash,
+    contractId: row.contract_id,
+    executedPackPdfHash: row.executed_pack_pdf_hash,
+    followups: [],
     createdAt: row.created_at,
   }
 }
@@ -179,12 +235,44 @@ export async function readAccountProfile(options: {
 
   return data ? toAccountProfile(data as unknown as AccountWireRow) : null
 }
+export type SalePackRow = {
+  userId: string
+  contractId: string
+  executedPackPdf: string
+  executedPackPdfHash: string
+}
+
+/**
+ * Slice D: the only other sales read. It is scoped to one checkout session and
+ * the signed-in user; the route decodes the PostgREST bytea value.
+ */
+export async function readSalePackForUser(options: {
+  client: SupabaseClient
+  sessionId: string
+}): Promise<SalePackRow | null> {
+  const { data, error } = await options.client
+    .from('sales')
+    .select('user_id, contract_id, executed_pack_pdf, executed_pack_pdf_hash')
+    .eq('stripe_session_id', options.sessionId)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(`readSalePackForUser failed: ${error.message}`)
+  }
+  if (!data) return null
+  return {
+    userId: String(data.user_id),
+    contractId: String(data.contract_id),
+    executedPackPdf: String(data.executed_pack_pdf),
+    executedPackPdfHash: String(data.executed_pack_pdf_hash),
+  }
+}
+
 export async function readMyStable(options: {
-  accessToken?: string | null
-  checkoutSessionId?: string | null
   client?: SupabaseClient
+  checkoutSessionId?: string | null
 }): Promise<MyStableView> {
-  if (!options.accessToken && !options.client) {
+  if (!options.client) {
     return resolveMyStableView({
       account: null,
       sales: [],
@@ -192,7 +280,7 @@ export async function readMyStable(options: {
     })
   }
 
-  const client = options.client ?? createUserClient(options.accessToken)
+  const client = options.client
 
   const { data: accountData, error: accountError } = await client
     .from('accounts')
@@ -215,6 +303,29 @@ export async function readMyStable(options: {
     ? toAccountProfile(accountData as unknown as AccountWireRow)
     : null
   const sales = ((salesData ?? []) as unknown as SaleWireRow[]).map(toSaleRecord)
+
+  // Slice D: follow-up statuses are read under sale_followups_read_own and
+  // attached to their sale; a missing row is never invented.
+  if (sales.length > 0) {
+    const { data: followupData, error: followupError } = await client
+      .from('sale_followups')
+      .select(FOLLOWUP_SELECT)
+      .in('sale_id', sales.map((sale) => sale.id))
+
+    if (followupError) {
+      throw new Error(`readMyStable sale_followups failed: ${followupError.message}`)
+    }
+
+    const byId = new Map<string, SaleFollowup[]>()
+    for (const row of (followupData ?? []) as unknown as FollowupWireRow[]) {
+      const list = byId.get(row.sale_id) ?? []
+      list.push(toSaleFollowup(row))
+      byId.set(row.sale_id, list)
+    }
+    for (const sale of sales) {
+      sale.followups = byId.get(sale.id) ?? []
+    }
+  }
 
   return resolveMyStableView({
     account,

@@ -241,6 +241,8 @@ describe('Step 8b — MyStable pending return state and frozen sale rendering', 
     sa_markdown: '# Frozen SA Markdown',
     pds_hash: 'a'.repeat(64),
     sa_hash: 'b'.repeat(64),
+    contract_id: 'ES-DSL-2026-900001',
+    executed_pack_pdf_hash: 'c'.repeat(64),
     created_at: '2026-10-21T01:00:00Z',
   })
 

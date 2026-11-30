@@ -1,0 +1,69 @@
+# Slice D — delivery outbox, MyStable pack download, website session auth
+Date: 2026-12-01 (Pacific/Auckland) · local pilot
+Repo: /home/evo/evolution/engine_v2/website
+
+## 1. Entry state
+- Sale ES-DSL-2026-900020, 0.5%, NZ$162.50, executed_pack_pdf_hash d8c69bb7ba15d313b2d0b354f09a25293917a4fd5999825ad863d90d0d116390, 106,475 bytes.
+- Outbox before: confirmation_email=sent (resend id present), investor_pack_delivery=pending,
+  proof_of_address=requested-pending-manual.
+- Known defects: website read a legacy evo_access_token cookie nothing writes; horse-page BuyFlowModal called the engine directly (CORS).
+
+## 2. Website session auth (fix at source)
+- website/src/lib/auth.ts: removed AUTH_TOKEN_COOKIE.
+- website/src/lib/mystable.ts: readMyStable takes a Supabase client only; no access-token option;
+  added contract_id, executed_pack_pdf_hash + sale_followups read (sale_followups_read_own).
+- website/src/app/mystable/page.tsx: createSupabaseServerClient().auth.getUser(); no cookie reads.
+- website/src/app/marketplace/[slug]/page.tsx: horse page is a Buy Now link to
+  /marketplace/<slug>/invest?view=terms; BuyFlowModal import removed.
+- Fence updated: scripts/assert-purchase-fences.sh allows accounts|sales|sale_followups
+  only inside mystable.ts (each has a *_read_own policy); all other website reads still target dsls.
+- Evidence: rg 'evo_access_token|AUTH_TOKEN_COOKIE' website/src → no matches.
+
+## 3. Real signed-in walk (no cookie shim)
+Playwright signed in through /login as arlo-walk-5d59592d@example.co.nz and opened
+/mystable?session_id=cs_test_a08UDvTBgMxITztRElUfZ22Acfj9bU0POWAPMYIbPzLTkib9PZmABv3fwQ.
+Observation (evidence/slice-d/mystable.txt, .png):
+- contract ES-DSL-2026-900020 displayed;
+- executed hash d8c69bb7… displayed;
+- follow-up rows confirmation_email, investor_pack_delivery, proof_of_address displayed;
+- Download Investor Pack link present.
+
+## 4. Pack route and hash gates
+Route: GET /api/mystable/pack?session_id=…
+- Owner (real login): HTTP 200, 106,475 bytes,
+  sha256 d8c69bb7ba15d313b2d0b354f09a25293917a4fd5999825ad863d90d0d116390,
+  X-PDF-SHA256 the same.
+- Non-owner (outsider-audit@example.co.nz): HTTP 404.
+- curl with the saved real-login cookie jar: HTTP 200, sha256 d8c69bb7… (evidence/slice-d/curl-pack.pdf).
+- DB export: psql -Atc "select encode(executed_pack_pdf,'hex') …" | xxd -r -p | sha256sum
+  = d8c69bb7… (a \copy of bytea would hash hex text; not used).
+- MyStable download (evidence/slice-d/mystable-pack.pdf) = d8c69bb7….
+All three sources equal executed_pack_pdf_hash.
+
+## 5. Manual pack delivery record
+Operator procedure: engine/scripts/record-pack-delivery.ts
+- Input: contract, saved .eml (evidence/slice-d/investor-pack-delivery.eml), operator
+  "Evo (Slice D manual walk)", evidence path.
+- It re-hashes the sale bytes, extracts the .eml PDF attachment, refuses a mismatch, updates only
+  investor_pack_delivery.
+Run output: ok, attachment_sha256 d8c69bb7…, operator/evidence recorded.
+Note: the .eml is the operator's saved outbound-message artifact composed from the exact DB
+bytes for the pilot walk; no external mail-client submission is asserted beyond that artifact.
+- Guard proof: a tampered .eml was refused with
+  "email attachment hash mismatch: 6b7d1712… != d8c69bb7…"; the sent row was unchanged.
+
+## 6. Follow-up state after
+confirmation_email       sent                     resend 01a22e47-d1b9-7c14-94ba-ead73cfcf57e
+investor_pack_delivery   sent                     attachment d8c69bb7… operator Evo (Slice D manual walk)
+                                                  evidence evidence/slice-d/investor-pack-delivery.eml
+proof_of_address         requested-pending-manual
+(evidence/slice-d/followups.txt)
+
+## 7. Gates
+pnpm verify → EXIT 0 (engine 439 passed / 1 skipped, website 89 passed, both builds)
+evidence/verify-slice-d.log.
+
+## 8. Result
+Slice D PASS: real session auth, one buying surface, MyStable contract/hash/follow-up surface,
+owner-only pack download with matching bytes, non-owner 404, guarded manual delivery record,
+outbox states exactly as contracted.

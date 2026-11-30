@@ -11,8 +11,6 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 import { SUPABASE_ANON_KEY_ENV, SUPABASE_URL_ENV } from './supabaseRead'
 
-export const AUTH_TOKEN_COOKIE = 'evo_access_token'
-
 export type SignupInput = {
   fullName: string
   email: string

@@ -1,0 +1,99 @@
+import { NextResponse } from 'next/server'
+import { headers } from 'next/headers'
+
+import { EngineApiError, postEngineCheckout } from '@/lib/engineClient'
+import { readAccountProfile } from '@/lib/mystable'
+import { createSupabaseServerClient } from '@/utils/supabase/server'
+
+/**
+ * Slice E. Website-owned checkout proxy: the single click opens one hosted
+ * Stripe Checkout session behind the session-resolved account; the engine is
+ * the only price authority and writes the checked-out row. The website never
+ * receives a payment credential and never claims a sale.
+ */
+export async function POST(request: Request): Promise<NextResponse> {
+  try {
+    const supabase = await createSupabaseServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ ok: false, reason: 'sign in to continue to payment' }, { status: 401 })
+    }
+
+    const account = await readAccountProfile({ client: supabase })
+    if (!account) {
+      return NextResponse.json({ ok: false, reason: 'your investor account is not initialised yet' }, { status: 401 })
+    }
+    if (account.legalNameConfirmedAt === null) {
+      return NextResponse.json(
+        { ok: false, reason: 'confirm your full legal name before payment' },
+        { status: 403 },
+      )
+    }
+
+    const body = (await request.json()) as {
+      slug?: unknown
+      dslId?: unknown
+      stake?: unknown
+      acceptance?: {
+        pdsAccepted?: unknown
+        saAccepted?: unknown
+        declarationsAccepted?: unknown
+        typedSignature?: unknown
+      }
+    }
+    const slug = typeof body.slug === 'string' && /^[a-z0-9-]+$/.test(body.slug) ? body.slug : ''
+    const dslId = typeof body.dslId === 'string' ? body.dslId.trim() : ''
+    const stake = Number(body.stake)
+    if (slug === '' || dslId === '' || !Number.isFinite(stake) || stake <= 0) {
+      return NextResponse.json(
+        { ok: false, reason: 'slug, dslId, and a positive stake are required' },
+        { status: 400 },
+      )
+    }
+
+    const headerList = await headers()
+    const host = headerList.get('x-forwarded-host') ?? headerList.get('host')
+    const proto = headerList.get('x-forwarded-proto') ?? 'http'
+    if (!host) {
+      return NextResponse.json({ ok: false, reason: 'the request origin is unknown' }, { status: 400 })
+    }
+    const originBase = `${proto}://${host}`
+
+    const result = await postEngineCheckout({
+      dslId,
+      accountId: account.id,
+      stake,
+      acceptance: {
+        pdsAccepted: body.acceptance?.pdsAccepted === true,
+        saAccepted: body.acceptance?.saAccepted === true,
+        declarationsAccepted: Array.isArray(body.acceptance?.declarationsAccepted)
+          ? body.acceptance.declarationsAccepted.filter((item): item is string => typeof item === 'string')
+          : [],
+        typedSignature: typeof body.acceptance?.typedSignature === 'string' ? body.acceptance.typedSignature : '',
+      },
+      stripeIdentityId: null,
+      successUrl: `${originBase}/mystable?session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${originBase}/marketplace/${slug}/invest?view=pay&stake=${encodeURIComponent(String(stake))}`,
+    })
+
+    return NextResponse.json(
+      {
+        ok: true,
+        checkout: {
+          checkoutSessionId: result.checkoutSessionId,
+          checkoutUrl: result.checkoutUrl,
+          quote: result.quote,
+        },
+      },
+      { status: 200 },
+    )
+  } catch (error) {
+    const status = error instanceof EngineApiError ? error.status : 500
+    const mapped = error instanceof Error ? error.message : 'checkout could not open right now'
+    if (status >= 500) {
+      console.error('purchase checkout proxy failed', error)
+      return NextResponse.json({ ok: false, reason: 'checkout could not open right now' }, { status })
+    }
+    return NextResponse.json({ ok: false, reason: mapped }, { status })
+  }
+}

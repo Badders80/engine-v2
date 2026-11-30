@@ -562,6 +562,7 @@ function ScrollTrackedDoc({
 function VerifyStep({
   kycState,
   identityBusy,
+  legalComplete,
   startIdentity,
   recheckIdentity,
   documents,
@@ -584,6 +585,7 @@ function VerifyStep({
 }: {
   kycState: 'verified' | 'required' | 'verification-pending' | 'failed'
   identityBusy: boolean
+  legalComplete: boolean
   startIdentity: () => void
   recheckIdentity: () => void
   documents: CompiledDocs | null
@@ -771,7 +773,7 @@ function VerifyStep({
             <button
               type="button"
               onClick={startIdentity}
-              disabled={identityBusy}
+              disabled={identityBusy || !legalComplete}
               className={SECONDARY_CLASS}
             >
               {identityBusy ? 'Starting identity…' : 'Start identity verification'}
@@ -810,11 +812,13 @@ function PayStep({
   quote,
   refundSentence,
   paymentState,
+  checkoutMessage,
 }: {
   offer: PurchasePreview['offer']
   quote: StakeQuote
   refundSentence: string
   paymentState: 'ready' | 'declined' | 'cancelled'
+  checkoutMessage?: string | null
 }) {
   return (
     <section className="rounded-lg border border-border bg-surface p-6 md:p-8" aria-labelledby="payment-heading">
@@ -824,6 +828,15 @@ function PayStep({
       <p className="mt-5 max-w-2xl text-body-small font-light leading-body text-ink">
         Payment opens in Stripe&apos;s hosted checkout. Your selected stake is reserved while the session is open.
       </p>
+
+      {checkoutMessage !== null && checkoutMessage !== '' ? (
+        <div className="mt-7 rounded-sm border border-destructive/40 bg-destructive/10 p-4" role="alert">
+          <p className="text-body font-medium text-destructive">
+            <span className="inline-flex items-center gap-2"><AlertIcon />Checkout could not open</span>
+          </p>
+          <p className="mt-2 text-body-small font-light leading-body text-ink">{checkoutMessage}</p>
+        </div>
+      ) : null}
 
       {paymentState !== 'ready' ? (
         <div className="mt-7 rounded-sm border border-destructive/40 bg-destructive/10 p-4" role="alert">
@@ -1114,6 +1127,51 @@ export function PurchaseJourney({
     }
   }
 
+  const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null)
+
+  async function startCheckout() {
+    if (checkoutBusy || !documents || !signedIn || accountSummary === null || !signatureReady) return
+    setCheckoutBusy(true)
+    setCheckoutMessage(null)
+    try {
+      const response = await fetch('/api/purchase/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: preview.horse.slug,
+          dslId: preview.dslId,
+          stake: quote.stake,
+          acceptance: {
+            pdsAccepted: pdsAccepted,
+            saAccepted: saAccepted,
+            declarationsAccepted: declarationsAccepted,
+            typedSignature: typedSignature,
+          },
+        }),
+        cache: 'no-store',
+      })
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean
+        reason?: string
+        checkout?: { checkoutUrl: string }
+      } | null
+      if (!response.ok || !data || data.ok !== true || data.checkout === undefined) {
+        setCheckoutMessage(
+          typeof data?.reason === 'string' && data.reason.trim() !== ''
+            ? data.reason
+            : 'checkout could not open right now',
+        )
+        return
+      }
+      window.location.assign(data.checkout.checkoutUrl)
+    } catch {
+      setCheckoutMessage('checkout could not open right now')
+    } finally {
+      setCheckoutBusy(false)
+    }
+  }
+
   async function recheckIdentity() {
     if (identityBusy) return
     setIdentityBusy(true)
@@ -1373,6 +1431,15 @@ export function PurchaseJourney({
       })()
   const paymentState = currentPayment(view)
   const result = purchaseResult(view)
+  function documentSigned(): boolean {
+    return (
+      pdsAccepted &&
+      saAccepted &&
+      declarationsAccepted.length === BUY_FLOW_SA_DECLARATIONS.length &&
+      signatureReady
+    )
+  }
+
   const confirmedFullName = accountSummary?.fullName ?? null
   const signatureReady = signaturesMatch(typedSignature, confirmedFullName)
   const legalComplete =
@@ -1403,11 +1470,19 @@ export function PurchaseJourney({
       return { label: 'Continue to payment', onClick: () => setView('pay'), href: null, disabled: false }
     }
     if (stage === 'pay') {
+      if (previewMode || !signedIn || accountSummary === null) {
+        return {
+          label: `Pay ${formatMoney(quote.initialNzd)}`,
+          onClick: () => setView('confirming'),
+          href: null,
+          disabled: false,
+        }
+      }
       return {
-        label: `Pay ${formatMoney(quote.initialNzd)}`,
-        onClick: () => setView('confirming'),
+        label: checkoutBusy ? 'Opening checkout…' : `Pay ${formatMoney(quote.initialNzd)}`,
+        onClick: startCheckout,
         href: null,
-        disabled: false,
+        disabled: checkoutBusy || !signatureReady || !documentSigned(),
       }
     }
     if (result === 'complete') {
@@ -1557,6 +1632,7 @@ export function PurchaseJourney({
               <VerifyStep
                 kycState={kycState}
                 identityBusy={identityBusy}
+                legalComplete={legalComplete}
                 startIdentity={startIdentity}
                 recheckIdentity={recheckIdentity}
                 documents={documents}
@@ -1578,7 +1654,7 @@ export function PurchaseJourney({
                 setTypedSignature={setTypedSignature}
               />
             ) : null}
-            {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} /> : null}
+            {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null} /> : null}
             {stage === 'return' && result ? <OutcomeStep result={result} /> : null}
           </div>
 

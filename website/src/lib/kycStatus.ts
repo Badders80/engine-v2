@@ -6,6 +6,8 @@
 
 export const KYC_STATUS_VALUES = ['unverified', 'pending', 'failed', 'verified'] as const
 
+export const KYC_PENDING: KycStatus = 'pending'
+
 export type KycStatus = (typeof KYC_STATUS_VALUES)[number]
 
 /**

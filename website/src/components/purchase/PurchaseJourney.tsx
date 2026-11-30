@@ -8,7 +8,7 @@ import {
   BUY_FLOW_SA_DECLARATIONS,
   type EnginePurchaseQuote,
 } from '../../lib/engineClient'
-import type { KycStatus as AccountKycSummary } from '../../lib/kycStatus'
+import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
   PURCHASE_STAGES,
   type PurchasePreview,
@@ -560,7 +560,10 @@ function ScrollTrackedDoc({
 }
 
 function VerifyStep({
-  offer,
+  kycState,
+  identityBusy,
+  startIdentity,
+  recheckIdentity,
   documents,
   documentsState,
   documentsMessage,
@@ -579,7 +582,10 @@ function VerifyStep({
   toggleDeclaration,
   setTypedSignature,
 }: {
-  offer: PurchasePreview['offer']
+  kycState: 'verified' | 'required' | 'verification-pending' | 'failed'
+  identityBusy: boolean
+  startIdentity: () => void
+  recheckIdentity: () => void
   documents: CompiledDocs | null
   documentsState: 'idle' | 'loading' | 'ready' | 'error'
   documentsMessage: string | null
@@ -745,9 +751,55 @@ function VerifyStep({
             </p>
           </div>
         </div>
-        <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-          {offer.retailPerPercentMonth !== undefined ? '' : ''}
-        </p>
+        {kycState === 'verification-pending' ? (
+          <p className="mt-2 text-body-small font-light leading-body text-ink">
+            Verification is in progress. You can safely leave this page and return when Stripe has completed the check, then use Check status.
+          </p>
+        ) : null}
+        {kycState === 'failed' ? (
+          <p className="mt-2 text-body-small font-light leading-body text-ink">
+            We could not verify your identity automatically. An operator resolves this manually; use Check status after the review.
+          </p>
+        ) : null}
+        {kycState === 'verified' ? (
+          <p className="mt-2 text-body-small font-light leading-body text-ink">
+            Your identity is verified. You can continue to the payment summary.
+          </p>
+        ) : null}
+        <div className="mt-5 flex flex-wrap gap-3">
+          {kycState === 'required' ? (
+            <button
+              type="button"
+              onClick={startIdentity}
+              disabled={identityBusy}
+              className={SECONDARY_CLASS}
+            >
+              {identityBusy ? 'Starting identity…' : 'Start identity verification'}
+              <ArrowIcon />
+            </button>
+          ) : null}
+          {kycState === 'verification-pending' || kycState === 'failed' ? (
+            <button
+              type="button"
+              onClick={recheckIdentity}
+              disabled={identityBusy}
+              className={SECONDARY_CLASS}
+            >
+              {identityBusy ? 'Checking…' : 'Check status'}
+              <ArrowIcon />
+            </button>
+          ) : null}
+          {kycState === 'verified' ? (
+            <span className="inline-flex min-h-11 items-center gap-2 text-body-small font-medium text-heading">
+              <CheckIcon /> Identity complete
+            </span>
+          ) : null}
+        </div>
+        {documentsMessage !== null && kycState !== 'verification-pending' && kycState !== 'failed' ? (
+          <div className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3" role="alert">
+            <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
+          </div>
+        ) : null}
       </div>
     </section>
   )
@@ -1015,6 +1067,71 @@ export function PurchaseJourney({
     }
   }
 
+  const [kycOverride, setKycOverride] = useState<AccountKycSummary | null>(null)
+  const [identityBusy, setIdentityBusy] = useState(false)
+
+  async function startIdentity() {
+    if (!documents || !signedIn || accountSummary === null || identityBusy) return
+    if (typedSignature.trim() === '' || !signaturesMatch(typedSignature, accountSummary.fullName)) return
+    setIdentityBusy(true)
+    try {
+      const response = await fetch('/api/purchase/identity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          returnUrl: `${window.location.origin}/marketplace/${preview.horse.slug}/invest?view=verify&stake=${String(quote.stake)}`,
+          acceptance: {
+            pdsAccepted: pdsAccepted,
+            saAccepted: saAccepted,
+            declarationsAccepted: declarationsAccepted,
+            typedSignature: typedSignature,
+          },
+        }),
+        cache: 'no-store',
+      })
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean
+        reason?: string
+        outcome?: { status: 'verified' } | { status: 'verification_required'; verificationUrl: string }
+      } | null
+      if (!response.ok || !data || data.ok !== true || data.outcome === undefined) {
+        setDocumentsMessage(
+          typeof data?.reason === 'string' && data.reason.trim() !== '' ? data.reason : 'identity verification could not start',
+        )
+        return
+      }
+      if (data.outcome.status === 'verification_required') {
+        setKycOverride(KYC_PENDING)
+        window.location.assign(data.outcome.verificationUrl)
+        return
+      }
+      setKycOverride('verified')
+      setView('pay')
+    } catch {
+      setDocumentsMessage('identity verification could not start right now')
+    } finally {
+      setIdentityBusy(false)
+    }
+  }
+
+  async function recheckIdentity() {
+    if (identityBusy) return
+    setIdentityBusy(true)
+    try {
+      const response = await fetch('/api/purchase/identity', { method: 'GET', cache: 'no-store' })
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean
+        kycStatus?: AccountKycSummary
+      } | null
+      if (!response.ok || !data || data.ok !== true || typeof data.kycStatus !== 'string') return
+      setKycOverride(data.kycStatus as AccountKycSummary)
+    } catch {
+      // The current display keeps the last known status; the buyer can retry.
+    } finally {
+      setIdentityBusy(false)
+    }
+  }
+
   function toggleDeclaration(declaration: string) {
     if (!documents) return
     setDeclarationsAccepted((previous) =>
@@ -1242,7 +1359,18 @@ export function PurchaseJourney({
 
   const quote: StakeQuote = stakeQuote ?? preview.quotes[selectedIndex]
   const stage = currentStage(view)
-  const kycState = currentKyc(view)
+  const kycState: 'verified' | 'required' | 'verification-pending' | 'failed' = previewMode
+    ? currentKyc(view)
+    : (() => {
+        const overridden = kycOverride ?? (accountSummary ? kycView(accountSummary.kycStatus) : null)
+        return overridden === 'verified'
+          ? 'verified'
+          : overridden === KYC_PENDING
+            ? 'verification-pending'
+            : overridden === 'failed'
+              ? 'failed'
+              : 'required'
+      })()
   const paymentState = currentPayment(view)
   const result = purchaseResult(view)
   const confirmedFullName = accountSummary?.fullName ?? null
@@ -1264,13 +1392,13 @@ export function PurchaseJourney({
         return { label: 'Complete legal review', onClick: null, href: null, disabled: true }
       }
       if (kycState === 'required') {
-        return { label: 'Start identity verification', onClick: () => setView('kyc-pending'), href: null, disabled: false }
+        return { label: 'Start identity verification', onClick: startIdentity, href: null, disabled: identityBusy }
       }
       if (kycState === 'verification-pending') {
-        return { label: 'Check verification', onClick: () => setView('pay'), href: null, disabled: false }
+        return { label: 'Check verification', onClick: recheckIdentity, href: null, disabled: identityBusy }
       }
       if (kycState === 'failed') {
-        return { label: 'Try identity again', onClick: () => setView('kyc-pending'), href: null, disabled: false }
+        return { label: 'Check status', onClick: recheckIdentity, href: null, disabled: identityBusy }
       }
       return { label: 'Continue to payment', onClick: () => setView('pay'), href: null, disabled: false }
     }
@@ -1427,7 +1555,10 @@ export function PurchaseJourney({
             ) : null}
             {stage === 'verify' ? (
               <VerifyStep
-                offer={resolvedOffer ?? preview.offer}
+                kycState={kycState}
+                identityBusy={identityBusy}
+                startIdentity={startIdentity}
+                recheckIdentity={recheckIdentity}
                 documents={documents}
                 documentsState={documentsState}
                 documentsMessage={documentsMessage}

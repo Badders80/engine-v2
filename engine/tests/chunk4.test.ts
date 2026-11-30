@@ -339,6 +339,18 @@ describe('Chunk 4 — H6 atomic sale, replay and concurrent claim', () => {
       expiresAt: past,
     })
     await store.attachStripeSession(checkout.id, 'cs_lapsed')
+    await store.attachExecutedPack({
+      checkoutId: checkout.id,
+      contractId: 'ES-DSL-2026-900019',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
+    await store.attachExecutedPack({
+      checkoutId: checkout.id,
+      contractId: 'ES-DSL-2026-900019',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
 
     expect(await store.expireCheckoutSessions()).toBe(1)
 
@@ -628,6 +640,12 @@ describe('Chunk 4 — U19 close guard and U20 invariant', () => {
     expect(reserved.remainingStake).toBe(5)
 
     await store.attachStripeSession(hold.id, 'cs_invariant_sale')
+    await store.attachExecutedPack({
+      checkoutId: hold.id,
+      contractId: 'ES-DSL-2026-900019',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
     const sale = await store.recordSaleAtomically({
       checkoutId: hold.id,
       stripeSessionId: 'cs_invariant_sale',

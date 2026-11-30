@@ -9,7 +9,14 @@ import { compileLegalPack } from './compile'
 import type { LegalPackInput } from './tokens'
 
 export const CONTRACT_ID_PATTERN = /^ES-DSL-\d{4}-\d{6}$/
-const ENGINE_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+// Runtime-resolved engine root (webpack cannot statically resolve a bare
+// '../../../' new URL target).
+const ENGINE_ROOT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+)
 
 export type PdfRenderer = (input: {
   outputPath: string

@@ -17,12 +17,21 @@
  *   `stakeRemaining` and flipping `status` to `'fully_allocated'` at 0 (`PLAN.md:316`).
  */
 
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { isListableDsl, type ListableDsl, type PaymentModel } from './dslStore'
 import {
   createInMemoryEmailSender,
   sendEngineEmail,
   type EmailSender,
 } from './email'
+import {
+  createContractId,
+  renderLegalPdfWithReportLab,
+} from './legal/package'
 import { compileLegalPack, type LegalPack } from './legal/compile'
 import type { LegalCorpus } from './legal/templates'
 import {
@@ -531,6 +540,49 @@ export async function openCheckoutSession(
     return { ok: false, reason }
   }
 
+  // Sprint 02: allocate the durable contract id and compile the executed
+  // Investor Pack from the frozen, accepted documents. The pack bytes freeze
+  // with the checkout row BEFORE money moves, and `record_sale_atomically`
+  // re-hashes them inside the sale transaction — a sale without its exact
+  // pack is unrepresentable.
+  const contractId = await allocateContractId(store)
+  const executedDir = await mkdtemp(join(tmpdir(), 'evolution-executed-pack-'))
+  const executedPdf = join(executedDir, 'contract.pdf')
+  try {
+    await renderLegalPdfWithReportLab({
+      outputPath: executedPdf,
+      contractId,
+      legalPackVersion: compiled.value.pack.version,
+      investorName: account.fullName,
+      horseName: quoteResult.value.horseLegalName,
+      executedDate: checkout.executedDate,
+      createdAt: new Date().toISOString(),
+      pdsMarkdown: compiled.value.pack.pds.markdown,
+      saMarkdown: compiled.value.pack.sa.markdown,
+    })
+
+    const pdfBytes = await readFile(executedPdf)
+    const executedPackPdfHash = createHash('sha256').update(pdfBytes).digest('hex')
+
+    checkout = await store.attachExecutedPack({
+      checkoutId: checkout.id,
+      contractId,
+      pdf: pdfBytes,
+      pdfHash: executedPackPdfHash,
+    })
+  } catch (error) {
+    const reason =
+      error instanceof Error ? error.message : 'failed to compile the executed Investor Pack'
+    await store.releaseCheckoutSession(checkout.id)
+    await sendEngineEmail(
+      { kind: 'founder_our_fault_failure', stage: 'checkout', reason },
+      emailSender,
+    )
+    return { ok: false, reason }
+  } finally {
+    await rm(executedDir, { recursive: true, force: true })
+  }
+
   let session: { id: string; url: string }
   try {
     session = await stripe.createCheckoutSession({
@@ -748,6 +800,27 @@ export async function recordWebhookEvent(
   }
 
   if (recorded.outcome === 'idempotent_replay') {
+    // Sprint 02 delivery outbox: a replay re-runs PENDING rows with the
+    // idempotent sale return (the confirmation send retriable without
+    // duplicating anything — unique(sale_id, kind) guards the rows).
+    const confirmation = await store.getSaleFollowup(sale.id, 'confirmation_email')
+    if (confirmation !== null && confirmation.status !== 'sent') {
+      let horseLegalName = bound?.horseLegalName ?? ''
+      if (horseLegalName === '') {
+        const dsl = await store.findDslById(sale.dslId)
+        const horse = dsl === null ? null : await store.findHorseById(dsl.horseId)
+        horseLegalName = horse?.legalName ?? 'your horse'
+      }
+      const receipt = await sendEngineEmail(
+        {
+          kind: 'buyer_sale_written',
+          sale,
+          horseLegalName,
+        },
+        emailSender,
+      )
+      await store.markSaleFollowupSent(sale.id, 'confirmation_email', receipt.resendMessageId)
+    }
     return {
       ok: true,
       value: { action: 'sale_written', sale, idempotentReplay: true },
@@ -782,4 +855,31 @@ export async function recordWebhookEvent(
     ok: true,
     value: { action: 'sale_written', sale, idempotentReplay: false },
   }
+}
+
+const CONTRACT_ID_PREFIX = /^ES-DSL-(\d{4})-(\d{6})$/
+const CONTRACT_ID_SEQUENCE_SEED = 900018
+
+/**
+ * Allocates the next `ES-DSL-YYYY-NNNNNN` contract id (MODEL.md durable sale
+ * record). The pilot seeds from the highest existing sequence across
+ * checkouts + sales; the unique constraints retry-safe this against races.
+ */
+async function allocateContractId(store: PurchaseStore): Promise<string> {
+  const year = new Date().getFullYear()
+  let max = CONTRACT_ID_SEQUENCE_SEED
+  for (const row of await store.listCheckoutSessions()) {
+    if (row.contractId === null) continue
+    const match = CONTRACT_ID_PREFIX.exec(row.contractId)
+    if (match !== null && Number(match[1]) === year) {
+      max = Math.max(max, Number(match[2]))
+    }
+  }
+  for (const row of await store.listSales()) {
+    const match = CONTRACT_ID_PREFIX.exec(row.contractId)
+    if (match !== null && Number(match[1]) === year) {
+      max = Math.max(max, Number(match[2]))
+    }
+  }
+  return createContractId(year, max + 1)
 }

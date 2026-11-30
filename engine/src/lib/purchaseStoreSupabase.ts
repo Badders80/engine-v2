@@ -17,12 +17,18 @@ import {
   type KycStatus,
   type NewAccount,
   type PurchaseStore,
+  type SaleFollowupKind,
+  type SaleFollowupStatus,
   type RecordSaleResult,
   type SaleRecordOutcome,
   type SaleRow,
 } from './purchaseStore'
 
 type Db = Record<string, unknown>
+
+function nowIso(): string {
+  return new Date().toISOString()
+}
 
 function record(value: unknown): Db {
   return (value ?? {}) as Db
@@ -99,6 +105,8 @@ function toSale(value: unknown): SaleRow {
     saMarkdown: str(row.sa_markdown),
     pdsHash: str(row.pds_hash),
     saHash: str(row.sa_hash),
+    contractId: str(row.contract_id),
+    executedPackPdfHash: str(row.executed_pack_pdf_hash),
     wholesaleMonthlyPerPercent: numOrNull(row.wholesale_monthly_per_percent),
     retailMonthlyPerPercent: numOrNull(row.retail_monthly_per_percent),
     investorSplit: numOrNull(row.investor_split),
@@ -140,6 +148,8 @@ function toCheckoutSession(value: unknown): CheckoutSessionRow {
     stake: num(row.stake),
     amountNzd: num(row.amount_nzd),
     executedDate: str(row.executed_date),
+    contractId: strOrNull(row.contract_id),
+    executedPackPdfHash: strOrNull(row.executed_pack_pdf_hash),
     pdsMarkdown: str(row.pds_markdown),
     saMarkdown: str(row.sa_markdown),
     pdsHash: str(row.pds_hash),
@@ -309,6 +319,54 @@ export function createSupabasePurchaseStore(
       })
       if (error) fail('record_checkout_acceptance', error.message)
       return toCheckoutSession(data)
+    },
+
+    async attachExecutedPack(input) {
+      const { data, error } = await client
+        .from('checkout_sessions')
+        .update({
+          contract_id: input.contractId,
+          executed_pack_pdf: input.pdf,
+          executed_pack_pdf_hash: input.pdfHash,
+        })
+        .eq('id', input.checkoutId)
+        .select('*')
+        .single()
+      if (error) fail('checkout_sessions', error.message)
+      return toCheckoutSession(data)
+    },
+
+    async getSaleFollowup(saleId, kind) {
+      const { data, error } = await client
+        .from('sale_followups')
+        .select('*')
+        .eq('sale_id', saleId)
+        .eq('kind', kind)
+        .maybeSingle()
+      if (error) fail('sale_followups', error.message)
+      if (data === null) return null
+      const row = record(data)
+      return {
+        saleId: str(row.sale_id),
+        kind: row.kind as SaleFollowupKind,
+        attachmentSha256: strOrNull(row.attachment_sha256),
+        status: row.status as SaleFollowupStatus,
+        requestedAt: strOrNull(row.requested_at),
+        sentAt: strOrNull(row.sent_at),
+        resendMessageId: strOrNull(row.resend_message_id),
+        operator: strOrNull(row.operator),
+        evidencePath: strOrNull(row.evidence_path),
+      }
+    },
+
+    async markSaleFollowupSent(saleId, kind, resendMessageId) {
+      const { error } = await client
+        .from('sale_followups')
+        .update({ status: 'sent', sent_at: nowIso(), resend_message_id: resendMessageId })
+        .eq('sale_id', saleId)
+        .eq('kind', kind)
+        .in('status', ['pending', 'failed'])
+      if (error) fail('sale_followups', error.message)
     },
 
     async attachStripeSession(checkoutId, stripeSessionId) {

@@ -226,6 +226,12 @@ describe('B6 — the webhook backstop', () => {
     const past = new Date(Date.now() - 60_000).toISOString()
     const row = await store.reserveCheckoutSession(bindingRow(dsl.id, account.id, 5, past))
     await store.attachStripeSession(row.id, 'cs_late_payment')
+    await store.attachExecutedPack({
+      checkoutId: row.id,
+      contractId: 'ES-DSL-2026-900019',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
     // The cron swept the hold; the stake is back on the market.
     expect(await store.expireCheckoutSessions()).toBe(1)
     expect((await store.findDslById(dsl.id))?.stakeRemaining).toBe(10)
@@ -252,6 +258,12 @@ describe('B6 — the webhook backstop', () => {
     const past = new Date(Date.now() - 60_000).toISOString()
     const row = await store.reserveCheckoutSession(bindingRow(dsl.id, account.id, 5, past))
     await store.attachStripeSession(row.id, 'cs_no_stock')
+    await store.attachExecutedPack({
+      checkoutId: row.id,
+      contractId: 'ES-DSL-2026-900019',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
     await store.expireCheckoutSessions()
 
     // Someone else took the stake while this payment was in flight.
@@ -280,6 +292,12 @@ describe('B6 — the webhook backstop', () => {
       bindingRow(dsl.id, account.id, 10, inFiveMinutes()),
     )
     await store.attachStripeSession(row.id, 'cs_last_stake')
+    await store.attachExecutedPack({
+      checkoutId: row.id,
+      contractId: 'ES-DSL-2026-900019',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
     expect((await store.findDslById(dsl.id))?.stakeRemaining).toBe(0)
 
     const res = await recordWebhookEvent(

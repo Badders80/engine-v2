@@ -42,7 +42,7 @@ export type EmailMessage = {
 
 export interface EmailSender {
   readonly founderEmail: string
-  send(message: EmailMessage): Promise<void>
+  send(message: EmailMessage): Promise<{ resendMessageId: string | null }>
 }
 
 export type InMemoryEmailSender = EmailSender & {
@@ -153,7 +153,7 @@ export function buildFounderOurFaultFailureEmail(
 export async function sendEngineEmail(
   input: EmailDispatchInput,
   sender: EmailSender,
-): Promise<EmailMessage> {
+): Promise<{ message: EmailMessage; resendMessageId: string | null }> {
   const rawKind = (input as { kind: string }).kind
   if (!(EMAIL_KINDS as readonly string[]).includes(rawKind)) {
     throw new Error(
@@ -186,8 +186,8 @@ export async function sendEngineEmail(
       break
   }
 
-  await sender.send(message)
-  return message
+  const receipt = await sender.send(message)
+  return { message, resendMessageId: receipt.resendMessageId }
 }
 
 export function createInMemoryEmailSender(
@@ -203,6 +203,7 @@ export function createInMemoryEmailSender(
         throw new Error(`Invalid email kind '${String(message.kind)}'`)
       }
       sent.push({ ...message })
+      return { resendMessageId: `memory-${sent.length}` }
     },
   }
 }
@@ -255,6 +256,9 @@ export function createEmailSenderFromEnv(
           `Email dispatch (${message.kind}) failed with HTTP ${response.status}${detail ? `: ${detail}` : ''}`,
         )
       }
+
+      const body = (await response.json().catch(() => null)) as { id?: unknown } | null
+      return { resendMessageId: typeof body?.id === 'string' ? body.id : null }
     },
   }
 }

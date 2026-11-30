@@ -73,6 +73,35 @@ export type NewCheckoutSession = {
   expiresAt: string
 }
 
+export type ExecutedPackSnapshot = {
+  /** null between reserve and attach; record_sale_atomically refuses null. */
+  contractId: string | null
+  executedPackPdfHash: string | null
+}
+
+export type SaleFollowupStatus =
+  | 'pending'
+  | 'sent'
+  | 'failed'
+  | 'requested-pending-manual'
+
+export type SaleFollowupKind =
+  | 'confirmation_email'
+  | 'investor_pack_delivery'
+  | 'proof_of_address'
+
+export type SaleFollowup = {
+  saleId: string
+  kind: SaleFollowupKind
+  attachmentSha256: string | null
+  status: SaleFollowupStatus
+  requestedAt: string | null
+  sentAt: string | null
+  resendMessageId: string | null
+  operator: string | null
+  evidencePath: string | null
+}
+
 export type CheckoutAcceptanceEvidence = {
   pdsAcceptedAt: string
   saAcceptedAt: string
@@ -81,7 +110,8 @@ export type CheckoutAcceptanceEvidence = {
   acceptanceRecordedAt: string
 }
 
-export type CheckoutSessionRow = NewCheckoutSession & {
+export type CheckoutSessionRow = NewCheckoutSession &
+  ExecutedPackSnapshot & {
   id: string
   stripeSessionId: string | null
   status: CheckoutStatus
@@ -130,6 +160,8 @@ export type NewSale = {
   saMarkdown: string
   pdsHash: string
   saHash: string
+  contractId: string
+  executedPackPdfHash: string
 } & SaleSnapshot
 
 export type SaleRow = NewSale & {
@@ -192,6 +224,22 @@ export interface PurchaseStore extends DslStore {
     checkoutId: string,
     stripeSessionId: string,
   ): Promise<CheckoutSessionRow>
+  /** Sprint 02: freezes the executed Investor Pack with the checkout row
+   * before money moves; record_sale_atomically re-hashes the bytes inside the
+   * transaction and refuses a mismatch, so a sale without the exact pack is
+   * unrepresentable. */
+  attachExecutedPack(input: {
+    checkoutId: string
+    contractId: string
+    pdf: Buffer
+    pdfHash: string
+  }): Promise<CheckoutSessionRow>
+  getSaleFollowup(saleId: string, kind: SaleFollowupKind): Promise<SaleFollowup | null>
+  markSaleFollowupSent(
+    saleId: string,
+    kind: SaleFollowupKind,
+    resendMessageId: string | null,
+  ): Promise<void>
   findCheckoutSessionById(id: string): Promise<CheckoutSessionRow | null>
   findCheckoutSessionByStripeSessionId(stripeSessionId: string): Promise<CheckoutSessionRow | null>
   /**
@@ -253,6 +301,7 @@ export function createInMemoryPurchaseStore(): InMemoryPurchaseStore {
   const accounts: AccountRow[] = []
   const sales: SaleRow[] = []
   const checkoutSessions: CheckoutSessionRow[] = []
+const saleFollowups: SaleFollowup[] = []
 
   /**
    * The in-memory analogue of the RPC's `select ... for update`: one atomic
@@ -432,6 +481,19 @@ export function createInMemoryPurchaseStore(): InMemoryPurchaseStore {
         ? 'upfront'
         : 'subscription_float'
 
+    const contractId = checkout.contractId
+    const executedPackPdfHash = checkout.executedPackPdfHash
+    if (
+      contractId === undefined ||
+      contractId === null ||
+      executedPackPdfHash === undefined ||
+      executedPackPdfHash === null
+    ) {
+      const reason = `checkout ${checkout.id} has no frozen executed Investor Pack; no sale was written`
+      await markPaidUnfulfilled(checkout)
+      return { outcome: 'paid_unfulfilled', sale: null, reason }
+    }
+
     const expectedCents = cents(
       dsl.retailMonthlyPerPercent *
         checkout.stake *
@@ -453,6 +515,8 @@ export function createInMemoryPurchaseStore(): InMemoryPurchaseStore {
       email: checkout.email,
       stake: checkout.stake,
       amount: checkout.amountNzd,
+      contractId,
+      executedPackPdfHash,
       stripeSessionId: input.stripeSessionId,
       stripeIdentityId: input.stripeIdentityId,
       checkoutSessionId: checkout.id,
@@ -655,6 +719,8 @@ export function createInMemoryPurchaseStore(): InMemoryPurchaseStore {
         resolvedBy: null,
         resolution: null,
         acceptance: null,
+        contractId: null,
+        executedPackPdfHash: null,
       }
       checkoutSessions.push(created)
       return { ...created }
@@ -679,6 +745,36 @@ export function createInMemoryPurchaseStore(): InMemoryPurchaseStore {
       }
       checkoutSessions[index] = updated
       return { ...updated, acceptance: updated.acceptance === null ? null : { ...updated.acceptance } }
+    },
+
+    async attachExecutedPack(input) {
+      const index = checkoutSessions.findIndex((row) => row.id === input.checkoutId)
+      const found = mustFindCheckout(checkoutSessions[index], input.checkoutId)
+      const updated: CheckoutSessionRow = {
+        ...found,
+        contractId: input.contractId,
+        executedPackPdfHash: input.pdfHash,
+      }
+      checkoutSessions[index] = updated
+      return { ...updated }
+    },
+
+    async getSaleFollowup(saleId, kind) {
+      return (
+        saleFollowups.find((row) => row.saleId === saleId && row.kind === kind) ??
+        null
+      )
+    },
+
+    async markSaleFollowupSent(saleId, kind, resendMessageId) {
+      const row = saleFollowups.find(
+        (candidate) => candidate.saleId === saleId && candidate.kind === kind,
+      )
+      if (row === undefined) return
+      if (row.status === 'sent') return
+      row.status = 'sent'
+      row.sentAt = new Date().toISOString()
+      row.resendMessageId = resendMessageId
     },
 
     async attachStripeSession(checkoutId, stripeSessionId) {

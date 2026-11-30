@@ -86,7 +86,7 @@ describe('Slice A — 00034 legal-name confirmation schema', () => {
 
   it('bumps the verify-db schema gate with the migration', () => {
     const verifyDb = read(join('..', 'scripts', 'verify-db.sh'))
-    expect(verifyDb).toContain('EXPECTED_SCHEMA="00034"')
+    expect(verifyDb).toContain('EXPECTED_SCHEMA="00035"')
   })
 })
 

@@ -133,7 +133,8 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
       pdsMarkdown: '# PDS',
       saMarkdown: '# SA',
       pdsHash: 'a'.repeat(64),
-      saHash: 'b'.repeat(64),
+      saHash: 'b'.repeat(64),      contractId: 'ES-DSL-2026-900019',
+      executedPackPdfHash: 'a'.repeat(64),
       wholesaleMonthlyPerPercent: null,
       retailMonthlyPerPercent: null,
       investorSplit: null,
@@ -234,6 +235,12 @@ describe('Step 9 — webhook email triggers and silence guarantees', () => {
       expiresAt: new Date(Date.now() + 300_000).toISOString(),
     })
     await store.attachStripeSession(checkout.id, 'cs_step9_1')
+    await store.attachExecutedPack({
+      checkoutId: checkout.id,
+      contractId: 'ES-DSL-2026-900019',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
 
     const event = {
       id: 'evt_step9_sale',
@@ -369,6 +376,12 @@ describe('Step 9 — webhook email triggers and silence guarantees', () => {
       expiresAt: new Date(Date.now() + 300_000).toISOString(),
     })
     await store.attachStripeSession(checkout.id, 'cs_partial_fail_1')
+    await store.attachExecutedPack({
+      checkoutId: checkout.id,
+      contractId: 'ES-DSL-2026-900019',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
 
     const res = await recordWebhookEvent(
       {

@@ -8,6 +8,7 @@
 
 import { NextResponse } from 'next/server'
 
+import { createEmailSenderFromEnv, type EmailSender } from '@/lib/email'
 import { recordWebhookEvent } from '@/lib/purchase'
 import { createSupabasePurchaseStore } from '@/lib/purchaseStoreSupabase'
 import { STRIPE_WEBHOOK_SECRET_ENV, verifyStripeSignature } from '@/lib/stripe'
@@ -32,10 +33,17 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   try {
     const store = createSupabasePurchaseStore()
-    // Sprint 04 excludes automated email. The default in-memory sender keeps
-    // non-sale webhook handling independent of production email credentials;
-    // Slice C's verified-identity path sends no email.
-    const result = await recordWebhookEvent(event, store)
+    // Resolve email configuration only if this event actually sends a message.
+    // A verified Identity event must not fail because Slice C excludes email.
+    const emailSender: EmailSender = {
+      get founderEmail() {
+        return createEmailSenderFromEnv().founderEmail
+      },
+      async send(message) {
+        return createEmailSenderFromEnv().send(message)
+      },
+    }
+    const result = await recordWebhookEvent(event, store, emailSender)
     if (!result.ok) {
       console.error('stripe webhook refused', {
         eventId: event.id,

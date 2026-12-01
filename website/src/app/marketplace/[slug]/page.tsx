@@ -17,6 +17,7 @@ import {
   WEBSITE_BUY_ENABLED_ENV,
 } from '../../../lib/engineClient'
 import { getListingsBySlug, sortForMarketplace, type Listing } from '../../../lib/listings'
+import { ctaLabelForStatus } from '../../../lib/horseCta'
 import {
   formatFullDate,
   formatHorseName,
@@ -56,12 +57,6 @@ function describe(listing: Listing): string {
   return `${horse.legalName} — ${label} on the Evolution Stables marketplace. Listed stake ${String(listing.listedStake)}%, minimum ${String(listing.minStake)}%, ${termClause}.`
 }
 
-function ctaLabelForStatus(status: Listing['status']): string {
-  if (status === 'available') return 'Become an owner'
-  if (status === 'coming_soon') return 'Register interest'
-  return 'Notify me'
-}
-
 function buildOfferSummary(listing: Listing): HorseOfferSummary {
   const splitDisplay =
     listing.investorSplit !== null ? `${String(requireInvestorSplit(listing.investorSplit))}%` : null
@@ -73,7 +68,7 @@ function buildOfferSummary(listing: Listing): HorseOfferSummary {
     investorReturn: splitDisplay,
     listedStake: `${String(listing.listedStake)}%`,
     expiry: formatMonthYear(listing.endDate),
-    ctaLabel: ctaLabelForStatus(listing.status),
+    ctaLabel: ctaLabelForStatus(listing.status, listing.stakeRemaining),
     ctaHref: `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`,
   }
 }

@@ -49,6 +49,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       eventId: event.id,
       eventType: event.type,
       action: result.value.action,
+      emailWarnings:
+        result.value.action === 'sale_written' ? result.value.emailWarnings ?? [] : undefined,
     })
     return NextResponse.json(result, { status: 200 })
   } catch (error) {

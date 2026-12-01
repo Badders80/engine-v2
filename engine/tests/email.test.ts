@@ -289,6 +289,64 @@ describe('Step 9 — webhook email triggers and silence guarantees', () => {
     expect(sender.sent).toHaveLength(2)
   })
 
+  it('keeps the sale successful when post-sale email delivery is unavailable', async () => {
+    const { store, dslId, accountId } = await seedStore()
+    const checkout = await store.reserveCheckoutSession({
+      dslId,
+      accountId,
+      printedName: 'Aroha Williams',
+      email: 'aroha@example.co.nz',
+      horseLegalName: 'Lady Ketchikan',
+      stake: 20,
+      amountNzd: 7100,
+      executedDate: '2026-10-21',
+      pdsMarkdown: '# PDS',
+      saMarkdown: '# SA',
+      pdsHash: 'a'.repeat(64),
+      saHash: 'b'.repeat(64),
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    })
+    await store.attachStripeSession(checkout.id, 'cs_step9_email_down')
+    await store.attachExecutedPack({
+      checkoutId: checkout.id,
+      contractId: 'ES-DSL-2026-900020',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'fake-pack-hash',
+    })
+
+    const result = await recordWebhookEvent(
+      {
+        id: 'evt_step9_email_down',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_step9_email_down',
+            payment_status: 'paid',
+            amount_total: 710_000,
+            currency: 'nzd',
+            metadata: { checkout_id: checkout.id },
+          },
+        },
+      },
+      store,
+      {
+        founderEmail: 'alex@evolutionstables.nz',
+        async send() {
+          throw new Error('email transport unavailable')
+        },
+      },
+    )
+
+    expect(result.ok).toBe(true)
+    if (!result.ok || result.value.action !== 'sale_written') return
+    expect(result.value.idempotentReplay).toBe(false)
+    expect(result.value.emailWarnings).toEqual([
+      'email transport unavailable',
+      'email transport unavailable',
+    ])
+    expect(await store.findSaleByStripeSessionId('cs_step9_email_down')).not.toBeNull()
+  })
+
   it('updates account KYC status to failed and sends buyer_kyc_failed on requires_input and canceled', async () => {
     const { store, accountId } = await seedStore()
     const sender = createInMemoryEmailSender('alex@evolutionstables.nz')

@@ -641,7 +641,7 @@ export async function openCheckoutSession(
 }
 
 export type WebhookResult =
-  | { action: 'sale_written'; sale: SaleRow; idempotentReplay: boolean }
+  | { action: 'sale_written'; sale: SaleRow; idempotentReplay: boolean; emailWarnings?: string[] }
   | { action: 'kyc_updated'; accountId: string; kycStatus: AccountRow['kycStatus'] }
   | { action: 'refused'; reason: string; eventType: string }
   | { action: 'ignored'; eventType: string }
@@ -812,15 +812,24 @@ export async function recordWebhookEvent(
         const horse = dsl === null ? null : await store.findHorseById(dsl.horseId)
         horseLegalName = horse?.legalName ?? 'your horse'
       }
-      const receipt = await sendEngineEmail(
-        {
-          kind: 'buyer_sale_written',
-          sale,
-          horseLegalName,
-        },
-        emailSender,
-      )
-      await store.markSaleFollowupSent(sale.id, 'confirmation_email', receipt.resendMessageId)
+      const emailWarnings: string[] = []
+      try {
+        const receipt = await sendEngineEmail(
+          {
+            kind: 'buyer_sale_written',
+            sale,
+            horseLegalName,
+          },
+          emailSender,
+        )
+        await store.markSaleFollowupSent(sale.id, 'confirmation_email', receipt.resendMessageId)
+      } catch (error) {
+        emailWarnings.push(error instanceof Error ? error.message : 'confirmation email failed')
+      }
+      return {
+        ok: true,
+        value: { action: 'sale_written', sale, idempotentReplay: true, emailWarnings },
+      }
     }
     return {
       ok: true,
@@ -835,26 +844,35 @@ export async function recordWebhookEvent(
     horseLegalName = horse?.legalName ?? 'your horse'
   }
 
-  await sendEngineEmail(
-    {
-      kind: 'buyer_sale_written',
-      sale,
-      horseLegalName,
-    },
-    emailSender,
-  )
-  await sendEngineEmail(
-    {
-      kind: 'founder_sale_succeeded',
-      sale,
-      horseLegalName,
-    },
-    emailSender,
-  )
+  const emailWarnings: string[] = []
+  try {
+    await sendEngineEmail(
+      {
+        kind: 'buyer_sale_written',
+        sale,
+        horseLegalName,
+      },
+      emailSender,
+    )
+  } catch (error) {
+    emailWarnings.push(error instanceof Error ? error.message : 'buyer sale email failed')
+  }
+  try {
+    await sendEngineEmail(
+      {
+        kind: 'founder_sale_succeeded',
+        sale,
+        horseLegalName,
+      },
+      emailSender,
+    )
+  } catch (error) {
+    emailWarnings.push(error instanceof Error ? error.message : 'founder sale email failed')
+  }
 
   return {
     ok: true,
-    value: { action: 'sale_written', sale, idempotentReplay: false },
+    value: { action: 'sale_written', sale, idempotentReplay: false, emailWarnings },
   }
 }
 

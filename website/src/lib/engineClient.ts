@@ -13,6 +13,7 @@ import { isPurchaseEnabled, WEBSITE_BUY_ENABLED_ENV } from './purchaseAvailabili
 export { WEBSITE_BUY_ENABLED_ENV } from './purchaseAvailability'
 
 export const WEBSITE_ENGINE_URL_ENV = 'WEBSITE_ENGINE_URL'
+export const WEBSITE_ENGINE_INTERNAL_TOKEN_ENV = 'WEBSITE_ENGINE_INTERNAL_TOKEN'
 
 /**
  * Verbatim refund sentence (`OUTCOME.md:56`). Contains zero day-count expressions.
@@ -130,6 +131,15 @@ function resolveEngineBaseUrl(baseUrl?: string): string {
   return trimmed
 }
 
+function resolveEngineToken(token?: string): string {
+  const raw = token ?? process.env[WEBSITE_ENGINE_INTERNAL_TOKEN_ENV] ?? ''
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    throw new Error(`${WEBSITE_ENGINE_INTERNAL_TOKEN_ENV} must be configured to call the engine purchase API`)
+  }
+  return trimmed
+}
+
 export class EngineApiError extends Error {
   constructor(
     message: string,
@@ -144,11 +154,16 @@ async function postEngineJson<T>(
   path: string,
   payload: Record<string, unknown>,
   baseUrl?: string,
+  token?: string,
 ): Promise<T> {
   const origin = resolveEngineBaseUrl(baseUrl)
+  const internalToken = resolveEngineToken(token)
   const response = await fetch(`${origin}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${internalToken}`,
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify(payload),
     cache: 'no-store',
   })

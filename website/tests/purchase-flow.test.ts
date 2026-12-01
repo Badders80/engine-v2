@@ -18,7 +18,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BUY_FLOW_SCREENS } from '../src/components/BuyFlowModal'
 import { sanitizeReturnPath, validateSignupInput } from '../src/lib/auth'
@@ -30,6 +30,7 @@ import {
   postEngineCheckout,
   postEngineIdentity,
   requireInvestorSplit,
+  WEBSITE_ENGINE_INTERNAL_TOKEN_ENV,
 } from '../src/lib/engineClient'
 import {
   PENDING_CHECKOUT_NOTICE,
@@ -43,6 +44,10 @@ const REPO_ROOT = join(APP_ROOT, '..')
 const MODAL_PATH = join(APP_ROOT, 'src', 'components', 'BuyFlowModal.tsx')
 const MYSTABLE_PAGE_PATH = join(APP_ROOT, 'src', 'app', 'mystable', 'page.tsx')
 const MIGRATION_00012_PATH = join(REPO_ROOT, 'supabase', 'migrations', '00012_accounts_signup.sql')
+
+beforeEach(() => {
+  process.env[WEBSITE_ENGINE_INTERNAL_TOKEN_ENV] = 'test-internal-token'
+})
 
 describe('Step 8b — signup validation and 00012 migration', () => {
   it('requires full legal name at signup and sanitizes return paths', () => {

@@ -1092,7 +1092,8 @@ export function PurchaseJourney({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          returnUrl: `${window.location.origin}/marketplace/${preview.horse.slug}/invest?view=verify&stake=${String(quote.stake)}`,
+          slug: preview.horse.slug,
+          returnPath: `/marketplace/${preview.horse.slug}/invest?view=verify&stake=${String(quote.stake)}`,
           acceptance: {
             pdsAccepted: pdsAccepted,
             saAccepted: saAccepted,

@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 
 import { EngineApiError, postEngineCheckout } from '@/lib/engineClient'
 import { readAccountProfile } from '@/lib/mystable'
+import { PurchaseOriginError, resolvePurchaseOrigin } from '@/lib/purchaseOrigins'
 import {
   isPurchaseEnabled,
   purchaseDisabledBody,
@@ -61,12 +62,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const headerList = await headers()
-    const host = headerList.get('x-forwarded-host') ?? headerList.get('host')
-    const proto = headerList.get('x-forwarded-proto') ?? 'http'
-    if (!host) {
-      return NextResponse.json({ ok: false, reason: 'the request origin is unknown' }, { status: 400 })
-    }
-    const originBase = `${proto}://${host}`
+    const originBase = resolvePurchaseOrigin({
+      host: headerList.get('host'),
+      forwardedHost: headerList.get('x-forwarded-host'),
+      forwardedProto: headerList.get('x-forwarded-proto'),
+    })
 
     const result = await postEngineCheckout({
       dslId,
@@ -97,6 +97,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       { status: 200 },
     )
   } catch (error) {
+    if (error instanceof PurchaseOriginError) {
+      return NextResponse.json({ ok: false, reason: error.message }, { status: 400 })
+    }
     const status = error instanceof EngineApiError ? error.status : 500
     const mapped = error instanceof Error ? error.message : 'checkout could not open right now'
     if (status >= 500) {

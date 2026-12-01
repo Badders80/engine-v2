@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server'
+import { headers } from 'next/headers'
 
 import { EngineApiError, postEngineIdentity } from '@/lib/engineClient'
 import { readAccountProfile } from '@/lib/mystable'
+import {
+  PurchaseOriginError,
+  resolvePurchaseOrigin,
+  resolvePurchaseReturnPath,
+} from '@/lib/purchaseOrigins'
 import {
   isPurchaseEnabled,
   purchaseDisabledBody,
@@ -64,7 +70,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const body = (await request.json()) as {
-      returnUrl?: unknown
+      slug?: unknown
+      returnPath?: unknown
       acceptance?: {
         pdsAccepted?: unknown
         saAccepted?: unknown
@@ -72,10 +79,19 @@ export async function POST(request: Request): Promise<NextResponse> {
         typedSignature?: unknown
       }
     }
-    const returnUrl = typeof body.returnUrl === 'string' ? body.returnUrl.trim() : ''
-    if (returnUrl === '') {
-      return NextResponse.json({ ok: false, reason: 'returnUrl is required' }, { status: 400 })
+    const slug = typeof body.slug === 'string' && /^[a-z0-9-]+$/.test(body.slug) ? body.slug : ''
+    if (slug === '') {
+      return NextResponse.json({ ok: false, reason: 'slug is required' }, { status: 400 })
     }
+
+    const headerList = await headers()
+    const origin = resolvePurchaseOrigin({
+      host: headerList.get('host'),
+      forwardedHost: headerList.get('x-forwarded-host'),
+      forwardedProto: headerList.get('x-forwarded-proto'),
+    })
+    const returnPath = resolvePurchaseReturnPath(body.returnPath, slug)
+    const returnUrl = new URL(returnPath, origin).toString()
 
     const outcome = await postEngineIdentity({
       accountId: account.id,
@@ -93,6 +109,9 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     return NextResponse.json({ ok: true, outcome }, { status: 200 })
   } catch (error) {
+    if (error instanceof PurchaseOriginError) {
+      return NextResponse.json({ ok: false, reason: error.message }, { status: 400 })
+    }
     const status = error instanceof EngineApiError ? error.status : 500
     const mapped =
       error instanceof Error ? error.message : 'identity verification could not start right now'

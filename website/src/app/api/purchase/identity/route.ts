@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server'
 
 import { EngineApiError, postEngineIdentity } from '@/lib/engineClient'
 import { readAccountProfile } from '@/lib/mystable'
+import {
+  isPurchaseEnabled,
+  purchaseDisabledBody,
+  PURCHASE_DISABLED_STATUS,
+} from '@/lib/purchaseAvailability'
 import { createSupabaseServerClient } from '@/utils/supabase/server'
 
 /**
@@ -11,6 +16,10 @@ import { createSupabaseServerClient } from '@/utils/supabase/server'
  * browser never names an account (Sprint 01 REVIEW CRITICAL-2).
  */
 export async function GET(): Promise<NextResponse> {
+  if (!isPurchaseEnabled()) {
+    return NextResponse.json(purchaseDisabledBody(), { status: PURCHASE_DISABLED_STATUS })
+  }
+
   try {
     const supabase = await createSupabaseServerClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -32,6 +41,10 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isPurchaseEnabled()) {
+    return NextResponse.json(purchaseDisabledBody(), { status: PURCHASE_DISABLED_STATUS })
+  }
+
   try {
     const supabase = await createSupabaseServerClient()
     const { data: { user } } = await supabase.auth.getUser()

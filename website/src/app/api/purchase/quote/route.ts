@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server'
 
 import { EngineApiError, fetchEngineQuote } from '@/lib/engineClient'
+import {
+  isPurchaseEnabled,
+  purchaseDisabledBody,
+  PURCHASE_DISABLED_STATUS,
+} from '@/lib/purchaseAvailability'
 
 /**
  * Slice B. Website-owned quote proxy: the browser never calls the engine
@@ -8,6 +13,10 @@ import { EngineApiError, fetchEngineQuote } from '@/lib/engineClient'
  * remains the single price authority.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isPurchaseEnabled()) {
+    return NextResponse.json(purchaseDisabledBody(), { status: PURCHASE_DISABLED_STATUS })
+  }
+
   try {
     const body = (await request.json()) as { dslId?: unknown; stake?: unknown }
     const dslId = typeof body.dslId === 'string' ? body.dslId.trim() : ''

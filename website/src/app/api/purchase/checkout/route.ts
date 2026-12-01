@@ -3,6 +3,11 @@ import { headers } from 'next/headers'
 
 import { EngineApiError, postEngineCheckout } from '@/lib/engineClient'
 import { readAccountProfile } from '@/lib/mystable'
+import {
+  isPurchaseEnabled,
+  purchaseDisabledBody,
+  PURCHASE_DISABLED_STATUS,
+} from '@/lib/purchaseAvailability'
 import { createSupabaseServerClient } from '@/utils/supabase/server'
 
 /**
@@ -12,6 +17,10 @@ import { createSupabaseServerClient } from '@/utils/supabase/server'
  * receives a payment credential and never claims a sale.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isPurchaseEnabled()) {
+    return NextResponse.json(purchaseDisabledBody(), { status: PURCHASE_DISABLED_STATUS })
+  }
+
   try {
     const supabase = await createSupabaseServerClient()
     const { data: { user } } = await supabase.auth.getUser()

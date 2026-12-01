@@ -8,8 +8,11 @@
  * comes from the engine over HTTP.
  */
 
+import { isPurchaseEnabled, WEBSITE_BUY_ENABLED_ENV } from './purchaseAvailability'
+
+export { WEBSITE_BUY_ENABLED_ENV } from './purchaseAvailability'
+
 export const WEBSITE_ENGINE_URL_ENV = 'WEBSITE_ENGINE_URL'
-export const WEBSITE_BUY_ENABLED_ENV = 'WEBSITE_BUY_ENABLED'
 
 /**
  * Verbatim refund sentence (`OUTCOME.md:56`). Contains zero day-count expressions.
@@ -85,7 +88,7 @@ export function canRenderBuyNow(
   if (!(stakeRemaining > 0)) {
     return false
   }
-  return buyEnabledEnv === 'true'
+  return isPurchaseEnabled(buyEnabledEnv)
 }
 
 /**

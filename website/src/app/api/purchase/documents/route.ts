@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server'
 
 import { EngineApiError, fetchEngineDocuments } from '@/lib/engineClient'
 import { readAccountProfile } from '@/lib/mystable'
+import {
+  isPurchaseEnabled,
+  purchaseDisabledBody,
+  PURCHASE_DISABLED_STATUS,
+} from '@/lib/purchaseAvailability'
 import { createSupabaseServerClient } from '@/utils/supabase/server'
 
 /**
@@ -10,6 +15,10 @@ import { createSupabaseServerClient } from '@/utils/supabase/server'
  * (Sprint 01 REVIEW CRITICAL-2). The engine stays the only legal compiler.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isPurchaseEnabled()) {
+    return NextResponse.json(purchaseDisabledBody(), { status: PURCHASE_DISABLED_STATUS })
+  }
+
   try {
     const supabase = await createSupabaseServerClient()
     const { data: { user } } = await supabase.auth.getUser()

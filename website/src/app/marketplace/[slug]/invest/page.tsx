@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 
 import { PurchaseJourney } from '../../../../components/purchase/PurchaseJourney'
@@ -8,6 +9,7 @@ import {
   MULAN_PURCHASE_PREVIEW,
   viewFromSearch,
 } from '../../../../lib/purchasePreview'
+import { isPurchaseEnabled } from '../../../../lib/purchaseAvailability'
 import type { KycStatus } from '../../../../lib/kycStatus'
 import { heroImageUrl, R2_PUBLIC_URL_ENV } from '../../../../lib/site'
 import { createSupabaseServerClient } from '../../../../utils/supabase/server'
@@ -39,6 +41,27 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
   // Visual-proof fixture. The engine-backed adapter replaces this data source
   // when the flow is wired; no purchase action is executed from this page yet.
   if (slug !== MULAN_PURCHASE_PREVIEW.horse.slug) notFound()
+
+  if (!isPurchaseEnabled()) {
+    return (
+      <main className="mx-auto flex min-h-[70vh] max-w-3xl flex-col justify-center px-6 py-24" data-purchase-state="disabled">
+        <p className="label-spec text-muted-foreground">Persistent preview</p>
+        <h1 className="mt-5 text-section-heading font-light leading-display tracking-display text-heading">
+          Buying is not available yet
+        </h1>
+        <p className="mt-5 max-w-xl text-body-small font-light leading-body text-ink">
+          The persistent website is currently limited to public content while hosted payment
+          infrastructure is completed.
+        </p>
+        <Link
+          href={`/marketplace/${MULAN_PURCHASE_PREVIEW.horse.slug}`}
+          className="label-action mt-8 inline-flex min-h-11 w-fit items-center rounded-pill border border-line px-6 text-heading"
+        >
+          Return to {MULAN_PURCHASE_PREVIEW.horse.legalName}
+        </Link>
+      </main>
+    )
+  }
 
   const initialView = viewFromSearch(search.view)
   const stake = Number(search.stake)

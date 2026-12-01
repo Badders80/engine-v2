@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/.next-*
+**/.git
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+**/*.tsbuildinfo
+.codex-desktop
+audits
+docs
+evidence
+website/src
+website/public
+website/tests

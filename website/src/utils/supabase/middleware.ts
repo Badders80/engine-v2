@@ -5,6 +5,7 @@ import {
   SUPABASE_ANON_KEY_ENV,
   SUPABASE_URL_ENV,
 } from '../../lib/supabaseRead'
+import { authCookieOptions } from './cookieOptions'
 
 /**
  * Refreshes the `@supabase/ssr` session cookies on every matched request so a
@@ -33,14 +34,17 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       getAll() {
         return request.cookies.getAll()
       },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, cacheHeaders) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
         supabaseResponse = NextResponse.next({
           request,
         })
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options),
+          supabaseResponse.cookies.set(name, value, authCookieOptions(url, options)),
         )
+        Object.entries(cacheHeaders).forEach(([key, value]) => {
+          supabaseResponse.headers.set(key, value)
+        })
       },
     },
   })

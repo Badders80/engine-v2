@@ -6,6 +6,7 @@ import {
   SUPABASE_ANON_KEY_ENV,
   SUPABASE_URL_ENV,
 } from '../../lib/supabaseRead'
+import { authCookieOptions } from './cookieOptions'
 
 export type SupabaseServerClient = SupabaseClient
 
@@ -39,7 +40,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseServerClient
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
+            cookieStore.set(name, value, authCookieOptions(url, options)),
           )
         } catch {
           // Called from a Server Component; middleware refreshes the session.

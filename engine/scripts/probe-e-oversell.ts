@@ -23,6 +23,9 @@ async function main(): Promise<void> {
   const url = process.env.SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required')
+  if (!url.includes('bnxytinikttypaxixemw')) {
+    throw new Error(`refusing non-test database target: ${url}`)
+  }
   const db = createClient(url, key)
 
   const { data: dsl, error: dslError } = await db

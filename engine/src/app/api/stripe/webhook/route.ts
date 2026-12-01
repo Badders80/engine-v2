@@ -36,10 +36,25 @@ export async function POST(request: Request): Promise<NextResponse> {
     const emailSender = createEmailSenderFromEnv()
     const result = await recordWebhookEvent(event, store, emailSender)
     if (!result.ok) {
+      console.error('stripe webhook refused', {
+        eventId: event.id,
+        eventType: event.type,
+        reason: result.reason,
+      })
       return NextResponse.json(result, { status: 400 })
     }
+    console.info('stripe webhook handled', {
+      eventId: event.id,
+      eventType: event.type,
+      action: result.value.action,
+    })
     return NextResponse.json(result, { status: 200 })
   } catch (error) {
+    console.error('stripe webhook failed', {
+      eventId: event.id,
+      eventType: event.type,
+      reason: error instanceof Error ? error.message : 'webhook execution failed',
+    })
     return NextResponse.json(
       { ok: false, reason: error instanceof Error ? error.message : 'webhook execution failed' },
       { status: 500 },

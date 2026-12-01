@@ -262,3 +262,21 @@ export function createEmailSenderFromEnv(
     },
   }
 }
+
+/**
+ * Defers email-environment validation until a message is actually sent.
+ * Identity and non-email Checkout work must not fail merely because Sprint 04
+ * has deliberately excluded automated email from this isolated environment.
+ */
+export function createLazyEmailSenderFromEnv(
+  env: Record<string, string | undefined> = process.env,
+): EmailSender {
+  return {
+    get founderEmail() {
+      return createEmailSenderFromEnv(env).founderEmail
+    },
+    async send(message) {
+      return createEmailSenderFromEnv(env).send(message)
+    },
+  }
+}

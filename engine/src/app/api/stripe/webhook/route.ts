@@ -8,7 +8,7 @@
 
 import { NextResponse } from 'next/server'
 
-import { createEmailSenderFromEnv, type EmailSender } from '@/lib/email'
+import { createLazyEmailSenderFromEnv } from '@/lib/email'
 import { recordWebhookEvent } from '@/lib/purchase'
 import { createSupabasePurchaseStore } from '@/lib/purchaseStoreSupabase'
 import { STRIPE_WEBHOOK_SECRET_ENV, verifyStripeSignature } from '@/lib/stripe'
@@ -35,14 +35,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const store = createSupabasePurchaseStore()
     // Resolve email configuration only if this event actually sends a message.
     // A verified Identity event must not fail because Slice C excludes email.
-    const emailSender: EmailSender = {
-      get founderEmail() {
-        return createEmailSenderFromEnv().founderEmail
-      },
-      async send(message) {
-        return createEmailSenderFromEnv().send(message)
-      },
-    }
+    const emailSender = createLazyEmailSenderFromEnv()
     const result = await recordWebhookEvent(event, store, emailSender)
     if (!result.ok) {
       console.error('stripe webhook refused', {

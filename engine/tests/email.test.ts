@@ -27,6 +27,7 @@ import {
   buildFounderSaleSucceededEmail,
   createEmailSenderFromEnv,
   createInMemoryEmailSender,
+  createLazyEmailSenderFromEnv,
   EMAIL_KINDS,
   MYSTABLE_URL,
   sendEngineEmail,
@@ -211,6 +212,13 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
       ENGINE_FOUNDER_EMAIL: 'alex@evolutionstables.nz',
     })
     expect(configured.founderEmail).toBe('alex@evolutionstables.nz')
+  })
+
+  it('does not require email configuration until a message is sent', () => {
+    const lazy = createLazyEmailSenderFromEnv({})
+
+    expect(() => lazy.founderEmail).toThrow(/ENGINE_EMAIL_API_URL/)
+    expect(lazy).not.toHaveProperty('sent')
   })
 })
 

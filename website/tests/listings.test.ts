@@ -105,6 +105,7 @@ describe('the listing projection', () => {
         raceRecord: null,
         pedigree: null,
       },
+      trainer: null,
     })
   })
 

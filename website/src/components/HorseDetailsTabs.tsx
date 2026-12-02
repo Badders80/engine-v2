@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 
-import type { PedigreeSnapshot, RaceRecord } from '../lib/listings'
+import type { PedigreeSnapshot, PublicTrainerProfile, RaceRecord } from '../lib/listings'
 import { formatFullDate } from '../lib/marketplace'
 import { PedigreeTree } from './PedigreeTree'
 
@@ -19,6 +19,7 @@ export type HorseDetailsData = {
   overviewParagraphs: readonly string[]
   raceRecord: RaceRecord | null
   raceExpectationParagraphs: readonly string[]
+  trainer: PublicTrainerProfile | null
 }
 
 const TABS = [
@@ -158,18 +159,63 @@ export function HorseDetailsTabs({ details }: { details: HorseDetailsData }) {
             <h3 className="text-card-heading font-light leading-heading text-heading">
               Stable &amp; trainer profile
             </h3>
-            <div className="mt-5 rounded-md border border-border bg-surface p-6">
-              <p className="label-spec text-muted-foreground">Licensed preparation</p>
-              <p className="mt-3 text-body-small font-light leading-body text-ink">
-                Verified trainer credentials, stable base, career record and official links connect
-                automatically from the v2 party directory once public profile reads are enabled.
+            {details.trainer ? (
+              <div className="mt-5 rounded-md border border-border bg-surface p-6">
+                <p className="label-spec text-muted-foreground">Licensed preparation</p>
+                <h4 className="mt-2 text-2xl font-light leading-heading text-heading">
+                  {details.trainer.displayName}
+                </h4>
+                {details.trainer.company ? (
+                  <p className="mt-2 text-body-small font-light text-ink">{details.trainer.company}</p>
+                ) : null}
+                {details.trainer.location ? (
+                  <p className="mt-1 text-body-small font-light text-muted-foreground">
+                    {details.trainer.location}
+                  </p>
+                ) : null}
+                {details.trainer.bio ? (
+                  <p className="mt-5 whitespace-pre-line border-t border-border pt-5 text-body-small font-light leading-body text-ink">
+                    {details.trainer.bio}
+                  </p>
+                ) : null}
+                {details.trainer.achievements ? (
+                  <div className="mt-5 border-t border-border pt-5">
+                    <p className="label-spec text-muted-foreground">Achievements</p>
+                    <p className="mt-2 whitespace-pre-line text-body-small font-light leading-body text-ink">
+                      {details.trainer.achievements}
+                    </p>
+                  </div>
+                ) : null}
+                {details.trainer.links.length > 0 ? (
+                  <div className="mt-5 border-t border-border pt-5">
+                    <p className="label-spec text-muted-foreground">Official links</p>
+                    <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                      {details.trainer.links.map((link) => (
+                        <li key={`${link.label}-${link.url}`}>
+                          <a
+                            href={link.url}
+                            rel="noreferrer noopener"
+                            className="label-action inline-flex min-h-11 items-center text-gold transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+                          >
+                            {link.label}
+                            <span aria-hidden="true" className="ml-1.5">↗</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-5 rounded-md border border-border bg-surface p-6 text-body-small font-light leading-body text-muted-foreground">
+                A public trainer profile has not been published for this campaign.
               </p>
-              {details.breeder ? (
-                <p className="label-spec mt-5 border-t border-border pt-4 text-muted-foreground">
-                  Breeder: <span className="text-heading">{details.breeder}</span>
-                </p>
-              ) : null}
-            </div>
+            )}
+            {details.breeder ? (
+              <p className="label-spec mt-5 text-muted-foreground">
+                Breeder: <span className="text-heading">{details.breeder}</span>
+              </p>
+            ) : null}
           </div>
         ) : null}
 

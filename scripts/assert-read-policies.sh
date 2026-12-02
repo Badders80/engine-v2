@@ -24,22 +24,28 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATIONS="$ROOT/supabase/migrations"
 POLICIES="$MIGRATIONS/00009_website_read_policies.sql"
+PUBLIC_TRAINER_POLICIES="$MIGRATIONS/00038_public_trainer_profile.sql"
 WEBSITE_SRC="$ROOT/website/src"
 
 RED=$'\033[31m'; GREEN=$'\033[32m'; DIM=$'\033[2m'; OFF=$'\033[0m'
 fail=0
 
-if [ ! -f "$POLICIES" ]; then
-  printf '%sFAIL%s migration missing: %s\n' "$RED" "$OFF" "${POLICIES#"$ROOT"/}"
-  exit 1
-fi
+for path in "$POLICIES" "$PUBLIC_TRAINER_POLICIES"; do
+  if [ ! -f "$path" ]; then
+    printf '%sFAIL%s migration missing: %s\n' "$RED" "$OFF" "${path#"$ROOT"/}"
+    exit 1
+  fi
+done
 
 # Comments are documentation, not policy. Drop them before asserting.
-CODE="$(sed 's/--.*$//' "$POLICIES" | tr '\n' ' ' | tr -s ' ')"
+CODE="$({
+  sed 's/--.*$//' "$POLICIES"
+  sed 's/--.*$//' "$PUBLIC_TRAINER_POLICIES"
+} | tr '\n' ' ' | tr -s ' ')"
 
-# The six policies the law rules: four predicate shapes across six tables
-# (PLAN.md:277-280). Spelled out whole so a reordered or reworded statement is a
-# failure rather than a near miss.
+# The seven policies the law rules: the original public/read-own set plus the
+# published-trainer projection. Spelled out whole so a reordered or reworded
+# statement is a failure rather than a near miss.
 EXPECTED=(
   'create policy trainers_read_public on public.trainers for select using (true);'
   'create policy owners_read_public on public.owners for select using (true);'
@@ -47,6 +53,7 @@ EXPECTED=(
   'create policy dsls_read_published on public.dsls for select using (published = true);'
   'create policy accounts_read_own on public.accounts for select using (auth.uid() = id);'
   'create policy sales_read_own on public.sales for select using (auth.uid() = user_id);'
+  'create policy parties_read_public_trainer on public.parties for select to anon, authenticated using (public.is_public_trainer(id));'
 )
 
 for want in "${EXPECTED[@]}"; do
@@ -59,11 +66,10 @@ for want in "${EXPECTED[@]}"; do
   esac
 done
 
-# The grants that make those policies reachable. Without them every one of the
-# six is inert and the site fails with 42501 instead of returning rows. The four
-# public tables go to anon; accounts and sales go to authenticated only, because
-# no visitor path reads them and nothing should be reachable to a logged-out
-# reader that has no rows to show it anyway.
+# The grants that make those policies reachable. Without them the policy is inert
+# and the site fails with 42501 instead of returning rows. Public tables go to
+# anon; accounts and sales go to authenticated only. Parties receives only the
+# approved public-trainer columns, never contact or other.
 GRANTS=(
   'grant select on public.trainers to anon, authenticated;'
   'grant select on public.owners to anon, authenticated;'
@@ -71,6 +77,7 @@ GRANTS=(
   'grant select on public.dsls to anon, authenticated;'
   'grant select on public.accounts to authenticated;'
   'grant select on public.sales to authenticated;'
+  'grant select (id, display_name, company, location, website, bio, achievements, x_url, facebook_url, instagram_url, links) on public.parties to anon, authenticated;'
 )
 
 for want in "${GRANTS[@]}"; do
@@ -83,7 +90,7 @@ for want in "${GRANTS[@]}"; do
   esac
 done
 
-# Exactly six. A seventh policy would widen the public read surface silently.
+# Exactly this set. An unlisted policy would widen the public read surface silently.
 declared="$(grep -o 'create policy' <<<"$CODE" | wc -l | tr -d ' ')"
 if [ "$declared" -ne "${#EXPECTED[@]}" ]; then
   printf '%sFAIL%s migration declares %s policies, the ruling is %s\n' \
@@ -106,11 +113,11 @@ if [ "$others" -ne 0 ]; then
   fail=1
 fi
 
-# The client fence. `published` lives only on `dsls`; reaching these three
-# directly leaks unpublished and unregistered rows (PLAN.md:282).
-if grep -rnE "\.from\([[:space:]]*['\"](horses|trainers|owners)['\"]" "$WEBSITE_SRC" >/dev/null 2>&1; then
+# The client fence. `published` lives only on `dsls`; reaching horses, trainers,
+# owners or parties directly bypasses the published-DSL boundary.
+if grep -rnE "\.from\([[:space:]]*['\"](horses|trainers|owners|parties)['\"]" "$WEBSITE_SRC" >/dev/null 2>&1; then
   printf '%sFAIL%s direct read of a fenced table under website/src/\n' "$RED" "$OFF"
-  grep -rnE "\.from\([[:space:]]*['\"](horses|trainers|owners)['\"]" "$WEBSITE_SRC" | head -3
+  grep -rnE "\.from\([[:space:]]*['\"](horses|trainers|owners|parties)['\"]" "$WEBSITE_SRC" | head -3
   printf '%s     %s\n' "$DIM" "read dsls and embed the horse instead; see website/src/lib/listings.ts" "$OFF"
   fail=1
 fi
@@ -120,5 +127,5 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-printf '%sread policy enforcement: clean%s %s(6 policies, 6 grants, no direct reads)%s\n' \
-  "$GREEN" "$OFF" "$DIM" "$OFF"
+printf '%sread policy enforcement: clean%s %s(%s policies, %s grants, no direct reads)%s\n' \
+  "$GREEN" "$OFF" "$DIM" "${#EXPECTED[@]}" "${#GRANTS[@]}" "$OFF"

@@ -69,6 +69,34 @@ export type RaceRecord = {
   resultLines?: RaceResultLine[]
 }
 
+
+export type PublicTrainerLink = {
+  label: string
+  url: string
+}
+
+export type PublicTrainerProfile = {
+  displayName: string
+  company: string | null
+  location: string | null
+  bio: string | null
+  achievements: string | null
+  links: PublicTrainerLink[]
+}
+
+type PublicPartyRow = {
+  display_name: string
+  company: string | null
+  location: string | null
+  website: string | null
+  bio: string | null
+  achievements: string | null
+  x_url: string | null
+  facebook_url: string | null
+  instagram_url: string | null
+  links: unknown
+}
+
 /** The shape PostgREST returns for the select below. Not exported: callers take a Listing. */
 export type ListingRow = {
   id: string
@@ -86,6 +114,7 @@ export type ListingRow = {
   narrative_about_horse?: string | null
   narrative_racing_outlook?: string | null
   narrative_race_expectation?: string | null
+  parties?: PublicPartyRow | null
   horses: {
     id: string
     slug: string
@@ -146,6 +175,7 @@ export type Listing = {
     raceRecord: RaceRecord | null
     pedigree: PedigreeSnapshot | null
   }
+  trainer: PublicTrainerProfile | null
 }
 
 /**
@@ -170,8 +200,68 @@ const LISTING_SELECT = [
   'narrative_about_horse',
   'narrative_racing_outlook',
   'narrative_race_expectation',
+  'parties!dsls_trainer_id_fkey(display_name, company, location, website, bio, achievements, x_url, facebook_url, instagram_url, links)',
   'horses!inner(id, slug, legal_name, registered, image_count, image_order, foaling_date, sex, colour, breeder, sire_name, dam_name, loveracing_id, about_horse, racing_outlook_and_pedigree, race_expectation, race_record, pedigree)',
 ].join(', ')
+
+function textOrNull(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
+}
+
+function safeHttpUrl(value: unknown): string | null {
+  const text = textOrNull(value)
+  if (text === null) return null
+  try {
+    const url = new URL(text)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+function publicTrainerLinks(party: PublicPartyRow): PublicTrainerLink[] {
+  const links: PublicTrainerLink[] = []
+  const seen = new Set<string>()
+  const add = (label: string, rawUrl: unknown) => {
+    const url = safeHttpUrl(rawUrl)
+    if (url === null || seen.has(url)) return
+    seen.add(url)
+    links.push({ label, url })
+  }
+
+  add('Website', party.website)
+  add('X', party.x_url)
+  add('Facebook', party.facebook_url)
+  add('Instagram', party.instagram_url)
+
+  if (Array.isArray(party.links)) {
+    for (const entry of party.links) {
+      if (typeof entry !== 'object' || entry === null) continue
+      const candidate = entry as { label?: unknown; url?: unknown }
+      const url = safeHttpUrl(candidate.url)
+      if (url === null) continue
+      const label = textOrNull(candidate.label) ?? new URL(url).hostname
+      add(label, url)
+    }
+  }
+
+  return links
+}
+
+function toPublicTrainerProfile(party: PublicPartyRow | null | undefined): PublicTrainerProfile | null {
+  const displayName = textOrNull(party?.display_name)
+  if (party === null || party === undefined || displayName === null) return null
+  return {
+    displayName,
+    company: textOrNull(party.company),
+    location: textOrNull(party.location),
+    bio: textOrNull(party.bio),
+    achievements: textOrNull(party.achievements),
+    links: publicTrainerLinks(party),
+  }
+}
 
 /**
  * Pure. Maps the wire row onto the app's shape and does nothing else: no
@@ -217,6 +307,7 @@ export function toListing(row: ListingRow): Listing {
       raceRecord: row.horses.race_record ?? null,
       pedigree: row.horses.pedigree ?? null,
     },
+    trainer: toPublicTrainerProfile(row.parties),
   }
 }
 

@@ -214,6 +214,7 @@ export default async function HorsePage({
     overviewParagraphs,
     raceRecord: horse.raceRecord,
     raceExpectationParagraphs,
+    trainer: primary.trainer,
   }
 
   const supabase = await createSupabaseServerClient()

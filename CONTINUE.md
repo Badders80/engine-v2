@@ -3,8 +3,23 @@
 > Shape (LOCKED): **Next action · State · Ledger · Blocked**. Chat is not storage.
 
 **Next action:** open
-`/home/evo/sandbox/mvp/sessions/sprints/06-investor-entry/STATE.md` and run the
-independent Slice A audit at `04bdcd11ec2d0eccc278e3ec117c4a75e017ef75`.
+`/home/evo/sandbox/mvp/sessions/sprints/07-security-cutover/PLAN.md`, review and
+accept v1.4, then activate Sprint 07 only when Cloudflare zone/Access is available.
+
+## State — 2026-12-03
+
+- **MVP Sprint 06 is COMPLETE after the independent 06E audit PASS.** Slices 0–E
+  all passed: entry/auth, legal-name confirmation, KYC loop, purchase modal and
+  public trainer read.
+- Slice E is committed at `7775a399203c01232bfb77d43731f7222ebdd798`. Migration
+  `00038_public_trainer_profile.sql` exposes trainer-only published profiles with
+  approved columns; anon `contact` and `other` return `401/42501`.
+- Clean Slice E gate: website 169 passed, engine 482 passed / 1 skipped, both
+  builds; `verify-db` passes schema `00038`. The one axe `heading-order`
+  best-practice note is explicitly accepted, with no WCAG violation.
+- Sprint 06 has no remaining blocker. No sprint is active.
+- Sprint 07 remains BLOCKED: Cloudflare zone/Access is unavailable and DNS remains
+  at Metaname. Its PLAN v1.4 still awaits Owner acceptance.
 
 ## State — 2026-12-02
 
@@ -345,6 +360,7 @@ continues through the horse-intake work above.**
 
 | date | what | repo | commit | state |
 |---|---|---|---|---|
+| 2026-12-03 | MVP Sprint 06 complete after 06E audit PASS; public trainer read shipped; Sprint 07 remains blocked | sandbox/mvp + engine_v2/website | `7775a39` + this wrap | done |
 | 2026-12-02 | MVP Sprint 06 Slice 0 PASS; Slice A first/last name model | engine_v2/website | `04bdcd1`; this wrap | evidence ready; independent audit pending |
 | 2026-11-26 | V2 DSL Engine cloud SSOT handoff | engine_v2/website; Supabase cloud | this commit | Chunk 7 PASS with accepted warning; gates and rollback pass; website plumbing and engine hosting deferred |
 | 2026-11-26 | Cloud pilot Chunk 6 isolated restore/reset durability proof | engine_v2/website; Supabase cloud | this commit | ACCEPTED; 89/89 checks; pilot healthy, disposable paused; website plumbing deferred |
@@ -397,12 +413,7 @@ continues through the horse-intake work above.**
 
 ## Blocked
 
-- **MVP Sprint 06 Slice A audit** — Owner-run independent audit must PASS before
-  Slice B.
-- **MVP Sprint 06 Slice B** — requires the Google OAuth client ID/secret and
-  redirect URIs.
-- **MVP Sprint 07** — parked on Cloudflare DNS/Access; resumes after Sprint 06.
-- **Hosted database** — migration `00036` is local-only. Do not push it to a
-  hosted project outside the sprint execution gate.
-- **Pre-existing worktree changes** — `.gitignore`, website env/client files,
-  banner PDFs and `website/.impeccable/` remain untouched and uncommitted.
+- **MVP Sprint 07** — Cloudflare zone/Access is unavailable and DNS remains at
+  Metaname; the Owner must review PLAN v1.4 and activate the sprint when ready.
+- **Hosted schema** — migration `00038` is local-only; no hosted migration is
+  authorised by this wrap.

@@ -44,7 +44,7 @@ export default async function LoginPage({
           </h1>
           <p className="mt-4 text-body-small text-ink">
             {isSignup
-              ? 'Your full legal name is recorded on your Product Disclosure Statement and Syndicate Agreement.'
+              ? 'Enter your first and last name. You will confirm the legal name used on your ownership documents during the purchase journey.'
               : 'Sign in with your email or Google account to continue.'}
           </p>
 
@@ -60,6 +60,14 @@ export default async function LoginPage({
             <div role="alert" className="mt-6 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3">
               <p className="text-body-small font-medium text-destructive">
                 Google sign-in is not available right now. Use email sign in, or try again later.
+              </p>
+            </div>
+          ) : null}
+
+          {notice === 'reset-link-invalid' ? (
+            <div role="alert" className="mt-6 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3">
+              <p className="text-body-small font-medium text-destructive">
+                That password reset link is no longer valid. Request a new one.
               </p>
             </div>
           ) : null}
@@ -88,6 +96,15 @@ export default async function LoginPage({
           </div>
 
           <LoginForm returnPath={returnPath} mode={isSignup ? 'signup' : 'signin'} />
+
+          {!isSignup ? (
+            <Link
+              href={`/login/forgot-password?next=${encodeURIComponent(returnPath)}`}
+              className="label-action mt-5 inline-flex min-h-11 items-center text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            >
+              Forgot password?
+            </Link>
+          ) : null}
 
           <div className="mt-6 border-t border-border pt-6">
             <GoogleButton returnPath={returnPath} />

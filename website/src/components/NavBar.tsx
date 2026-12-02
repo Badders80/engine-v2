@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+
+import EntryGateModal from './auth/EntryGateModal'
 
 const NAV_LINKS = [
   { label: 'About', href: '/#about' },
@@ -16,6 +18,8 @@ const NAV_LINKS = [
 
 export function NavBar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [entryGateOpen, setEntryGateOpen] = useState(false)
+  const [entryReturnPath, setEntryReturnPath] = useState('/mystable')
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
 
@@ -34,6 +38,12 @@ export function NavBar() {
   }, [mobileMenuOpen])
 
   const closeMenu = () => setMobileMenuOpen(false)
+  const openEntryGate = useCallback(() => {
+    setEntryReturnPath(`${window.location.pathname}${window.location.search}` || '/mystable')
+    setMobileMenuOpen(false)
+    setEntryGateOpen(true)
+  }, [])
+  const closeEntryGate = useCallback(() => setEntryGateOpen(false), [])
 
   return (
     <>
@@ -55,10 +65,10 @@ export function NavBar() {
               className="flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
               <Image
-              src="/brand/monogram/monogram-muted-grey.svg"
+                src="/brand/monogram/monogram-muted-grey.svg"
                 alt="Evolution Stables"
-              width={128}
-              height={114}
+                width={128}
+                height={114}
                 priority
                 className="h-7 w-auto object-contain"
               />
@@ -85,12 +95,15 @@ export function NavBar() {
           </nav>
 
           <div className="flex flex-1 items-center justify-end">
-            <Link
-              href="/marketplace"
-              className="label-action hidden rounded-full border border-edge/70 bg-surface px-6 py-2.5 text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge md:inline-flex"
+            <button
+              type="button"
+              onClick={openEntryGate}
+              aria-haspopup="dialog"
+              aria-controls="entry-gate-dialog"
+              className="label-action hidden min-h-11 rounded-full border border-edge/70 bg-surface px-6 py-2.5 text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge md:inline-flex"
             >
               Get Started
-            </Link>
+            </button>
 
             <button
               ref={menuButtonRef}
@@ -145,16 +158,20 @@ export function NavBar() {
             </Link>
           ))}
           <div className="mt-4 border-t border-border pt-6">
-            <Link
-              href="/marketplace"
-              onClick={closeMenu}
-              className="label-action block w-full rounded-full border border-edge/70 bg-surface py-3 text-center text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            <button
+              type="button"
+              onClick={openEntryGate}
+              aria-haspopup="dialog"
+              aria-controls="entry-gate-dialog"
+              className="label-action block min-h-11 w-full rounded-full border border-edge/70 bg-surface py-3 text-center text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
               Get Started
-            </Link>
+            </button>
           </div>
         </nav>
       </div>
+
+      <EntryGateModal open={entryGateOpen} onClose={closeEntryGate} returnPath={entryReturnPath} />
     </>
   )
 }

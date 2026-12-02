@@ -6,31 +6,28 @@ import {
   signInWithEmailAction,
   signUpWithEmailAction,
 } from './actions'
+import {
+  AUTH_FIELD_CLASS,
+  AUTH_LABEL_CLASS,
+  AUTH_PRIMARY_BUTTON_CLASS,
+} from './authFormStyles'
 import type { AuthFormState } from '../../lib/auth'
 
 const INITIAL_STATE: AuthFormState = { status: 'idle' }
-
-const FIELD_CLASS =
-  'mt-2 min-h-11 w-full rounded border border-border bg-raised px-4 py-3 text-body text-heading placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge'
-
-const LABEL_CLASS = 'label-spec block text-muted-foreground'
-
-const BUTTON_CLASS =
-  'label-action min-h-11 w-full rounded-pill bg-gold px-6 py-3 text-on-gold transition duration-hover hover:bg-gold-hover disabled:cursor-not-allowed disabled:opacity-45'
 
 function AuthNotice({ state }: { state: AuthFormState }) {
   if (state.status === 'idle') return null
 
   const isError = state.status === 'error'
+  if (!isError && state.status !== 'confirm-email') return null
+
   return (
     <div
-      role="alert"
+      role={isError ? 'alert' : 'status'}
       className={`rounded-sm border px-4 py-3 ${isError ? 'border-destructive/40 bg-destructive/10' : 'border-gold/40 bg-raised'}`}
     >
       <p className={`text-body-small font-medium ${isError ? 'text-destructive' : 'text-heading'}`}>
-        {state.status === 'error'
-          ? state.message
-          : 'Check your email to confirm your address before signing in.'}
+        {isError ? state.message : 'Check your email to confirm your address before signing in.'}
       </p>
     </div>
   )
@@ -39,69 +36,89 @@ function AuthNotice({ state }: { state: AuthFormState }) {
 export default function LoginForm({
   returnPath,
   mode,
+  idPrefix = 'auth',
 }: {
   returnPath: string
   mode: 'signin' | 'signup'
+  idPrefix?: string
 }) {
   const isSignup = mode === 'signup'
   const [state, formAction, isPending] = useActionState(
     isSignup ? signUpWithEmailAction : signInWithEmailAction,
     INITIAL_STATE,
   )
+  const firstNameId = `${idPrefix}-first-name`
+  const lastNameId = `${idPrefix}-last-name`
+  const emailId = `${idPrefix}-email`
+  const passwordId = `${idPrefix}-password`
 
   return (
-    <form action={formAction} className="mt-8 space-y-6">
+    <form action={formAction} className="mt-6 space-y-5">
       <input type="hidden" name="next" value={returnPath} />
 
       <AuthNotice state={state} />
 
       {isSignup ? (
-        <div>
-          <label htmlFor="fullName" className={LABEL_CLASS}>
-            Full legal name
-          </label>
-          <input
-            id="fullName"
-            name="fullName"
-            type="text"
-            required
-            autoComplete="name"
-            placeholder="As shown on your driver licence or passport"
-            className={FIELD_CLASS}
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor={firstNameId} className={AUTH_LABEL_CLASS}>
+              First name
+            </label>
+            <input
+              id={firstNameId}
+              name="firstName"
+              type="text"
+              required
+              autoComplete="given-name"
+              className={AUTH_FIELD_CLASS}
+            />
+          </div>
+          <div>
+            <label htmlFor={lastNameId} className={AUTH_LABEL_CLASS}>
+              Last name
+            </label>
+            <input
+              id={lastNameId}
+              name="lastName"
+              type="text"
+              required
+              autoComplete="family-name"
+              className={AUTH_FIELD_CLASS}
+            />
+          </div>
         </div>
       ) : null}
 
       <div>
-        <label htmlFor="email" className={LABEL_CLASS}>
+        <label htmlFor={emailId} className={AUTH_LABEL_CLASS}>
           Email address
         </label>
         <input
-          id="email"
+          id={emailId}
           name="email"
           type="email"
           required
           autoComplete="email"
-          className={FIELD_CLASS}
+          className={AUTH_FIELD_CLASS}
         />
       </div>
 
       <div>
-        <label htmlFor="password" className={LABEL_CLASS}>
+        <label htmlFor={passwordId} className={AUTH_LABEL_CLASS}>
           Password
         </label>
         <input
-          id="password"
+          id={passwordId}
           name="password"
           type="password"
           required
           minLength={8}
           autoComplete={isSignup ? 'new-password' : 'current-password'}
-          className={FIELD_CLASS}
+          className={AUTH_FIELD_CLASS}
         />
       </div>
 
-      <button type="submit" disabled={isPending} className={BUTTON_CLASS}>
+      <button type="submit" disabled={isPending} className={AUTH_PRIMARY_BUTTON_CLASS}>
         {isSignup
           ? isPending
             ? 'Creating your account…'

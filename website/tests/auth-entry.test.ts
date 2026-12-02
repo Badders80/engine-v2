@@ -30,9 +30,10 @@ describe('Slice A — legal-name validation', () => {
     expect(validateLegalName('Aroha & Williams').ok).toBe(true)
   })
 
-  it('reuses legal-name validation at signup', () => {
+  it('validates separate first and last names at signup', () => {
     const invalid = validateSignupInput({
-      fullName: 'Aroha <script>',
+      firstName: 'Aroha',
+      lastName: '<script>',
       email: 'aroha@example.co.nz',
       password: 'password123',
     })
@@ -40,7 +41,8 @@ describe('Slice A — legal-name validation', () => {
     if (!invalid.ok) expect(invalid.reason).toMatch(/markup/i)
 
     const valid = validateSignupInput({
-      fullName: 'Aroha Williams',
+      firstName: 'Aroha',
+      lastName: 'Williams',
       email: 'Aroha@Example.co.nz',
       password: 'password123',
     })
@@ -113,12 +115,13 @@ describe('Slice A — journey and guard wiring', () => {
     expect(investPage).toContain("initialView !== 'terms'")
     expect(investPage).toContain('readAccountProfile')
     expect(investPage).toContain('legalNameConfirmedAt')
-    expect(callback).toContain('legalNameConfirmedAt')
+    expect(callback).toContain('redirect(next)')
   })
 
-  it('stops unconfirmed names before Verify and Sign', () => {
+  it('keeps the step-2 guard while entry signup returns to the origin', () => {
     expect(confirmName).toContain('legalNameConfirmedAt')
-    expect(callback).toContain('/login/confirm-name')
+    expect(callback).not.toContain('/login/confirm-name')
+    expect(actions).toContain('decideVerifyAccess')
   })
 
   it('sign-out keeps the stage and stake in the return path', () => {

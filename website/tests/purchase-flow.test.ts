@@ -50,21 +50,27 @@ beforeEach(() => {
 })
 
 describe('Step 8b — signup validation and 00012 migration', () => {
-  it('requires full legal name at signup and sanitizes return paths', () => {
+  it('requires first and last name at signup and sanitizes return paths', () => {
     expect(
-      validateSignupInput({ fullName: ' ', email: 'buyer@example.co.nz', password: 'password123' })
-        .ok,
+      validateSignupInput({
+        firstName: ' ',
+        lastName: 'Williams',
+        email: 'buyer@example.co.nz',
+        password: 'password123',
+      }).ok,
     ).toBe(false)
 
     const valid = validateSignupInput({
-      fullName: '  Aroha Williams ',
+      firstName: '  Aroha ',
+      lastName: ' Williams ',
       email: 'Aroha@Example.co.nz',
       password: 'password123',
     })
     expect(valid).toEqual({
       ok: true,
       value: {
-        fullName: 'Aroha Williams',
+        firstName: 'Aroha',
+        lastName: 'Williams',
         email: 'aroha@example.co.nz',
         password: 'password123',
       },

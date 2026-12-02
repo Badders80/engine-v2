@@ -2,9 +2,10 @@
  * Website authentication helpers. PLAN.md step 8 (`PLAN.md:24`, `:226`, `:316`).
  *
  * Signup and login use Supabase Auth (email/password or Google OAuth).
- * Full legal name is required at signup and stored in `raw_user_meta_data.full_name`,
- * which migration `00012_accounts_signup.sql` copies into `public.accounts`.
- * Checkout reads that one account row and never creates a second profile.
+ * Email signup captures first and last name, which migration `00036` composes into
+ * the account's document authority. Legal-name confirmation happens later in the
+ * purchase journey. Checkout reads that one account row and never creates a second
+ * profile.
  */
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
@@ -12,7 +13,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_ANON_KEY_ENV, SUPABASE_URL_ENV } from './supabaseRead'
 
 export type SignupInput = {
-  fullName: string
+  firstName: string
+  lastName: string
   email: string
   password: string
 }
@@ -23,6 +25,26 @@ export type LoginInput = {
 }
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; reason: string }
+
+function validateNamePart(value: string, label: 'first' | 'last'): ValidationResult<string> {
+  const name = value.trim()
+  if (name.length === 0) {
+    return { ok: false, reason: `Enter your ${label} name.` }
+  }
+  const forbidden = /[\u0000-\u001f\u007f]|[<>]/
+  if (forbidden.test(name)) {
+    return { ok: false, reason: 'Your name cannot contain control or markup characters.' }
+  }
+  return { ok: true, value: name }
+}
+
+export function validateEmailAddress(value: string): ValidationResult<string> {
+  const email = value.trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, reason: 'Enter a valid email address.' }
+  }
+  return { ok: true, value: email }
+}
 
 /**
  * Validates a full legal name before it is accepted for an account. Names are
@@ -56,6 +78,7 @@ export type AuthFormState =
   | { status: 'idle' }
   | { status: 'error'; message: string }
   | { status: 'confirm-email' }
+  | { status: 'reset-sent' }
 
 export function decideVerifyAccess(input: {
   signedIn: boolean
@@ -80,42 +103,40 @@ export function sanitizeReturnPath(nextParam: string | null | undefined): string
 }
 
 /**
- * Validates signup inputs before calling Supabase Auth so `full_name` is always
- * non-empty when `00012_accounts_signup.sql` runs.
+ * Validates email-signup name parts before Supabase creates the auth user. The
+ * database trigger composes `full_name`; this form never accepts or confirms a
+ * legal name at signup.
  */
 export function validateSignupInput(input: SignupInput): ValidationResult<SignupInput> {
-  const legalName = validateLegalName(input.fullName)
-  if (!legalName.ok) {
-    return legalName
-  }
-  const fullName = legalName.value
-  const email = input.email.trim().toLowerCase()
-  const password = input.password
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, reason: 'Enter a valid email address.' }
-  }
-  if (password.length < 8) {
+  const firstName = validateNamePart(input.firstName, 'first')
+  if (!firstName.ok) return firstName
+  const lastName = validateNamePart(input.lastName, 'last')
+  if (!lastName.ok) return lastName
+  const email = validateEmailAddress(input.email)
+  if (!email.ok) return email
+  if (input.password.length < 8) {
     return { ok: false, reason: 'Password must be at least 8 characters.' }
   }
 
   return {
     ok: true,
-    value: { fullName, email, password },
+    value: {
+      firstName: firstName.value,
+      lastName: lastName.value,
+      email: email.value,
+      password: input.password,
+    },
   }
 }
 
 export function validateLoginInput(input: LoginInput): ValidationResult<LoginInput> {
-  const email = input.email.trim().toLowerCase()
-  const password = input.password
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, reason: 'Enter a valid email address.' }
-  }
-  if (password.length === 0) {
+  const email = validateEmailAddress(input.email)
+  if (!email.ok) return email
+  if (input.password.length === 0) {
     return { ok: false, reason: 'Enter your password.' }
   }
 
-  return { ok: true, value: { email, password } }
+  return { ok: true, value: { email: email.value, password: input.password } }
 }
 
 /**
@@ -144,7 +165,7 @@ export function createUserClient(accessToken?: string | null): SupabaseClient {
   })
 }
 
-export async function signUpWithFullName(
+export async function signUpWithNameParts(
   input: SignupInput,
   client: SupabaseClient = createUserClient(),
 ): Promise<ValidationResult<{ userId: string; email: string }>> {
@@ -156,7 +177,8 @@ export async function signUpWithFullName(
     password: checked.value.password,
     options: {
       data: {
-        full_name: checked.value.fullName,
+        first_name: checked.value.firstName,
+        last_name: checked.value.lastName,
       },
     },
   })

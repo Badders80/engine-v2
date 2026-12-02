@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import {
   decideVerifyAccess,
   sanitizeReturnPath,
+  validateEmailAddress,
   validateLegalName,
   validateLoginInput,
   validateSignupInput,
@@ -29,6 +30,13 @@ function stringParam(formData: FormData, name: string): string | null {
 
 function investVerifyPath(slug: string, stake: number): string {
   return `/marketplace/${slug}/invest?view=verify&stake=${encodeURIComponent(String(stake))}`
+}
+
+async function requestOrigin(): Promise<string | null> {
+  const headerList = await headers()
+  const host = (headerList.get('x-forwarded-host') ?? headerList.get('host'))?.split(',')[0]?.trim()
+  const proto = (headerList.get('x-forwarded-proto') ?? 'http').split(',')[0]?.trim()
+  return host ? `${proto || 'http'}://${host}` : null
 }
 
 export async function signInWithEmailAction(
@@ -70,7 +78,8 @@ export async function signUpWithEmailAction(
 ): Promise<AuthFormState> {
   const next = sanitizeReturnPath(stringParam(formData, 'next'))
   const checked = validateSignupInput({
-    fullName: String(formData.get('fullName') ?? ''),
+    firstName: String(formData.get('firstName') ?? ''),
+    lastName: String(formData.get('lastName') ?? ''),
     email: String(formData.get('email') ?? ''),
     password: String(formData.get('password') ?? ''),
   })
@@ -83,7 +92,10 @@ export async function signUpWithEmailAction(
     email: checked.value.email,
     password: checked.value.password,
     options: {
-      data: { full_name: checked.value.fullName },
+      data: {
+        first_name: checked.value.firstName,
+        last_name: checked.value.lastName,
+      },
     },
   })
 
@@ -108,13 +120,10 @@ export async function signUpWithEmailAction(
 
 export async function continueWithGoogleAction(formData: FormData): Promise<void> {
   const next = sanitizeReturnPath(stringParam(formData, 'next'))
+  const origin = await requestOrigin()
+  if (!origin) redirect(`/login?next=${encodeURIComponent(next)}&notice=google-unavailable`)
 
-  const headerList = await headers()
-  const host = headerList.get('x-forwarded-host') ?? headerList.get('host')
-  const proto = headerList.get('x-forwarded-proto') ?? 'http'
-  if (!host) redirect(`/login?next=${encodeURIComponent(next)}&notice=google-unavailable`)
-
-  const redirectTo = `${proto}://${host}/auth/callback?next=${encodeURIComponent(next)}`
+  const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(next)}&flow=google`
 
   const supabase = await createSupabaseServerClient()
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -127,6 +136,54 @@ export async function continueWithGoogleAction(formData: FormData): Promise<void
   }
 
   redirect(data.url)
+}
+
+export async function requestPasswordResetAction(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const email = validateEmailAddress(String(formData.get('email') ?? ''))
+  if (!email.ok) return { status: 'error', message: email.reason }
+
+  const origin = await requestOrigin()
+  if (!origin) return { status: 'error', message: 'We could not send the reset email. Try again.' }
+
+  const supabase = await createSupabaseServerClient()
+  const { error } = await supabase.auth.resetPasswordForEmail(email.value, {
+    redirectTo: `${origin}/auth/recovery`,
+  })
+
+  if (error) {
+    return { status: 'error', message: 'We could not send the reset email. Try again.' }
+  }
+  return { status: 'reset-sent' }
+}
+
+export async function updatePasswordAction(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const password = String(formData.get('password') ?? '')
+  const confirmation = String(formData.get('confirmPassword') ?? '')
+  if (password.length < 8) {
+    return { status: 'error', message: 'Password must be at least 8 characters.' }
+  }
+  if (password !== confirmation) {
+    return { status: 'error', message: 'Passwords do not match.' }
+  }
+
+  const next = sanitizeReturnPath(stringParam(formData, 'next'))
+  const supabase = await createSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    return { status: 'error', message: 'This password reset link is no longer valid.' }
+  }
+
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) {
+    return { status: 'error', message: 'We could not update your password. Try again.' }
+  }
+  redirect(next)
 }
 
 export async function confirmLegalNameAction(

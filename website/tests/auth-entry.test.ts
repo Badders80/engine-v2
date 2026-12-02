@@ -91,7 +91,7 @@ describe('Slice A — 00034 legal-name confirmation schema', () => {
 
   it('bumps the verify-db schema gate with the migration', () => {
     const verifyDb = read(join('..', 'scripts', 'verify-db.sh'))
-    expect(verifyDb).toContain('EXPECTED_SCHEMA="00036"')
+    expect(verifyDb).toContain('EXPECTED_SCHEMA="00037"')
   })
 })
 
@@ -102,19 +102,21 @@ describe('Slice A — journey and guard wiring', () => {
   const callback = read('src/app/auth/callback/route.ts')
   const confirmName = read('src/app/login/confirm-name/page.tsx')
 
-  it('routes the Verify and Sign transition through the server action', () => {
+  it('keeps Verify and Sign session-controlled without a browser account id', () => {
     expect(actions).toContain("'use server'")
-    expect(journey).toContain('enterVerifyAction')
     expect(journey).toContain("label: 'Review and sign', onClick: handleReviewAndSign")
+    expect(journey).toContain("open-entry-gate")
     expect(actions).toContain('decideVerifyAccess')
     expect(actions).not.toContain('test-account')
     expect(actions).not.toMatch(/accountId|account_id/)
   })
 
-  it('deep-links past terms resolve the session and confirmed name', () => {
-    expect(investPage).toContain("initialView !== 'terms'")
+  it('deep-links past terms resolve the session and inline name projection', () => {
     expect(investPage).toContain('readAccountProfile')
     expect(investPage).toContain('legalNameConfirmedAt')
+    expect(investPage).toContain('firstName')
+    expect(investPage).toContain('kycVerifiedName')
+    expect(investPage).not.toContain('/login/confirm-name')
     expect(callback).toContain('redirect(next)')
   })
 

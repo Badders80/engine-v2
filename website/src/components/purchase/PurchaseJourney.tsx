@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import {
   BUY_FLOW_SA_DECLARATIONS,
@@ -16,8 +16,10 @@ import {
   type PurchaseStage,
   type StakeQuote,
 } from '../../lib/purchasePreview'
+import { purchaseNameBlockReason } from '../../lib/nameConfirmation'
 import StatusBadge from '../StatusBadge'
-import { enterVerifyAction, signOutAction } from '../../app/login/actions'
+import NameConfirmation from './NameConfirmation'
+import { signOutAction } from '../../app/login/actions'
 
 export type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
 
@@ -161,7 +163,11 @@ type PurchaseJourneyProps = {
   signedIn?: boolean
   accountSummary?: {
     id: string
+    firstName: string
+    lastName: string
     fullName: string
+    legalNameConfirmedAt: string | null
+    kycVerifiedName: string | null
     kycStatus: AccountKycSummary
   } | null
   previewMode?: boolean
@@ -970,8 +976,16 @@ export function PurchaseJourney({
       ? requested
       : 1
   })
-  const [isEnteringVerify, startEnterVerify] = useTransition()
+  const [account, setAccount] = useState(accountSummary)
   const isLiveFlow = !previewMode
+  const nameBlockReason = account
+    ? purchaseNameBlockReason({
+        fullName: account.fullName,
+        legalNameConfirmedAt: account.legalNameConfirmedAt,
+        kycVerifiedName: account.kycVerifiedName,
+      })
+    : 'sign in to confirm your legal name'
+  const nameReady = previewMode || (signedIn && account !== null && nameBlockReason === null)
 
   // — Slice B: the engine is the only price authority. The fixture ladder is
   // preview mode only; live runs load the initial engine quote, then the
@@ -985,6 +999,16 @@ export function PurchaseJourney({
   })
   const quoteRequestSeq = useRef(0)
   const lastRequestedStakeRef = useRef<number | undefined>(undefined)
+  const openedDeepLinkGate = useRef(false)
+
+  useEffect(() => {
+    if (previewMode || signedIn || initialView === 'terms' || openedDeepLinkGate.current) return
+    openedDeepLinkGate.current = true
+    const stake = initialStakeValue ?? preview.quotes[selectedIndex]?.stake
+    const returnPath = `/marketplace/${preview.horse.slug}/invest?view=${encodeURIComponent(initialView)}${stake === undefined ? '' : `&stake=${encodeURIComponent(String(stake))}`}`
+    setView('terms')
+    window.dispatchEvent(new CustomEvent('open-entry-gate', { detail: { returnPath } }))
+  }, [initialStakeValue, initialView, preview.horse.slug, preview.quotes, previewMode, selectedIndex, signedIn])
 
   const requestQuote = useCallback(async (stake?: number): Promise<ServerQuote> => {
     const seq = ++quoteRequestSeq.current
@@ -1084,8 +1108,8 @@ export function PurchaseJourney({
   const [identityBusy, setIdentityBusy] = useState(false)
 
   async function startIdentity() {
-    if (!documents || !signedIn || accountSummary === null || identityBusy) return
-    if (typedSignature.trim() === '' || !signaturesMatch(typedSignature, accountSummary.fullName)) return
+    if (!documents || !signedIn || account === null || !nameReady || identityBusy) return
+    if (typedSignature.trim() === '' || !signaturesMatch(typedSignature, account.fullName)) return
     setIdentityBusy(true)
     try {
       const response = await fetch('/api/purchase/identity', {
@@ -1132,7 +1156,7 @@ export function PurchaseJourney({
   const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null)
 
   async function startCheckout() {
-    if (checkoutBusy || !documents || !signedIn || accountSummary === null || !signatureReady) return
+    if (checkoutBusy || !documents || !signedIn || account === null || !nameReady || !signatureReady) return
     setCheckoutBusy(true)
     setCheckoutMessage(null)
     try {
@@ -1181,9 +1205,22 @@ export function PurchaseJourney({
       const data = (await response.json().catch(() => null)) as {
         ok?: boolean
         kycStatus?: AccountKycSummary
+        kycVerifiedName?: string | null
       } | null
       if (!response.ok || !data || data.ok !== true || typeof data.kycStatus !== 'string') return
       setKycOverride(data.kycStatus as AccountKycSummary)
+      setAccount((previous) =>
+        previous === null
+          ? previous
+          : {
+              ...previous,
+              kycStatus: data.kycStatus as AccountKycSummary,
+              kycVerifiedName:
+                typeof data.kycVerifiedName === 'string' || data.kycVerifiedName === null
+                  ? data.kycVerifiedName
+                  : previous.kycVerifiedName,
+            },
+      )
     } catch {
       // The current display keeps the last known status; the buyer can retry.
     } finally {
@@ -1243,11 +1280,19 @@ export function PurchaseJourney({
   // — Slice A: the server owns the Verify and Sign gate. The action redirects
   // to sign-in or legal-name confirmation, or back to this stage with the same
   // stake once the guard opens.
-  function handleReviewAndSign() {
+  function verifyReturnPath(): string {
     const stake = quoteState.quote?.stake ?? preview.quotes[selectedIndex].stake
-    startEnterVerify(async () => {
-      await enterVerifyAction({ slug: preview.horse.slug, stake })
-    })
+    return `/marketplace/${preview.horse.slug}/invest?view=verify&stake=${encodeURIComponent(String(stake))}`
+  }
+
+  function handleReviewAndSign() {
+    const next = verifyReturnPath()
+    if (!signedIn) {
+      window.dispatchEvent(new CustomEvent('open-entry-gate', { detail: { returnPath: next } }))
+      return
+    }
+    window.history.replaceState(null, '', next)
+    setView('verify')
   }
   const [pdsRead, setPdsRead] = useState(false)
   const [pdsAccepted, setPdsAccepted] = useState(false)
@@ -1269,7 +1314,7 @@ export function PurchaseJourney({
   // hashes still match. Snapshot hashes other than the current pack are
   // removed at restore time, never served again.
   const loadDocuments = useCallback(async (stake: number): Promise<void> => {
-    if (previewMode || !signedIn || accountSummary === null) return
+    if (previewMode || !signedIn || account === null || !nameReady) return
     const seq = ++documentsRequestSeq.current
     setDocumentsState('loading')
     setDocumentsMessage(null)
@@ -1307,7 +1352,7 @@ export function PurchaseJourney({
         pdsHash: compiled.pack.pds.hash,
         saHash: compiled.pack.sa.hash,
       })
-      if (snapshot && signaturesMatch(snapshot.signature, accountSummary.fullName)) {
+      if (snapshot && signaturesMatch(snapshot.signature, account.fullName)) {
         setPdsRead(snapshot.pdsRead)
         setPdsAccepted(snapshot.pdsAccepted)
         setSaRead(snapshot.saRead)
@@ -1328,7 +1373,7 @@ export function PurchaseJourney({
       setDocumentsState('error')
       setDocumentsMessage('the investor pack could not be loaded right now')
     }
-  }, [accountSummary, preview.dslId, previewMode, signedIn])
+  }, [account, nameReady, preview.dslId, previewMode, signedIn])
 
   useEffect(() => {
     if (view !== 'verify' || previewMode || !signedIn) return
@@ -1361,6 +1406,21 @@ export function PurchaseJourney({
       preview.dslId,
     )
   }, [documents, documentsState, declarationsAccepted, pdsAccepted, pdsRead, preview.dslId, saAccepted, saRead, typedSignature])
+
+  // A missing/mismatched name invalidates any previously compiled signature state.
+  useEffect(() => {
+    if (nameReady) return
+    documentsLoadRef.current = ''
+    setDocuments(null)
+    setDocumentsState('idle')
+    setDocumentsMessage(null)
+    setPdsRead(false)
+    setPdsAccepted(false)
+    setSaRead(false)
+    setSaAccepted(false)
+    setDeclarationsAccepted([])
+    setTypedSignature('')
+  }, [nameReady])
 
   // Reset documents when the stake changes away from the compiled one.
   useEffect(() => {
@@ -1421,7 +1481,7 @@ export function PurchaseJourney({
   const kycState: 'verified' | 'required' | 'verification-pending' | 'failed' = previewMode
     ? currentKyc(view)
     : (() => {
-        const overridden = kycOverride ?? (accountSummary ? kycView(accountSummary.kycStatus) : null)
+        const overridden = kycOverride ?? (account ? kycView(account.kycStatus) : null)
         return overridden === 'verified'
           ? 'verified'
           : overridden === KYC_PENDING
@@ -1441,9 +1501,10 @@ export function PurchaseJourney({
     )
   }
 
-  const confirmedFullName = accountSummary?.fullName ?? null
+  const confirmedFullName = account?.fullName ?? null
   const signatureReady = signaturesMatch(typedSignature, confirmedFullName)
   const legalComplete =
+    nameReady &&
     pdsRead &&
     pdsAccepted &&
     saRead &&
@@ -1453,9 +1514,12 @@ export function PurchaseJourney({
 
   const action = (() => {
     if (stage === 'terms') {
-      return { label: 'Review and sign', onClick: handleReviewAndSign, href: null, disabled: isEnteringVerify }
+      return { label: 'Review and sign', onClick: handleReviewAndSign, href: null, disabled: false }
     }
     if (stage === 'verify') {
+      if (!nameReady) {
+        return { label: 'Confirm your legal name', onClick: null, href: null, disabled: true }
+      }
       if (!legalComplete) {
         return { label: 'Complete legal review', onClick: null, href: null, disabled: true }
       }
@@ -1471,7 +1535,7 @@ export function PurchaseJourney({
       return { label: 'Continue to payment', onClick: () => setView('pay'), href: null, disabled: false }
     }
     if (stage === 'pay') {
-      if (previewMode || !signedIn || accountSummary === null) {
+      if (previewMode || !signedIn || account === null) {
         return {
           label: `Pay ${formatMoney(quote.initialNzd)}`,
           onClick: () => setView('confirming'),
@@ -1630,30 +1694,48 @@ export function PurchaseJourney({
               />
             ) : null}
             {stage === 'verify' ? (
-              <VerifyStep
-                kycState={kycState}
-                identityBusy={identityBusy}
-                legalComplete={legalComplete}
-                startIdentity={startIdentity}
-                recheckIdentity={recheckIdentity}
-                documents={documents}
-                documentsState={documentsState}
-                documentsMessage={documentsMessage}
-                pdsRead={pdsRead}
-                pdsAccepted={pdsAccepted}
-                saRead={saRead}
-                saAccepted={saAccepted}
-                declarationsAccepted={declarationsAccepted}
-                typedSignature={typedSignature}
-                signatureReady={signatureReady}
-                retryDocuments={() => documentsLoadRef.current = ''}
-                setPdsRead={setPdsRead}
-                setPdsAccepted={setPdsAccepted}
-                setSaRead={setSaRead}
-                setSaAccepted={setSaAccepted}
-                toggleDeclaration={toggleDeclaration}
-                setTypedSignature={setTypedSignature}
-              />
+              <div className="space-y-8">
+                {account ? (
+                  <NameConfirmation
+                    account={account}
+                    returnPath={verifyReturnPath()}
+                    disabled={previewMode}
+                  />
+                ) : null}
+                {nameReady ? (
+                  <VerifyStep
+                    kycState={kycState}
+                    identityBusy={identityBusy}
+                    legalComplete={legalComplete}
+                    startIdentity={startIdentity}
+                    recheckIdentity={recheckIdentity}
+                    documents={documents}
+                    documentsState={documentsState}
+                    documentsMessage={documentsMessage}
+                    pdsRead={pdsRead}
+                    pdsAccepted={pdsAccepted}
+                    saRead={saRead}
+                    saAccepted={saAccepted}
+                    declarationsAccepted={declarationsAccepted}
+                    typedSignature={typedSignature}
+                    signatureReady={signatureReady}
+                    retryDocuments={() => documentsLoadRef.current = ''}
+                    setPdsRead={setPdsRead}
+                    setPdsAccepted={setPdsAccepted}
+                    setSaRead={setSaRead}
+                    setSaAccepted={setSaAccepted}
+                    toggleDeclaration={toggleDeclaration}
+                    setTypedSignature={setTypedSignature}
+                  />
+                ) : (
+                  <section className="rounded-lg border border-border bg-surface p-6 md:p-8">
+                    <h2 className="text-card-heading font-medium text-heading">Confirm your name to continue</h2>
+                    <p className="mt-3 text-body-small font-light leading-body text-ink">
+                      The Investor Pack stays locked until your first and last name are confirmed and any identity mismatch is resolved.
+                    </p>
+                  </section>
+                )}
+              </div>
             ) : null}
             {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null} /> : null}
             {stage === 'return' && result ? <OutcomeStep result={result} /> : null}

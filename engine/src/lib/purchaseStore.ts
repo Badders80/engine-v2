@@ -29,6 +29,7 @@ export type NewAccount = {
   fullName: string
   email: string
   kycStatus?: KycStatus
+  kycVerifiedName?: string | null
 }
 
 export type AccountRow = {
@@ -36,6 +37,7 @@ export type AccountRow = {
   fullName: string
   email: string
   kycStatus: KycStatus
+  kycVerifiedName?: string | null
   createdAt: string
 }
 
@@ -189,7 +191,11 @@ export type RecordSaleResult = {
 export interface PurchaseStore extends DslStore {
   findAccountById(id: string): Promise<AccountRow | null>
   insertAccount(row: NewAccount): Promise<AccountRow>
-  updateAccountKycStatus(id: string, kycStatus: KycStatus): Promise<AccountRow>
+  updateAccountKycStatus(
+    id: string,
+    kycStatus: KycStatus,
+    kycVerifiedName?: string | null,
+  ): Promise<AccountRow>
   findSaleByStripeSessionId(stripeSessionId: string): Promise<SaleRow | null>
   /** True once the first completed investment has written a sale for this DSL. */
   hasExecutedSale(dslId: string): Promise<boolean>
@@ -594,18 +600,23 @@ const saleFollowups: SaleFollowup[] = []
         fullName: row.fullName,
         email: row.email,
         kycStatus: row.kycStatus ?? 'unverified',
+        kycVerifiedName: row.kycVerifiedName ?? null,
         createdAt: nowIso(),
       }
       accounts.push(created)
       return { ...created }
     },
 
-    async updateAccountKycStatus(id, kycStatus) {
+    async updateAccountKycStatus(id, kycStatus, kycVerifiedName) {
       const index = accounts.findIndex((row) => row.id === id)
       if (index === -1) {
         throw new Error(`account ${id} does not exist`)
       }
-      const updated: AccountRow = { ...accounts[index], kycStatus }
+      const updated: AccountRow = {
+        ...accounts[index],
+        kycStatus,
+        ...(kycVerifiedName === undefined ? {} : { kycVerifiedName }),
+      }
       accounts[index] = updated
       return { ...updated }
     },

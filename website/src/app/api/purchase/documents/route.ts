@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 
 import { EngineApiError, fetchEngineDocuments } from '@/lib/engineClient'
+import { purchaseNameBlockReason } from '@/lib/nameConfirmation'
 import { readAccountProfile } from '@/lib/mystable'
 import {
   isPurchaseEnabled,
@@ -30,11 +31,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (!account) {
       return NextResponse.json({ ok: false, reason: 'your investor account is not initialised yet' }, { status: 401 })
     }
-    if (account.legalNameConfirmedAt === null) {
-      return NextResponse.json(
-        { ok: false, reason: 'confirm your full legal name before the documents can be compiled' },
-        { status: 403 },
-      )
+    const nameBlock = purchaseNameBlockReason({
+      fullName: account.fullName,
+      legalNameConfirmedAt: account.legalNameConfirmedAt,
+      kycVerifiedName: account.kycVerifiedName,
+    })
+    if (nameBlock !== null) {
+      return NextResponse.json({ ok: false, reason: nameBlock }, { status: 403 })
     }
 
     const body = (await request.json()) as {

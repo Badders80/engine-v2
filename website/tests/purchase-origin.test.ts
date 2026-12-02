@@ -51,7 +51,20 @@ function identityRequest(body: Record<string, unknown>): Request {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       slug: 'mulan-the-brave',
-      acceptance: {},
+      acceptance: {
+        pdsAccepted: true,
+        saAccepted: true,
+        declarationsAccepted: [
+          'I confirm I am acquiring the stake for my own account.',
+          'I confirm I have received and read the Product Disclosure Statement.',
+          'I confirm I have received and read the Syndicate Agreement.',
+          'I confirm I understand the lease term and recurring payments.',
+          'I confirm I understand the risks described in the offer.',
+          'I confirm the funds are not proceeds of crime.',
+          'I confirm I will complete identity verification before payment.',
+        ],
+        typedSignature: 'Sprint 04 Owner Test',
+      },
       ...body,
     }),
   })
@@ -65,7 +78,20 @@ function checkoutRequest(body: Record<string, unknown> = {}): Request {
       slug: 'mulan-the-brave',
       dslId: 'ff316bf4-dce2-4160-b502-c89b58adf632',
       stake: 0.5,
-      acceptance: {},
+      acceptance: {
+        pdsAccepted: true,
+        saAccepted: true,
+        declarationsAccepted: [
+          'I confirm I am acquiring the stake for my own account.',
+          'I confirm I have received and read the Product Disclosure Statement.',
+          'I confirm I have received and read the Syndicate Agreement.',
+          'I confirm I understand the lease term and recurring payments.',
+          'I confirm I understand the risks described in the offer.',
+          'I confirm the funds are not proceeds of crime.',
+          'I confirm I will complete identity verification before payment.',
+        ],
+        typedSignature: 'Sprint 04 Owner Test',
+      },
       ...body,
     }),
   })
@@ -83,8 +109,11 @@ beforeEach(() => {
   )
   mocks.readAccountProfile.mockResolvedValue({
     id: 'account-1',
+    firstName: 'Sprint',
+    lastName: 'Test',
     fullName: 'Sprint 04 Owner Test',
     legalNameConfirmedAt: '2026-12-02T00:00:00.000Z',
+    kycVerifiedName: null,
     kycStatus: 'unverified',
   })
   mocks.postEngineIdentity.mockResolvedValue({

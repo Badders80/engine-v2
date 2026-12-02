@@ -146,7 +146,7 @@ describe('Step 8a — recordWebhookEvent', () => {
           pdsAccepted: true,
           saAccepted: true,
           declarationsAccepted: [...SA_DECLARATIONS],
-          typedSignature: 'Test Investor',
+          typedSignature: 'Nikau Henare',
         },
         executedDate: '2026-10-21',
         successUrl: 'https://example.test/ok',
@@ -395,13 +395,21 @@ describe('Step 8a — recordWebhookEvent', () => {
       {
         id: 'evt_id_ok',
         type: 'identity.verification_session.verified',
-        data: { object: { id: 'vs_1', metadata: { account_id: account.id } } },
+        data: {
+          object: {
+            id: 'vs_1',
+            metadata: { account_id: account.id },
+            verified_outputs: { first_name: 'Nikau', last_name: 'Henare' },
+          },
+        },
       },
       store,
       emailSender,
     )
     expect(verified.ok).toBe(true)
-    expect((await store.findAccountById(account.id))?.kycStatus).toBe('verified')
+    const verifiedAccount = await store.findAccountById(account.id)
+    expect(verifiedAccount?.kycStatus).toBe('verified')
+    expect(verifiedAccount?.kycVerifiedName).toBe('Nikau Henare')
     expect(emailSender.sent).toHaveLength(1)
   })
 })

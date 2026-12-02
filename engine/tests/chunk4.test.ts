@@ -42,7 +42,7 @@ const acceptance = {
   pdsAccepted: true,
   saAccepted: true,
   declarationsAccepted: [...SA_DECLARATIONS],
-  typedSignature: 'Test Investor',
+  typedSignature: 'Nikau Henare',
 }
 
 async function setup(overrides: Partial<DslDraft> = {}) {

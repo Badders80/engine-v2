@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 
 import { PurchaseJourney } from '../../../../components/purchase/PurchaseJourney'
-import { decideVerifyAccess, sanitizeReturnPath } from '../../../../lib/auth'
 import { readAccountProfile } from '../../../../lib/mystable'
 import {
   MULAN_PURCHASE_PREVIEW,
@@ -69,44 +68,44 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
     ? MULAN_PURCHASE_PREVIEW.quotes.findIndex((quote) => quote.stake === stake)
     : -1
 
-  // Sprint 01, Slice A. The server owns the Verify and Sign gate: only the
-  // terms stage is readable unauthenticated, and every deep link past terms
-  // resolves the session and the confirmed legal name before it renders.
+  const previewMode = search.preview === '1'
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   const signedIn = Boolean(user)
 
-  let accountSummary: { id: string; fullName: string; kycStatus: KycStatus } | null = null
+  let accountSummary: {
+    id: string
+    firstName: string
+    lastName: string
+    fullName: string
+    legalNameConfirmedAt: string | null
+    kycVerifiedName: string | null
+    kycStatus: KycStatus
+  } | null = null
   if (signedIn) {
     const account = await readAccountProfile({ client: supabase })
-    if (account !== null && account.legalNameConfirmedAt !== null) {
+    if (account !== null) {
+      const isLegalNameConfirmed = account.legalNameConfirmedAt !== null
       accountSummary = {
         id: account.id,
+        firstName: account.firstName,
+        lastName: account.lastName,
         fullName: account.fullName,
+        legalNameConfirmedAt: isLegalNameConfirmed ? account.legalNameConfirmedAt : null,
+        kycVerifiedName: account.kycVerifiedName,
         kycStatus: account.kycStatus as KycStatus,
       }
     }
-  }
-
-  if (initialView !== 'terms') {
-    const returnQuery = stakeIndex >= 0 ? `&stake=${encodeURIComponent(String(stake))}` : ''
-    const returnPath = sanitizeReturnPath(
-      `/marketplace/${slug}/invest?view=${encodeURIComponent(initialView)}${returnQuery}`,
-    )
-
-    const account = signedIn ? await readAccountProfile({ client: supabase }) : null
-    const decision = decideVerifyAccess({
-      signedIn,
-      hasConfirmedLegalName: Boolean(account?.legalNameConfirmedAt),
-    })
-
-    if (decision.kind === 'login') {
-      redirect(`/login?next=${encodeURIComponent(returnPath)}`)
+  } else if (previewMode) {
+    accountSummary = {
+      id: 'preview-account',
+      firstName: 'Aroha',
+      lastName: 'Williams',
+      fullName: 'Aroha Williams',
+      legalNameConfirmedAt: '2026-12-03T00:00:00Z',
+      kycVerifiedName: null,
+      kycStatus: 'unverified',
     }
-    if (decision.kind === 'confirm-name') {
-      redirect(`/login/confirm-name?next=${encodeURIComponent(returnPath)}`)
-    }
-    void returnPath
   }
 
   const heroUrl = heroImageUrl(
@@ -125,7 +124,7 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
       initialStakeValue={stakeIndex >= 0 ? stake : undefined}
       signedIn={signedIn}
       accountSummary={accountSummary}
-      previewMode={search.preview === '1'}
+      previewMode={previewMode}
     />
   )
 }

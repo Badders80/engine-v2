@@ -91,6 +91,7 @@ function toAccount(value: unknown): AccountRow {
     fullName: str(row.full_name),
     email: str(row.email),
     kycStatus: kycStatus(row.kyc_status),
+    kycVerifiedName: strOrNull(row.kyc_verified_name),
     createdAt: str(row.created_at),
   }
 }
@@ -221,10 +222,14 @@ export function createSupabasePurchaseStore(
       return toAccount(data)
     },
 
-    async updateAccountKycStatus(id, nextStatus) {
+    async updateAccountKycStatus(id, nextStatus, verifiedName) {
+      const patch = {
+        kyc_status: nextStatus,
+        ...(verifiedName === undefined ? {} : { kyc_verified_name: verifiedName }),
+      }
       const { data, error } = await client
         .from('accounts')
-        .update({ kyc_status: nextStatus })
+        .update(patch)
         .eq('id', id)
         .select('*')
         .single()

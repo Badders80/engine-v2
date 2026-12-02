@@ -83,6 +83,35 @@ export type DocumentAcceptanceInput = {
   typedSignature: string
 }
 
+function normalizePersonName(value: string | null | undefined): string {
+  return (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function signatureMatchesAccount(
+  typedSignature: string,
+  accountFullName: string,
+): boolean {
+  const typed = normalizePersonName(typedSignature)
+  const account = normalizePersonName(accountFullName)
+  return typed !== '' && account !== '' && typed === account
+}
+
+function kycVerifiedNameMatchesAccount(account: AccountRow): boolean {
+  if (!account.kycVerifiedName || account.kycVerifiedName.trim() === '') return true
+  return normalizePersonName(account.kycVerifiedName) === normalizePersonName(account.fullName)
+}
+
+function verifiedIdentityName(object: Record<string, unknown>): string | null {
+  const outputs =
+    typeof object.verified_outputs === 'object' && object.verified_outputs !== null
+      ? (object.verified_outputs as Record<string, unknown>)
+      : null
+  if (outputs === null) return null
+  const first = typeof outputs.first_name === 'string' ? outputs.first_name.trim() : ''
+  const last = typeof outputs.last_name === 'string' ? outputs.last_name.trim() : ''
+  return first !== '' && last !== '' ? `${first} ${last}` : null
+}
+
 export type PurchaseQuote = {
   dslId: string
   horseLegalName: string
@@ -317,6 +346,15 @@ export async function compileBuyerDocuments(
   if (account === null) {
     return { ok: false, reason: `account ${input.accountId} does not exist` }
   }
+  if (account.fullName.trim() === '') {
+    return { ok: false, reason: 'confirm your first and last name before compiling documents' }
+  }
+  if (!kycVerifiedNameMatchesAccount(account)) {
+    return {
+      ok: false,
+      reason: 'identity verification name differs from the account name; confirm and sign again',
+    }
+  }
 
   const executedDate = input.executedDate ?? new Date().toISOString().slice(0, 10)
 
@@ -400,6 +438,18 @@ export async function beginOrConfirmIdentity(
   if (account === null) {
     return { ok: false, reason: `account ${input.accountId} does not exist` }
   }
+  if (!signatureMatchesAccount(input.acceptance.typedSignature, account.fullName)) {
+    return {
+      ok: false,
+      reason: 'your typed signature no longer matches the confirmed account name; review and sign again',
+    }
+  }
+  if (!kycVerifiedNameMatchesAccount(account)) {
+    return {
+      ok: false,
+      reason: 'identity verification name differs from the account name; confirm and sign again',
+    }
+  }
 
   if (account.kycStatus === 'failed' || account.kycStatus === 'pending') {
     return {
@@ -467,6 +517,18 @@ export async function openCheckoutSession(
   const account = await store.findAccountById(input.accountId)
   if (account === null) {
     return { ok: false, reason: `account ${input.accountId} does not exist` }
+  }
+  if (!signatureMatchesAccount(input.acceptance.typedSignature, account.fullName)) {
+    return {
+      ok: false,
+      reason: 'your typed signature no longer matches the confirmed account name; review and sign again',
+    }
+  }
+  if (!kycVerifiedNameMatchesAccount(account)) {
+    return {
+      ok: false,
+      reason: 'identity verification name differs from the account name; confirm and sign again',
+    }
   }
 
   if (account.kycStatus !== 'verified') {
@@ -680,7 +742,12 @@ export async function recordWebhookEvent(
       return failWebhook('identity event is missing metadata.account_id')
     }
     try {
-      const updated = await store.updateAccountKycStatus(accountId, 'verified')
+      const verifiedName = verifiedIdentityName(obj)
+      const updated = await store.updateAccountKycStatus(
+        accountId,
+        'verified',
+        verifiedName === null ? undefined : verifiedName,
+      )
       return {
         ok: true,
         value: { action: 'kyc_updated', accountId: updated.id, kycStatus: updated.kycStatus },

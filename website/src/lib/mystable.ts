@@ -18,19 +18,25 @@ export type { KycStatus }
 
 export type AccountWireRow = {
   id: string
-  full_name: string
+  first_name?: string | null
+  last_name?: string | null
+  full_name?: string | null
   email: string
   kyc_status: KycStatus
   legal_name_confirmed_at?: string | null
+  kyc_verified_name?: string | null
   created_at: string
 }
 
 export type AccountProfile = {
   id: string
+  firstName: string
+  lastName: string
   fullName: string
   email: string
   kycStatus: KycStatus
   legalNameConfirmedAt: string | null
+  kycVerifiedName: string | null
   createdAt: string
 }
 
@@ -106,7 +112,7 @@ export type MyStableView = {
 export const PENDING_CHECKOUT_NOTICE =
   'Payment confirmation is pending from Stripe. This stake is pending settlement and is not recorded until the sale row is written.'
 
-const ACCOUNT_SELECT = 'id, full_name, email, kyc_status, legal_name_confirmed_at, created_at'
+const ACCOUNT_SELECT = 'id, first_name, last_name, full_name, email, kyc_status, legal_name_confirmed_at, kyc_verified_name, created_at'
 
 const SALE_SELECT = [
   'id',
@@ -142,10 +148,13 @@ const FOLLOWUP_SELECT = [
 export function toAccountProfile(row: AccountWireRow): AccountProfile {
   return {
     id: row.id,
-    fullName: row.full_name,
+    firstName: row.first_name ?? '',
+    lastName: row.last_name ?? '',
+    fullName: row.full_name ?? '',
     email: row.email,
     kycStatus: row.kyc_status,
     legalNameConfirmedAt: row.legal_name_confirmed_at ?? null,
+    kycVerifiedName: row.kyc_verified_name ?? null,
     createdAt: row.created_at,
   }
 }

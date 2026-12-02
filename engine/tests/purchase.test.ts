@@ -237,7 +237,7 @@ describe('Step 8a — document compilation and acceptance gate', () => {
       pdsAccepted: true,
       saAccepted: true,
       declarationsAccepted: SA_DECLARATIONS.slice(0, 3),
-      typedSignature: 'Test Investor',
+      typedSignature: 'Rowan Ellis',
     })
     expect(missingDecl.ok).toBe(false)
 
@@ -246,19 +246,19 @@ describe('Step 8a — document compilation and acceptance gate', () => {
       pdsAccepted: true,
       saAccepted: true,
       declarationsAccepted: [...SA_DECLARATIONS],
-      typedSignature: 'Test Investor',
+      typedSignature: 'Rowan Ellis',
     })
     expect(allAccepted.ok).toBe(true)
   })
 })
 
 describe('Step 8a — Identity and Checkout gates', () => {
-  const fullAcceptance = {
+  const acceptanceFor = (typedSignature: string) => ({
     pdsAccepted: true,
     saAccepted: true,
     declarationsAccepted: [...SA_DECLARATIONS],
-    typedSignature: 'Test Investor',
-  }
+    typedSignature,
+  })
 
   it('starts Stripe Identity for unverified accounts, skips when verified, and refuses when failed', async () => {
     const store = createInMemoryPurchaseStore()
@@ -276,7 +276,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
     const startRes = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: fullAcceptance,
+        acceptance: acceptanceFor('Wiremu Kingi'),
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
       store,
@@ -293,7 +293,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
     const pendingRes = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: fullAcceptance,
+        acceptance: acceptanceFor('Wiremu Kingi'),
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
       store,
@@ -307,7 +307,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
     const wrongName = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: fullAcceptance,
+        acceptance: acceptanceFor('Wiremu Kingi'),
         confirmedFullName: 'Someone Else',
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
@@ -319,7 +319,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
     const confirmed = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: fullAcceptance,
+        acceptance: acceptanceFor('Wiremu Kingi'),
         confirmedFullName: 'Wiremu Kingi',
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
@@ -337,7 +337,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
     const failed = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: fullAcceptance,
+        acceptance: acceptanceFor('Wiremu Kingi'),
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
       store,
@@ -364,7 +364,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
         dslId: dsl.id,
         accountId: account.id,
         stake: 2.5,
-        acceptance: fullAcceptance,
+        acceptance: acceptanceFor('Hanaoka Mei'),
         successUrl: 'https://www.evolutionstables.nz/mystable',
         cancelUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
@@ -377,12 +377,47 @@ describe('Step 8a — Identity and Checkout gates', () => {
     expect(emailSender.sent).toHaveLength(0)
 
     await store.updateAccountKycStatus(account.id, 'verified')
+
+    const stale = await openCheckoutSession(
+      {
+        dslId: dsl.id,
+        accountId: account.id,
+        stake: 2.5,
+        acceptance: acceptanceFor('Test Investor'),
+        successUrl: 'https://www.evolutionstables.nz/mystable',
+        cancelUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
+      },
+      store,
+      stripe,
+      emailSender,
+    )
+    expect(stale.ok).toBe(false)
+    expect(stripe.checkoutCalls).toBe(0)
+
+    await store.updateAccountKycStatus(account.id, 'verified', 'Hanaoka Other')
+    const mismatch = await openCheckoutSession(
+      {
+        dslId: dsl.id,
+        accountId: account.id,
+        stake: 2.5,
+        acceptance: acceptanceFor('Hanaoka Mei'),
+        successUrl: 'https://www.evolutionstables.nz/mystable',
+        cancelUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
+      },
+      store,
+      stripe,
+      emailSender,
+    )
+    expect(mismatch.ok).toBe(false)
+    expect(stripe.checkoutCalls).toBe(0)
+
+    await store.updateAccountKycStatus(account.id, 'verified', null)
     const opened = await openCheckoutSession(
       {
         dslId: dsl.id,
         accountId: account.id,
         stake: 2.5,
-        acceptance: fullAcceptance,
+        acceptance: acceptanceFor('Hanaoka Mei'),
         successUrl: 'https://www.evolutionstables.nz/mystable',
         cancelUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
@@ -401,7 +436,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
     )
     expect(checkout?.acceptance).not.toBeNull()
     expect(checkout?.acceptance?.declarationsAccepted).toEqual(SA_DECLARATIONS)
-    expect(checkout?.acceptance?.typedSignature).toBe('Test Investor')
+    expect(checkout?.acceptance?.typedSignature).toBe('Hanaoka Mei')
     expect(checkout?.acceptance?.pdsAcceptedAt).toMatch(/T/)
     expect(checkout?.acceptance?.saAcceptedAt).toMatch(/T/)
     expect(checkout?.acceptance?.acceptanceRecordedAt).toMatch(/T/)
@@ -429,7 +464,7 @@ describe('ruling 26 — checkout does not read the bucket', () => {
           pdsAccepted: true,
           saAccepted: true,
           declarationsAccepted: [...SA_DECLARATIONS],
-          typedSignature: 'Test Investor',
+          typedSignature: 'Mere Ngata',
         },
         successUrl: 'https://example.test/ok',
         cancelUrl: 'https://example.test/cancel',
@@ -470,7 +505,7 @@ describe('Step 8a — frozen sale documents survive later horse rename and DSL e
           pdsAccepted: true,
           saAccepted: true,
           declarationsAccepted: [...SA_DECLARATIONS],
-          typedSignature: 'Test Investor',
+          typedSignature: 'charlotte Taylor',
         },
         executedDate: '2026-10-21',
         successUrl: 'https://example.test/ok',
@@ -569,7 +604,7 @@ describe('Step 8a — frozen sale documents survive later horse rename and DSL e
           pdsAccepted: true,
           saAccepted: true,
           declarationsAccepted: [...SA_DECLARATIONS],
-          typedSignature: 'Test Investor',
+          typedSignature: 'Rowan Ellis',
         },
         executedDate: '2026-10-21',
         successUrl: 'https://example.test/ok',

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 
 import { EngineApiError, postEngineIdentity } from '@/lib/engineClient'
+import { purchaseNameBlockReason } from '@/lib/nameConfirmation'
 import { readAccountProfile } from '@/lib/mystable'
 import {
   PurchaseOriginError,
@@ -37,7 +38,12 @@ export async function GET(): Promise<NextResponse> {
       return NextResponse.json({ ok: false, reason: 'your investor account is not initialised yet' }, { status: 401 })
     }
     return NextResponse.json(
-      { ok: true, kycStatus: account.kycStatus, legalNameConfirmed: account.legalNameConfirmedAt !== null },
+      {
+        ok: true,
+        kycStatus: account.kycStatus,
+        legalNameConfirmed: account.legalNameConfirmedAt !== null,
+        kycVerifiedName: account.kycVerifiedName,
+      },
       { status: 200 },
     )
   } catch (error) {
@@ -62,16 +68,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (!account) {
       return NextResponse.json({ ok: false, reason: 'your investor account is not initialised yet' }, { status: 401 })
     }
-    if (account.legalNameConfirmedAt === null) {
-      return NextResponse.json(
-        { ok: false, reason: 'confirm your full legal name before identity verification' },
-        { status: 403 },
-      )
-    }
-
     const body = (await request.json()) as {
       slug?: unknown
       returnPath?: unknown
+      returnUrl?: unknown
       acceptance?: {
         pdsAccepted?: unknown
         saAccepted?: unknown
@@ -79,6 +79,21 @@ export async function POST(request: Request): Promise<NextResponse> {
         typedSignature?: unknown
       }
     }
+    if (body.returnUrl !== undefined) {
+      return NextResponse.json({ ok: false, reason: 'returnUrl is no longer accepted' }, { status: 400 })
+    }
+
+    const nameBlock = purchaseNameBlockReason({
+      fullName: account.fullName,
+      legalNameConfirmedAt: account.legalNameConfirmedAt,
+      kycVerifiedName: account.kycVerifiedName,
+      typedSignature:
+        typeof body.acceptance?.typedSignature === 'string' ? body.acceptance.typedSignature : '',
+    })
+    if (nameBlock !== null) {
+      return NextResponse.json({ ok: false, reason: nameBlock }, { status: 403 })
+    }
+
     const slug = typeof body.slug === 'string' && /^[a-z0-9-]+$/.test(body.slug) ? body.slug : ''
     if (slug === '') {
       return NextResponse.json({ ok: false, reason: 'slug is required' }, { status: 400 })

@@ -24,6 +24,20 @@ export function NavBar() {
   const pathname = usePathname()
 
   useEffect(() => {
+    function handleOpenEntryGate(event: Event) {
+      const returnPath = (event as CustomEvent<{ returnPath?: unknown }>).detail?.returnPath
+      if (typeof returnPath === 'string' && returnPath.startsWith('/')) {
+        setEntryReturnPath(returnPath)
+      }
+      setMobileMenuOpen(false)
+      setEntryGateOpen(true)
+    }
+
+    window.addEventListener('open-entry-gate', handleOpenEntryGate)
+    return () => window.removeEventListener('open-entry-gate', handleOpenEntryGate)
+  }, [])
+
+  useEffect(() => {
     if (!mobileMenuOpen) return
 
     const handleKeyDown = (event: KeyboardEvent) => {

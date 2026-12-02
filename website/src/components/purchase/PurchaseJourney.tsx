@@ -154,6 +154,16 @@ function signaturesMatch(typed: string, confirmed: string | null): boolean {
   return typed.trim().length > 0 && typed.trim().toLowerCase() === confirmed.trim().toLowerCase()
 }
 
+export type PurchaseAccountSummary = {
+  id: string
+  firstName: string
+  lastName: string
+  fullName: string
+  legalNameConfirmedAt: string | null
+  kycVerifiedName: string | null
+  kycStatus: AccountKycSummary
+}
+
 type PurchaseJourneyProps = {
   preview: PurchasePreview
   heroUrl: string | null
@@ -161,16 +171,10 @@ type PurchaseJourneyProps = {
   initialSelectedIndex?: number
   initialStakeValue?: number
   signedIn?: boolean
-  accountSummary?: {
-    id: string
-    firstName: string
-    lastName: string
-    fullName: string
-    legalNameConfirmedAt: string | null
-    kycVerifiedName: string | null
-    kycStatus: AccountKycSummary
-  } | null
+  accountSummary?: PurchaseAccountSummary | null
   previewMode?: boolean
+  presentation?: 'page' | 'modal'
+  onRequestClose?: () => void
 }
 
 const ACTION_CLASS =
@@ -961,6 +965,8 @@ export function PurchaseJourney({
   signedIn = false,
   accountSummary = null,
   previewMode = false,
+  presentation = 'page',
+  onRequestClose,
 }: PurchaseJourneyProps) {
   useEffect(() => {
     document.body.classList.add('has-horse-conversion-bar')
@@ -1561,16 +1567,27 @@ export function PurchaseJourney({
 
   if (isLiveFlow && (!stakeQuote || !resolvedOffer) && !previewMode) {
     const failed = quoteState.status === 'error' && quoteState.message !== null
+    const LoadingShell = presentation === 'modal' ? 'div' : 'main'
     return (
-      <main className="bg-canvas pb-32 text-ink lg:pb-0">
-        <section className="mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20">
+      <LoadingShell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
+        <section className={presentation === 'modal' ? 'mx-auto w-full max-w-5xl px-6 pb-16 pt-6 md:px-8 md:pt-8' : 'mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20'}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <Link
-              href={`/marketplace/${preview.horse.slug}`}
-              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-            >
-              <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
-            </Link>
+            {onRequestClose ? (
+              <button
+                type="button"
+                onClick={onRequestClose}
+                className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+              >
+                <span aria-hidden="true">←</span> Close purchase
+              </button>
+            ) : (
+              <Link
+                href={`/marketplace/${preview.horse.slug}`}
+                className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+              >
+                <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
+              </Link>
+            )}
             <p className="label-spec text-muted-foreground">Investor checkout</p>
           </div>
 
@@ -1611,20 +1628,36 @@ export function PurchaseJourney({
             )}
           </div>
         </section>
-      </main>
+      </LoadingShell>
     )
   }
 
+  const Shell = presentation === 'modal' ? 'div' : 'main'
+  const headingClass =
+    presentation === 'modal'
+      ? 'text-section-heading font-light leading-display tracking-display text-heading'
+      : 'text-section-heading font-light leading-display tracking-display text-heading md:text-display'
+
   return (
-    <main className="bg-canvas pb-32 text-ink lg:pb-0">
-      <section className="mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20">
+    <Shell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
+      <section className={presentation === 'modal' ? 'mx-auto w-full max-w-5xl px-6 pb-20 pt-6 md:px-8 md:pt-8' : 'mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20'}>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <Link
-            href={`/marketplace/${preview.horse.slug}`}
-            className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-          >
-            <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
-          </Link>
+          {onRequestClose ? (
+            <button
+              type="button"
+              onClick={onRequestClose}
+              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            >
+              <span aria-hidden="true">←</span> Close purchase
+            </button>
+          ) : (
+            <Link
+              href={`/marketplace/${preview.horse.slug}`}
+              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            >
+              <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
+            </Link>
+          )}
           <div className="flex items-center gap-4">
             {signedIn ? (
               <form action={signOutAction}>
@@ -1646,7 +1679,7 @@ export function PurchaseJourney({
         </div>
 
         <div className="mt-8 max-w-4xl">
-          <h1 className="text-section-heading font-light leading-display tracking-display text-heading md:text-display">
+          <h1 className={headingClass}>
             Your <span className="type-accent text-gold">stake</span> in {preview.horse.legalName}
           </h1>
           <p className="mt-6 max-w-2xl text-body-small font-light leading-body text-ink">
@@ -1794,6 +1827,6 @@ export function PurchaseJourney({
           )}
         </div>
       </div>
-    </main>
+    </Shell>
   )
 }

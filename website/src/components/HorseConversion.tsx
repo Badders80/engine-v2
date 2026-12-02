@@ -153,7 +153,13 @@ export function HorseOfferRail({
   )
 }
 
-export function HorseMobileBar({ offer }: { offer: HorseOfferSummary }) {
+export function HorseMobileBar({
+  offer,
+  buyFlow,
+}: {
+  offer: HorseOfferSummary
+  buyFlow?: ReactNode
+}) {
   useEffect(() => {
     document.body.classList.add('has-horse-conversion-bar')
     return () => document.body.classList.remove('has-horse-conversion-bar')
@@ -170,13 +176,15 @@ export function HorseMobileBar({ offer }: { offer: HorseOfferSummary }) {
           <p className="font-mono text-body font-medium text-heading">{offer.price}</p>
           <p className="label-spec truncate text-muted-foreground">{offer.priceUnit}</p>
         </div>
-        <Link
-          href={offer.ctaHref}
-          className="label-action flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-        >
-          {offer.ctaLabel}
-          <span aria-hidden="true">→</span>
-        </Link>
+        {buyFlow ?? (
+          <Link
+            href={offer.ctaHref}
+            className="label-action flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          >
+            {offer.ctaLabel}
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
       </div>
     </aside>
   )

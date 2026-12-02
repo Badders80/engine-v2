@@ -12,12 +12,22 @@ import { HorseDetailsTabs, type HorseDetailsData } from '../../../components/Hor
 import { HorseGallery } from '../../../components/HorseGallery'
 import { PageSection, PageShell } from '../../../components/PagePrimitives'
 import {
+  PurchaseModalHost,
+  PurchaseModalTrigger,
+  type PurchaseModalEntry,
+} from '../../../components/purchase/PurchaseModalTrigger'
+import {
   canRenderBuyNow,
   requireInvestorSplit,
   WEBSITE_BUY_ENABLED_ENV,
 } from '../../../lib/engineClient'
 import { getListingsBySlug, sortForMarketplace, type Listing } from '../../../lib/listings'
 import { ctaLabelForStatus } from '../../../lib/horseCta'
+import { readAccountProfile } from '../../../lib/mystable'
+import {
+  MULAN_PURCHASE_PREVIEW,
+  type PurchasePreview,
+} from '../../../lib/purchasePreview'
 import {
   formatFullDate,
   formatHorseName,
@@ -33,6 +43,7 @@ import {
   SITE_URL,
 } from '../../../lib/site'
 import { viewForStatus } from '../../../lib/status'
+import { createSupabaseServerClient } from '../../../utils/supabase/server'
 
 /**
  * The horse page.
@@ -104,7 +115,37 @@ export async function generateMetadata({
   }
 }
 
-async function renderBuyFlowIfEnabled(listing: Listing) {
+function purchasePreviewForListing(listing: Listing): PurchasePreview {
+  const split = listing.investorSplit === null ? MULAN_PURCHASE_PREVIEW.offer.investorSplit : requireInvestorSplit(listing.investorSplit)
+  return {
+    ...MULAN_PURCHASE_PREVIEW,
+    dslId: listing.id,
+    horse: {
+      ...MULAN_PURCHASE_PREVIEW.horse,
+      slug: listing.horse.slug,
+      legalName: listing.horse.legalName,
+      barnName: listing.horse.legalName.replace(/\s*\(NZ\)\s*$/i, ''),
+    },
+    offer: {
+      listedStake: listing.listedStake,
+      remainingStake: listing.stakeRemaining,
+      minimumStake: listing.minStake,
+      step: listing.step,
+      investorSplit: split,
+      campaignEnd: formatMonthYear(listing.endDate) ?? listing.endDate,
+      retailPerPercentMonth: listing.retailMonthlyPerPercent,
+    },
+    quotes: [
+      {
+        stake: listing.minStake,
+        monthlyNzd: Math.round(listing.retailMonthlyPerPercent * listing.minStake),
+        initialNzd: 0,
+      },
+    ],
+  }
+}
+
+function renderPurchaseControl(listing: Listing) {
   const buyEnabled = canRenderBuyNow(
     listing.status,
     process.env[WEBSITE_BUY_ENABLED_ENV],
@@ -112,20 +153,24 @@ async function renderBuyFlowIfEnabled(listing: Listing) {
   )
   if (!buyEnabled) return null
 
-  // Slice D: one buying surface. The horse page only links to the invest
-  // journey; it never opens a modal that calls the engine from the browser.
   return (
-    <Link
-      href={`/marketplace/${listing.horse.slug}/invest?view=terms`}
-      className="label-action inline-flex min-h-11 items-center justify-center rounded-pill bg-gold px-6 py-3 text-on-gold"
-    >
-      Buy Now
-    </Link>
+    <PurchaseModalTrigger
+      listingId={listing.id}
+      label="Buy Now"
+      className="label-action flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-gold px-6 py-3 text-on-gold transition duration-hover hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+    />
   )
 }
 
-export default async function HorsePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function HorsePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ buy?: string }>
+}) {
   const { slug } = await params
+  const search = await searchParams
   const listings = sortForMarketplace(await readListings(slug))
   const primary = listings.at(0)
 
@@ -171,15 +216,41 @@ export default async function HorsePage({ params }: { params: Promise<{ slug: st
     raceExpectationParagraphs,
   }
 
-  const railEntries = await Promise.all(
-    listings.map(async (listing) => ({
-      id: listing.id,
-      offer: buildOfferSummary(listing),
-      buyFlow: await renderBuyFlowIfEnabled(listing),
-    })),
-  )
+  const supabase = await createSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const signedIn = Boolean(user)
+  const account = signedIn ? await readAccountProfile({ client: supabase }) : null
+  const accountSummary = account
+    ? {
+        id: account.id,
+        firstName: account.firstName,
+        lastName: account.lastName,
+        fullName: account.fullName,
+        legalNameConfirmedAt: account.legalNameConfirmedAt,
+        kycVerifiedName: account.kycVerifiedName,
+        kycStatus: account.kycStatus,
+      }
+    : null
+
+  const railEntries = listings.map((listing) => ({
+    id: listing.id,
+    offer: buildOfferSummary(listing),
+    buyFlow: renderPurchaseControl(listing),
+  }))
 
   const primaryOffer = railEntries[0]?.offer ?? buildOfferSummary(primary)
+  const modalEntries: PurchaseModalEntry[] = listings.map((listing) => ({
+    listingId: listing.id,
+    preview: purchasePreviewForListing(listing),
+    heroUrl: heroImageUrl(
+      listing.horse.slug,
+      listing.horse.imageCount,
+      r2PublicUrl,
+      listing.horse.imageOrder,
+    ),
+  }))
+  const initialOpen = signedIn && search.buy === '1'
+  const mobileBuyFlow = renderPurchaseControl(primary)
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -206,6 +277,7 @@ export default async function HorsePage({ params }: { params: Promise<{ slug: st
 
   return (
     <>
+      <div id="horse-page-content">
       <PageShell className="pb-28 lg:pb-0">
         <script
           type="application/ld+json"
@@ -285,7 +357,16 @@ export default async function HorsePage({ params }: { params: Promise<{ slug: st
         </PageSection>
       </PageShell>
 
-      <HorseMobileBar offer={primaryOffer} />
+      <HorseMobileBar offer={primaryOffer} buyFlow={mobileBuyFlow} />
+      </div>
+
+      <PurchaseModalHost
+        entries={modalEntries}
+        signedIn={signedIn}
+        accountSummary={accountSummary}
+        initialOpen={initialOpen}
+        initialListingId={primary.id}
+      />
     </>
   )
 }

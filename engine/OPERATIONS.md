@@ -499,3 +499,97 @@ ENGINE_FOUNDER_EMAIL=alex@evolutionstables.nz
 ```
 
 **Verified 2026-11-07:** a real send returned HTTP 200 with a message id.
+
+## Recovery and launch assurance
+
+The Owner is the recovery operator. Keep all connection strings and keys in the
+gitignored `engine/.env.local` or protected process environment; never paste them
+into this guide, command output or sprint evidence.
+
+### Retrieve the archived Investor Pack
+
+The immutable legal archive is the private R2 bucket named by
+`ARCHIVE_R2_BUCKET_NAME`. Retrieve an executed pack through its six-field manifest:
+
+```bash
+cd engine
+pnpm exec tsx scripts/recovery/fetch-archive-pack.ts \
+  --contract-id ES-DSL-2026-900022 \
+  --output /protected/path/ES-DSL-2026-900022.pdf
+sha256sum /protected/path/ES-DSL-2026-900022.pdf
+```
+
+Require the output to match the hash recorded in the manifest and sale row. Do not
+render a replacement PDF during recovery.
+
+### Verify the offsite database backup
+
+```bash
+cd engine
+pnpm exec tsx scripts/recovery/fetch-offsite-backup.ts \
+  --evidence-dir /protected/evidence
+```
+
+Require the fetched dump to be 1,115,691 bytes with SHA-256
+`aa3d8ddffdaad4ba5fcaab199bb545b1f6b3adc7926373a5e1c6bfaf85278a8f`, then compare
+it byte-for-byte with the protected source dump.
+
+### Restore into a disposable target
+
+The target must be a separate Supabase project or preview branch. Never restore
+over either active project. With `RECOVERY_TARGET_REF` and
+`RECOVERY_TARGET_DB_URL` set in `engine/.env.local`, run:
+
+```bash
+cd engine
+pnpm exec tsx scripts/recovery/restore-backup.ts \
+  --dump /protected/evidence/slice-b-offsite.dump \
+  --evidence-log /protected/evidence/slice-c-restore.log
+```
+
+The script validates the target ref and runs four stages without `--clean`:
+`public` pre-data, `auth.users` data, `public` data, then `public` post-data.
+The target must be reset and empty before this command. Do not rerun it over an
+already restored target.
+
+### Verify the restored sale and term freeze
+
+```bash
+cd engine
+pnpm exec tsx scripts/recovery/check-term-freeze.ts \
+  --evidence-dir /protected/evidence
+```
+
+Require `UPDATE`, `DELETE` and `TRUNCATE` against `public.sales` to be refused,
+the non-identity DSL offer edit to succeed, and the sale snapshot before/after the
+edit to remain identical.
+
+### Verify MyStable
+
+Point the local website at the restored target with
+`WEBSITE_SUPABASE_URL` and the target project's anon key, with
+`WEBSITE_BUY_ENABLED=false`. Start it on port 3002, sign in as the protected test
+owner, open `/mystable`, and download the executed pack. Compare the downloaded
+bytes with the archived pack, restored database bytes, displayed hash and response
+header. Require all hashes to equal `b85360b0ea455abb7e429bb547a3c525ef17a29544ada29f7ebf706da63304bc`.
+
+```bash
+cd engine
+pnpm exec tsx scripts/recovery/verify-recovered-sale.ts \
+  --archive /protected/evidence/slice-a-executed-pack.pdf \
+  --mystable /protected/evidence/slice-c-mystable-pack.pdf \
+  --evidence /protected/evidence/slice-c-recovery-verify.json
+```
+
+A synthetic sale address uses the Owner-controlled receipt inbox substitution.
+Record the intended sale address and actual test recipient; never claim delivery to
+a non-deliverable `example.com` address.
+
+### Failure handling and cleanup
+
+- A hash mismatch, wrong target ref or successful sale mutation is a hard stop.
+- If `pg_restore` fails, reset only the disposable target and follow the staged
+  order above; never use `--clean` against the Supabase project.
+- Keep the target and evidence until the independent audit accepts the recovery.
+- After audit, remove temporary local downloads and pause or destroy the disposable
+  target. Retain the protected backup, archive manifest and recovery evidence.

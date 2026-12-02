@@ -69,6 +69,7 @@ describe('Slice A — return path and access decision', () => {
 
 describe('Slice A — 00034 legal-name confirmation schema', () => {
   const sql = read(join('..', 'supabase', 'migrations', '00034_legal_name_confirmation.sql'))
+  const nameModelSql = read(join('..', 'supabase', 'migrations', '00036_account_names.sql'))
 
   it('adds the confirmation marker and the signed-in confirm RPC', () => {
     expect(sql).toContain('legal_name_confirmed_at timestamptz')
@@ -80,13 +81,15 @@ describe('Slice A — 00034 legal-name confirmation schema', () => {
     expect(sql).toContain('revoke all on function public.confirm_account_legal_name(text)')
   })
 
-  it('marks email signups confirmed and OAuth display names unconfirmed', () => {
-    expect(sql).toContain('case when explicit_full_name is not null then now() else null end')
+  it('leaves every signup unconfirmed until the step-2 name action', () => {
+    expect(nameModelSql).not.toContain('case when explicit_full_name is not null then now() else null end')
+    expect(nameModelSql).toContain('legal_name_confirmed_at')
+    expect(nameModelSql).toContain('null,')
   })
 
   it('bumps the verify-db schema gate with the migration', () => {
     const verifyDb = read(join('..', 'scripts', 'verify-db.sh'))
-    expect(verifyDb).toContain('EXPECTED_SCHEMA="00035"')
+    expect(verifyDb).toContain('EXPECTED_SCHEMA="00036"')
   })
 })
 

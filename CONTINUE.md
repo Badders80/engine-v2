@@ -2,9 +2,24 @@
 
 > Shape (LOCKED): **Next action · State · Ledger · Blocked**. Chat is not storage.
 
-**Next action:** plan the deferred V2 Website integration against the accepted
-cloud engine. Do not change website configuration until that focused milestone
-is scoped and approved.
+**Next action:** open
+`/home/evo/sandbox/mvp/sessions/sprints/06-investor-entry/STATE.md` and run the
+independent Slice A audit at `04bdcd11ec2d0eccc278e3ec117c4a75e017ef75`.
+
+## State — 2026-12-02
+
+- **MVP Sprint 06 Slice A is evidence-ready.** Migration `00036_account_names.sql`
+  adds first/last capture, makes `full_name` nullable, backfills only exact
+  two-token legacy names and preserves every existing `full_name`.
+- The signup trigger now accepts empty names, ignores Google display `name`,
+  composes Google given/family names, preserves explicit legacy `full_name`, and
+  always leaves `legal_name_confirmed_at` null at signup.
+- Implementation commit is `04bdcd11ec2d0eccc278e3ec117c4a75e017ef75` on
+  `purchase-journey-visual`.
+- Gates pass: 5/5 targeted name-model tests; schema `00036`; `just verify-db`;
+  149 website tests; 482 engine tests with 1 skipped; both production builds.
+- No hosted database or purchase-flow change was made. Slice B remains gated on
+  the independent Slice A audit and Google OAuth credentials.
 
 ## State — 2026-11-26
 
@@ -330,6 +345,7 @@ continues through the horse-intake work above.**
 
 | date | what | repo | commit | state |
 |---|---|---|---|---|
+| 2026-12-02 | MVP Sprint 06 Slice 0 PASS; Slice A first/last name model | engine_v2/website | `04bdcd1`; this wrap | evidence ready; independent audit pending |
 | 2026-11-26 | V2 DSL Engine cloud SSOT handoff | engine_v2/website; Supabase cloud | this commit | Chunk 7 PASS with accepted warning; gates and rollback pass; website plumbing and engine hosting deferred |
 | 2026-11-26 | Cloud pilot Chunk 6 isolated restore/reset durability proof | engine_v2/website; Supabase cloud | this commit | ACCEPTED; 89/89 checks; pilot healthy, disposable paused; website plumbing deferred |
 | 2026-11-25 | Cloud pilot Chunks 4–5 accepted; Chunk 6 durability proof wrapped mid-run | engine_v2/website; Supabase cloud | this commit | Chunk 5 PASS 27/27; pilot healthy; Chunk 6 BLOCKED pending rerun |
@@ -381,32 +397,12 @@ continues through the horse-intake work above.**
 
 ## Blocked
 
-- **Website integration is the next planned milestone.** Plan persistent V2
-  Website configuration, SSR/middleware wiring, deployment and rollback before
-  changing configuration.
-- **Hosted engine deployment remains deferred.** The accepted endpoint proves
-  the engine runtime connection and cloud SSOT, not a remote engine deployment.
-- **Disposable durability project** `bnxytinikttypaxixemw` is paused. Its mode-600
-  password is `/home/evo/.supabase/pilots/bnxytinikttypaxixemw.dbpass`.
-- **V2 Website cloud plumbing is deferred.** Do not treat the Chunk 5 temporary
-  runtime connection or dirty SSR/middleware worktree files as the permanent
-  website integration. Keep them out of the engine migration release.
-- **Public Trainer tab live read (`parties` RLS):** `HorseDetailsTabs.tsx` renders
-  a clean fallback until a post-migration policy grants `anon` read on public
-  trainer fields in `parties`.
-- **Lifecycle implementation is still uncommitted.** The lifecycle utility,
-  tests, operator-surface wiring and legal-gate correction are present on
-  `dsl-sidequest` but not committed. Preserve them with the pre-existing
-  `engine/tsconfig.json` and `website/.impeccable/` worktree changes.
-- **Cloudflare Access** on the engine host — `/sales` has no in-app auth; do not
-  expose the host without it.
-- **F3** — external immutable document archive + manifest. **Priority.**
-- **F1 remaining** — persist the generated contract ID through DB sale storage;
-  separate the signature/executed date from the selectable whole-month term
-  start; carry both through quote, documents, checkout and the frozen sale
-  snapshot; add the post-sale executed Investor Pack and email handoff.
-  Acceptance evidence is done. Declarations remain inside the SA; no third doc.
-- **F2 / F4 / F5** — post-sale term freeze; offsite backup; recovery drill.
-- **Mumbai project** `umxljalfbmvrocaopao` — confirm deleted.
-- **Keys** — the service-role JWT was pasted into chat; rotate in one batch at
-  cutover (ruled, not blocking).
+- **MVP Sprint 06 Slice A audit** — Owner-run independent audit must PASS before
+  Slice B.
+- **MVP Sprint 06 Slice B** — requires the Google OAuth client ID/secret and
+  redirect URIs.
+- **MVP Sprint 07** — parked on Cloudflare DNS/Access; resumes after Sprint 06.
+- **Hosted database** — migration `00036` is local-only. Do not push it to a
+  hosted project outside the sprint execution gate.
+- **Pre-existing worktree changes** — `.gitignore`, website env/client files,
+  banner PDFs and `website/.impeccable/` remain untouched and uncommitted.

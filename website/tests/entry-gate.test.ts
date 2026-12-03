@@ -45,7 +45,7 @@ describe('Slice B — entry gate contract', () => {
     })
   })
 
-  it('opens one shared dialog from both Get Started actions', () => {
+  it('opens one shared dialog from the anonymous Get Started action', () => {
     const nav = read('src/components/NavBar.tsx')
     expect(nav).toContain('EntryGateModal')
     expect(nav.match(/onClick=\{openEntryGate\}/g)).toHaveLength(2)
@@ -64,7 +64,7 @@ describe('Slice B — entry gate contract', () => {
     expect(form).toContain('name="lastName"')
     expect(modal).toContain('GoogleButton')
     expect(modal).toContain('ForgotPasswordForm')
-    expect(modal).toContain('sm:max-w-lg')
+    expect(modal).toContain('sm:max-w-md')
     expect(modal).toContain('h-dvh')
   })
 

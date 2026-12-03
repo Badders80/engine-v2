@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import { signOutAction } from '../app/login/actions'
 import EntryGateModal from './auth/EntryGateModal'
 
 const NAV_LINKS = [
@@ -16,12 +17,19 @@ const NAV_LINKS = [
   { label: 'FAQ', href: '/#faq' },
 ] as const
 
-export function NavBar() {
+type NavBarProps = {
+  signedIn: boolean
+  firstName: string | null
+}
+
+export function NavBar({ signedIn, firstName }: NavBarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [entryGateOpen, setEntryGateOpen] = useState(false)
   const [entryReturnPath, setEntryReturnPath] = useState('/mystable')
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
+  const accountLabel = firstName ? `Hi, ${firstName}` : 'Hi'
+  const signOutReturnPath = pathname || '/'
 
   useEffect(() => {
     function handleOpenEntryGate(event: Event) {
@@ -109,15 +117,30 @@ export function NavBar() {
           </nav>
 
           <div className="flex flex-1 items-center justify-end">
-            <button
-              type="button"
-              onClick={openEntryGate}
-              aria-haspopup="dialog"
-              aria-controls="entry-gate-dialog"
-              className="label-action hidden min-h-11 rounded-full border border-edge/70 bg-surface px-6 py-2.5 text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge md:inline-flex"
-            >
-              Get Started
-            </button>
+            {signedIn ? (
+              <div className="hidden items-center gap-3 md:flex">
+                <span className="label-action text-ink">{accountLabel}</span>
+                <form action={signOutAction}>
+                  <input type="hidden" name="next" value={signOutReturnPath} />
+                  <button
+                    type="submit"
+                    className="label-action inline-flex min-h-11 items-center rounded-full border border-edge/70 bg-surface px-6 py-2.5 text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+                  >
+                    Sign Out
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={openEntryGate}
+                aria-haspopup="dialog"
+                aria-controls="entry-gate-dialog"
+                className="label-action hidden min-h-11 rounded-full border border-edge/70 bg-surface px-6 py-2.5 text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge md:inline-flex"
+              >
+                Get Started
+              </button>
+            )}
 
             <button
               ref={menuButtonRef}
@@ -172,15 +195,30 @@ export function NavBar() {
             </Link>
           ))}
           <div className="mt-4 border-t border-border pt-6">
-            <button
-              type="button"
-              onClick={openEntryGate}
-              aria-haspopup="dialog"
-              aria-controls="entry-gate-dialog"
-              className="label-action block min-h-11 w-full rounded-full border border-edge/70 bg-surface py-3 text-center text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-            >
-              Get Started
-            </button>
+            {signedIn ? (
+              <div className="flex flex-col gap-3">
+                <p className="label-action px-4 text-ink">{accountLabel}</p>
+                <form action={signOutAction}>
+                  <input type="hidden" name="next" value={signOutReturnPath} />
+                  <button
+                    type="submit"
+                    className="label-action block min-h-11 w-full rounded-full border border-edge/70 bg-surface py-3 text-center text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+                  >
+                    Sign Out
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={openEntryGate}
+                aria-haspopup="dialog"
+                aria-controls="entry-gate-dialog"
+                className="label-action block min-h-11 w-full rounded-full border border-edge/70 bg-surface py-3 text-center text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+              >
+                Get Started
+              </button>
+            )}
           </div>
         </nav>
       </div>

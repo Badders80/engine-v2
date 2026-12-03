@@ -12,7 +12,9 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const next = sanitizeReturnPath(searchParams.get('next'))
   const code = searchParams.get('code')
-  const failurePath = `/login?next=${encodeURIComponent(next)}&notice=google-unavailable`
+  const oauthError = searchParams.get('error') ?? searchParams.get('error_code')
+  const failureNotice = oauthError === 'access_denied' ? 'google-cancelled' : 'google-unavailable'
+  const failurePath = `/login?next=${encodeURIComponent(next)}&notice=${failureNotice}`
   const supabase = await createSupabaseServerClient()
 
   if (!code) redirect(failurePath)

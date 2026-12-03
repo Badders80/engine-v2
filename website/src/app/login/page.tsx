@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { sanitizeReturnPath } from '../../lib/auth'
+import { resolveAuthNotice, sanitizeReturnPath } from '../../lib/auth'
 import GoogleButton from './GoogleButton'
 import LoginForm from './LoginForm'
 
@@ -28,7 +28,7 @@ export default async function LoginPage({
   const params = await searchParams
   const returnPath = sanitizeReturnPath(params.next)
   const isSignup = params.mode === 'signup'
-  const notice = params.notice
+  const authNotice = resolveAuthNotice(params.notice)
 
   return (
     <main className="min-h-screen bg-canvas text-ink">
@@ -48,26 +48,21 @@ export default async function LoginPage({
               : 'Sign in with your email or Google account to continue.'}
           </p>
 
-          {notice === 'signed-out' ? (
-            <div role="status" className="mt-6 rounded-sm border border-border bg-raised px-4 py-3">
-              <p className="text-body-small font-medium text-heading">
-                You are signed out. Your purchase stage is kept and restored when you sign back in.
-              </p>
-            </div>
-          ) : null}
-
-          {notice === 'google-unavailable' ? (
-            <div role="alert" className="mt-6 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3">
-              <p className="text-body-small font-medium text-destructive">
-                Google sign-in is not available right now. Use email sign in, or try again later.
-              </p>
-            </div>
-          ) : null}
-
-          {notice === 'reset-link-invalid' ? (
-            <div role="alert" className="mt-6 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3">
-              <p className="text-body-small font-medium text-destructive">
-                That password reset link is no longer valid. Request a new one.
+          {authNotice ? (
+            <div
+              role={authNotice.tone === 'alert' ? 'alert' : 'status'}
+              className={`mt-6 rounded-sm border px-4 py-3 ${
+                authNotice.tone === 'alert'
+                  ? 'border-destructive/40 bg-destructive/10'
+                  : 'border-border bg-raised'
+              }`}
+            >
+              <p
+                className={`text-body-small font-medium ${
+                  authNotice.tone === 'alert' ? 'text-destructive' : 'text-heading'
+                }`}
+              >
+                {authNotice.message}
               </p>
             </div>
           ) : null}

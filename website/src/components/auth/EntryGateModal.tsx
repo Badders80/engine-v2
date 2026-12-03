@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import ForgotPasswordForm from '../../app/login/ForgotPasswordForm'
 import GoogleButton from '../../app/login/GoogleButton'
@@ -26,12 +27,18 @@ const COPY: Record<EntryGateView, { title: string; description: string }> = {
   signup: {
     title: 'Create your account',
     description:
-      'Your name is captured here. Your ownership documents use the legal name you confirm in the purchase journey.',
+      'This is the name your ownership documents are issued in. You will confirm the legal name in the purchase journey.',
   },
   forgot: {
     title: 'Reset your password',
     description: 'Enter the email address on your account and we will send a secure reset link.',
   },
+}
+
+function firstFieldFor(view: EntryGateView): string {
+  if (view === 'signup') return '#entry-signup-first-name'
+  if (view === 'forgot') return '#entry-forgot-email'
+  return '#entry-signin-email'
 }
 
 export default function EntryGateModal({
@@ -54,7 +61,6 @@ export default function EntryGateModal({
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const focusFrame = window.requestAnimationFrame(() => panelRef.current?.focus())
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -84,22 +90,36 @@ export default function EntryGateModal({
 
     document.addEventListener('keydown', handleKeyDown)
     return () => {
-      window.cancelAnimationFrame(focusFrame)
       document.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = previousOverflow
-      previousFocusRef.current?.focus()
+      const trigger = previousFocusRef.current
+      window.requestAnimationFrame(() => {
+        if (trigger?.isConnected) trigger.focus()
+      })
     }
   }, [onClose, open])
+
+  useEffect(() => {
+    if (!open) return
+
+    const focusFrame = window.requestAnimationFrame(() => {
+      const field = panelRef.current?.querySelector<HTMLElement>(firstFieldFor(view))
+      ;(field ?? panelRef.current)?.focus()
+    })
+    return () => window.cancelAnimationFrame(focusFrame)
+  }, [open, view])
 
   if (!open) return null
 
   const copy = COPY[view]
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-modal flex items-stretch justify-center bg-canvas/95 backdrop-blur-md sm:items-center sm:p-8"
+      className="fixed inset-0 z-modal flex items-stretch justify-center bg-canvas/80 backdrop-blur-md sm:items-center sm:p-8"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target !== event.currentTarget) return
+        event.preventDefault()
+        onClose()
       }}
     >
       <div
@@ -107,33 +127,33 @@ export default function EntryGateModal({
         id="entry-gate-dialog"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="entry-gate-title"
+        aria-label="Sign in or create an account"
         aria-describedby="entry-gate-description"
         tabIndex={-1}
         data-name-fields="firstName lastName"
-        className="h-dvh w-full overflow-y-auto border-border bg-surface p-6 shadow-modal outline-none duration-modal-enter sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:max-w-lg sm:rounded-lg sm:border sm:p-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+        className="relative h-dvh w-full overflow-y-auto border-border bg-surface/80 p-6 shadow-modal outline-none backdrop-blur-md duration-modal-enter sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:max-w-md sm:rounded-3xl sm:border sm:p-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="label-eyebrow text-gold">Investor Account</p>
-            <h2 id="entry-gate-title" className="mt-3 text-section-heading leading-heading text-heading">
-              {copy.title}
-            </h2>
-            <p id="entry-gate-description" className="mt-3 text-body-small text-ink">
-              {copy.description}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="label-action min-h-11 min-w-11 rounded-pill border border-border px-4 py-2 text-muted-foreground transition-colors duration-hover hover:border-edge hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-          >
-            Close
-          </button>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close account dialog"
+          className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-pill border border-border bg-surface/80 text-heading transition-colors duration-hover hover:border-edge hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+        >
+          <span aria-hidden="true" className="text-lg leading-none">×</span>
+        </button>
+
+        <div className="pr-10 text-center">
+          <p className="label-eyebrow text-gold">Investor Account</p>
+          <h2 id="entry-gate-title" className="mt-3 text-section-heading leading-heading text-heading">
+            {copy.title}
+          </h2>
+          <p id="entry-gate-description" className="mt-3 text-body-small text-ink">
+            {copy.description}
+          </p>
         </div>
 
         {view !== 'forgot' ? (
-          <div className="mt-7 flex gap-2 border-b border-border pb-4" role="group" aria-label="Account mode">
+          <div className="mt-7 flex justify-center gap-2 border-b border-border pb-4" role="group" aria-label="Account mode">
             <button
               type="button"
               aria-pressed={view === 'signin'}
@@ -211,6 +231,7 @@ export default function EntryGateModal({
           </>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

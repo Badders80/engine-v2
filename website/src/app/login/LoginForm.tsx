@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, type ChangeEvent } from 'react'
 import { useActionState } from 'react'
 
 import {
@@ -27,10 +28,26 @@ function AuthNotice({ state }: { state: AuthFormState }) {
       className={`rounded-sm border px-4 py-3 ${isError ? 'border-destructive/40 bg-destructive/10' : 'border-gold/40 bg-raised'}`}
     >
       <p className={`text-body-small font-medium ${isError ? 'text-destructive' : 'text-heading'}`}>
-        {isError ? state.message : 'Check your email to confirm your address before signing in.'}
+        {isError
+          ? state.message
+          : `Check your inbox — we sent a confirmation link to ${state.email}.`}
       </p>
     </div>
   )
+}
+
+type FormValues = {
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
+
+const INITIAL_VALUES: FormValues = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  password: '',
 }
 
 export default function LoginForm({
@@ -43,6 +60,7 @@ export default function LoginForm({
   idPrefix?: string
 }) {
   const isSignup = mode === 'signup'
+  const [values, setValues] = useState<FormValues>(INITIAL_VALUES)
   const [state, formAction, isPending] = useActionState(
     isSignup ? signUpWithEmailAction : signInWithEmailAction,
     INITIAL_STATE,
@@ -51,6 +69,13 @@ export default function LoginForm({
   const lastNameId = `${idPrefix}-last-name`
   const emailId = `${idPrefix}-email`
   const passwordId = `${idPrefix}-password`
+
+  function updateValue(field: keyof FormValues) {
+    return (event: ChangeEvent<HTMLInputElement>) => {
+      const value = event.target.value
+      setValues((current) => ({ ...current, [field]: value }))
+    }
+  }
 
   return (
     <form action={formAction} className="mt-6 space-y-5">
@@ -70,6 +95,8 @@ export default function LoginForm({
               type="text"
               required
               autoComplete="given-name"
+              value={values.firstName}
+              onChange={updateValue('firstName')}
               className={AUTH_FIELD_CLASS}
             />
           </div>
@@ -83,6 +110,8 @@ export default function LoginForm({
               type="text"
               required
               autoComplete="family-name"
+              value={values.lastName}
+              onChange={updateValue('lastName')}
               className={AUTH_FIELD_CLASS}
             />
           </div>
@@ -99,6 +128,8 @@ export default function LoginForm({
           type="email"
           required
           autoComplete="email"
+          value={values.email}
+          onChange={updateValue('email')}
           className={AUTH_FIELD_CLASS}
         />
       </div>
@@ -114,6 +145,8 @@ export default function LoginForm({
           required
           minLength={8}
           autoComplete={isSignup ? 'new-password' : 'current-password'}
+          value={values.password}
+          onChange={updateValue('password')}
           className={AUTH_FIELD_CLASS}
         />
       </div>

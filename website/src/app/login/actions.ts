@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import {
+  authFailureMessage,
   decideVerifyAccess,
   sanitizeReturnPath,
   validateEmailAddress,
@@ -59,7 +60,7 @@ export async function signInWithEmailAction(
     password: checked.value.password,
   })
   if (error || !data.session) {
-    return { status: 'error', message: 'Email or password is incorrect.' }
+    return { status: 'error', message: authFailureMessage(error, 'signin') }
   }
 
   const account = await readAccountProfile({ client: supabase })
@@ -101,18 +102,13 @@ export async function signUpWithEmailAction(
   })
 
   if (error) {
-    if (/already registered/i.test(error.message)) {
-      return {
-        status: 'error',
-        message: 'An account already exists for this email. Sign in instead.',
-      }
-    }
-    return { status: 'error', message: 'We could not create your account. Try again.' }
+    return { status: 'error', message: authFailureMessage(error, 'signup') }
   }
 
   if (!data.session) {
     return {
       status: 'confirm-email',
+      email: checked.value.email,
     }
   }
 

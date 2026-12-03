@@ -77,8 +77,88 @@ export type VerifyAccessDecision =
 export type AuthFormState =
   | { status: 'idle' }
   | { status: 'error'; message: string }
-  | { status: 'confirm-email' }
+  | { status: 'confirm-email'; email: string }
   | { status: 'reset-sent' }
+
+export type AuthErrorLike = {
+  code?: string | null
+  status?: number
+  message?: string
+}
+
+export type AuthErrorContext = 'signin' | 'signup' | 'oauth'
+
+export type AuthNoticeMessage = {
+  tone: 'status' | 'alert'
+  message: string
+}
+
+export function authFailureMessage(
+  error: AuthErrorLike | null | undefined,
+  context: AuthErrorContext,
+): string {
+  const code = (error?.code ?? '').toLowerCase()
+  const message = (error?.message ?? '').toLowerCase()
+  const combined = `${code} ${message}`
+
+  if (context === 'oauth') {
+    if (/access_denied|access denied|cancelled|canceled/.test(combined)) {
+      return 'Google sign-in was cancelled. Try again when you are ready.'
+    }
+    return 'Google sign-in is not available right now. Use email sign in, or try again later.'
+  }
+
+  if (/email_not_confirmed|email not confirmed/.test(combined)) {
+    return 'Confirm your email before signing in. Check your inbox for the confirmation link.'
+  }
+  if (/rate.?limit|too many|over_request/.test(combined)) {
+    return 'Too many attempts. Wait a few minutes and try again.'
+  }
+  if ((error?.status ?? 0) >= 500 || /fetch failed|network|server error|service unavailable|timed out/.test(combined)) {
+    return 'The account service is temporarily unavailable. Try again shortly.'
+  }
+  if (/user_already_exists|email_exists|already registered/.test(combined)) {
+    return 'An account already exists for this email. Sign in instead.'
+  }
+  if (/weak_password|weak password/.test(combined)) {
+    return 'Choose a stronger password with at least 8 characters.'
+  }
+  if (/invalid_credentials|invalid login credentials|invalid email or password/.test(combined)) {
+    return 'Email or password is incorrect.'
+  }
+
+  return context === 'signup'
+    ? 'We could not create your account. Try again.'
+    : 'Email or password is incorrect.'
+}
+
+export function resolveAuthNotice(notice: string | null | undefined): AuthNoticeMessage | null {
+  if (notice === 'signed-out') {
+    return {
+      tone: 'status',
+      message: 'You are signed out. Your purchase stage is kept and restored when you sign back in.',
+    }
+  }
+  if (notice === 'google-cancelled') {
+    return {
+      tone: 'alert',
+      message: 'Google sign-in was cancelled. Use Google or email when you are ready.',
+    }
+  }
+  if (notice === 'google-unavailable') {
+    return {
+      tone: 'alert',
+      message: 'Google sign-in is not available right now. Use email sign in, or try again later.',
+    }
+  }
+  if (notice === 'reset-link-invalid') {
+    return {
+      tone: 'alert',
+      message: 'That password reset link is no longer valid. Request a new one.',
+    }
+  }
+  return null
+}
 
 export function decideVerifyAccess(input: {
   signedIn: boolean

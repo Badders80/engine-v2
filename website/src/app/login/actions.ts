@@ -115,26 +115,6 @@ export async function signUpWithEmailAction(
   redirect(next)
 }
 
-export async function continueWithGoogleAction(formData: FormData): Promise<void> {
-  const next = sanitizeReturnPath(stringParam(formData, 'next'))
-  const origin = await requestOrigin()
-  if (!origin) redirect(`/login?next=${encodeURIComponent(next)}&notice=google-unavailable`)
-
-  const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(next)}&flow=google`
-
-  const supabase = await createSupabaseServerClient()
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo },
-  })
-
-  if (error || !data.url) {
-    redirect(`/login?next=${encodeURIComponent(next)}&notice=google-unavailable`)
-  }
-
-  redirect(data.url)
-}
-
 export async function requestPasswordResetAction(
   _prev: AuthFormState,
   formData: FormData,

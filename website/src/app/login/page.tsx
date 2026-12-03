@@ -8,9 +8,10 @@ import LoginForm from './LoginForm'
 /**
  * Investor sign-in and account creation (`/login`), Sprint 01 Slice A.
  *
- * Server actions own email signup/sign-in and Google OAuth; `@supabase/ssr`
- * owns the session cookies; the return path stays a sanitized internal path so
- * an investor who clicked Buy comes back to the exact stage and stake.
+ * Server actions own email signup/sign-in; the app-mediated Google route owns
+ * Google OAuth. `@supabase/ssr` owns the session cookies, and the return path
+ * stays a sanitized internal path so an investor who clicked Buy comes back to
+ * the exact stage and stake.
  */
 
 export const dynamic = 'force-dynamic'

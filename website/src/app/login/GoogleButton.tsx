@@ -1,13 +1,10 @@
-import { continueWithGoogleAction } from './actions'
-
 /**
- * Starts Google OAuth from a native form post so the browser never needs a
- * client bundle: the server action builds the absolute callback URL from the
- * request headers and redirects to Supabase's hosted OAuth start.
+ * Starts app-mediated Google OAuth on the website origin so the consent screen
+ * names evolutionstables.nz rather than the Supabase project host.
  */
 export default function GoogleButton({ returnPath }: { returnPath: string }) {
   return (
-    <form action={continueWithGoogleAction}>
+    <form action="/api/auth/google" method="get">
       <input type="hidden" name="next" value={returnPath} />
       <button
         type="submit"

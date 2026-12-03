@@ -30,6 +30,8 @@ import {
   postEngineCheckout,
   postEngineIdentity,
   requireInvestorSplit,
+  WEBSITE_ENGINE_ACCESS_CLIENT_ID_ENV,
+  WEBSITE_ENGINE_ACCESS_CLIENT_SECRET_ENV,
   WEBSITE_ENGINE_INTERNAL_TOKEN_ENV,
 } from '../src/lib/engineClient'
 import {
@@ -47,6 +49,8 @@ const MIGRATION_00012_PATH = join(REPO_ROOT, 'supabase', 'migrations', '00012_ac
 
 beforeEach(() => {
   process.env[WEBSITE_ENGINE_INTERNAL_TOKEN_ENV] = 'test-internal-token'
+  process.env[WEBSITE_ENGINE_ACCESS_CLIENT_ID_ENV] = 'test-access-client-id'
+  process.env[WEBSITE_ENGINE_ACCESS_CLIENT_SECRET_ENV] = 'test-access-client-secret'
 })
 
 describe('Step 8b — signup validation and 00012 migration', () => {

@@ -13,6 +13,8 @@ import { isPurchaseEnabled, WEBSITE_BUY_ENABLED_ENV } from './purchaseAvailabili
 export { WEBSITE_BUY_ENABLED_ENV } from './purchaseAvailability'
 
 export const WEBSITE_ENGINE_URL_ENV = 'WEBSITE_ENGINE_URL'
+export const WEBSITE_ENGINE_ACCESS_CLIENT_ID_ENV = 'WEBSITE_ENGINE_ACCESS_CLIENT_ID'
+export const WEBSITE_ENGINE_ACCESS_CLIENT_SECRET_ENV = 'WEBSITE_ENGINE_ACCESS_CLIENT_SECRET'
 export const WEBSITE_ENGINE_INTERNAL_TOKEN_ENV = 'WEBSITE_ENGINE_INTERNAL_TOKEN'
 
 /**
@@ -140,6 +142,14 @@ function resolveEngineToken(token?: string): string {
   return trimmed
 }
 
+function resolveAccessValue(name: string): string {
+  const value = (process.env[name] ?? '').trim()
+  if (!value) {
+    throw new Error(`${name} must be configured to pass Cloudflare Access`)
+  }
+  return value
+}
+
 export class EngineApiError extends Error {
   constructor(
     message: string,
@@ -157,10 +167,14 @@ async function postEngineJson<T>(
   token?: string,
 ): Promise<T> {
   const origin = resolveEngineBaseUrl(baseUrl)
+  const accessClientId = resolveAccessValue(WEBSITE_ENGINE_ACCESS_CLIENT_ID_ENV)
+  const accessClientSecret = resolveAccessValue(WEBSITE_ENGINE_ACCESS_CLIENT_SECRET_ENV)
   const internalToken = resolveEngineToken(token)
   const response = await fetch(`${origin}${path}`, {
     method: 'POST',
     headers: {
+      'CF-Access-Client-Id': accessClientId,
+      'CF-Access-Client-Secret': accessClientSecret,
       Authorization: `Bearer ${internalToken}`,
       'Content-Type': 'application/json',
     },

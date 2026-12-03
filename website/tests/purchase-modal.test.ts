@@ -60,4 +60,13 @@ describe('Slice D — purchase modal', () => {
     expect(journey).toContain('onRequestClose')
     expect(journey).toContain("presentation === 'modal'")
   })
+
+  it('does not send a signed-in visitor to login from the offer CTA', () => {
+    const page = read('src/app/marketplace/[slug]/page.tsx')
+    expect(page).toContain('function buildOfferSummary(listing: Listing, signedIn: boolean)')
+    expect(page).toContain('signedIn')
+    expect(page).toContain('/invest?view=terms')
+    expect(page).toContain('buildOfferSummary(listing, signedIn)')
+    expect(page).toContain('buildOfferSummary(primary, signedIn)')
+  })
 })

@@ -68,7 +68,7 @@ function describe(listing: Listing): string {
   return `${horse.legalName} — ${label} on the Evolution Stables marketplace. Listed stake ${String(listing.listedStake)}%, minimum ${String(listing.minStake)}%, ${termClause}.`
 }
 
-function buildOfferSummary(listing: Listing): HorseOfferSummary {
+function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSummary {
   const splitDisplay =
     listing.investorSplit !== null ? `${String(requireInvestorSplit(listing.investorSplit))}%` : null
 
@@ -80,7 +80,9 @@ function buildOfferSummary(listing: Listing): HorseOfferSummary {
     listedStake: `${String(listing.listedStake)}%`,
     expiry: formatMonthYear(listing.endDate),
     ctaLabel: ctaLabelForStatus(listing.status, listing.stakeRemaining),
-    ctaHref: `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`,
+    ctaHref: signedIn
+      ? `/marketplace/${listing.horse.slug}/invest?view=terms`
+      : `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`,
   }
 }
 
@@ -235,11 +237,11 @@ export default async function HorsePage({
 
   const railEntries = listings.map((listing) => ({
     id: listing.id,
-    offer: buildOfferSummary(listing),
+    offer: buildOfferSummary(listing, signedIn),
     buyFlow: renderPurchaseControl(listing),
   }))
 
-  const primaryOffer = railEntries[0]?.offer ?? buildOfferSummary(primary)
+  const primaryOffer = railEntries[0]?.offer ?? buildOfferSummary(primary, signedIn)
   const modalEntries: PurchaseModalEntry[] = listings.map((listing) => ({
     listingId: listing.id,
     preview: purchasePreviewForListing(listing),

@@ -24,27 +24,20 @@ export const BUY_FLOW_REFUND_SENTENCE =
   'If the horse is retired or the lease ends early, the leaseholder receives a pro-rata refund of the unused lease fee for the full months remaining.'
 
 /**
- * The 4 NZTR declarations for the Syndicate Agreement.
- * Legacy port from purchase-flow-modal.tsx — exactly 4 declarations per NZTR rules.
+ * The 4 canonical NZTR declarations for the Syndicate Agreement Schedule 2.
+ * Kept in exact lockstep with engine/src/lib/purchase.ts SA_DECLARATIONS.
  */
 export const NZTR_DECLARATIONS = [
   'I am at least 18 years of age.',
-  'I am not subject to any racing disqualification or exclusion order.',
-  'I have provided verified proof of identity acceptable to the Syndicate Manager.',
-  'I understand participation is strictly as a leaseholder and confers no direct ownership.',
+  'I am not disqualified or excluded under NZTR rules, and I agree to be bound by the NZTR Rules of Racing.',
+  'I understand participation is a fixed-term leasehold interest and confers no direct ownership.',
+  'I will provide proof of address when requested by the Syndicate Manager.',
 ] as const
 
 /**
- * @deprecated Use NZTR_DECLARATIONS instead. Kept for backward compatibility during migration.
+ * Alias kept for backward compatibility with existing buy-flow consumers.
  */
-export const BUY_FLOW_SA_DECLARATIONS = [
-  ...NZTR_DECLARATIONS,
-  'I am acquiring the stake as the true beneficial owner.',
-  'I accept Evolution Stables Ltd as the syndicate manager and agree to be bound by the NZTR Rules of Racing and Welfare Guidelines.',
-  'I understand that participation is a fixed-term leasehold interest and does not confer direct equity ownership.',
-  'I will complete identity verification before payment.',
-  'I will provide proof of address when requested by the Syndicate Manager.',
-] as const
+export const BUY_FLOW_SA_DECLARATIONS = NZTR_DECLARATIONS
 
 export type EnginePurchaseQuote = {
   dslId: string

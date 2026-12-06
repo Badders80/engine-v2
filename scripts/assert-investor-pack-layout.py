@@ -103,11 +103,8 @@ def main() -> int:
         fail("signatory grids do not share Signatory / Capacity / Date columns")
     canonical_declarations = (
         "I am at least 18 years of age.",
-        "I am not subject to any racing disqualification, exclusion order, or ban under NZTR rules.",
-        "I am acquiring the stake as the true beneficial owner.",
-        "I accept Evolution Stables Ltd as the syndicate manager and agree to be bound by the NZTR Rules of Racing and Welfare Guidelines.",
-        "I understand that participation is a fixed-term leasehold interest and does not confer direct equity ownership.",
-        "I will complete identity verification before payment.",
+        "I am not disqualified or excluded under NZTR rules, and I agree to be bound by the NZTR Rules of Racing.",
+        "I understand participation is a fixed-term leasehold interest and confers no direct ownership.",
         "I will provide proof of address when requested by the Syndicate Manager.",
     )
     for declaration in canonical_declarations:

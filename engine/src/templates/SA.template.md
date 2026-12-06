@@ -43,7 +43,7 @@ The Manager (Evolution Stables Ltd) is responsible for overall lease administrat
 
 The Manager may:
 
-**7.1** Make all day-to-day decisions relating to racing, training, spelling, and horse welfare.
+**7.1** Subject to Clause 6, make all day-to-day decisions relating to racing, training, spelling, and horse welfare.
 
 **7.2** Appoint or change trainers in consultation with the horse's owner or Racing Manager.
 
@@ -53,12 +53,18 @@ The Manager may:
 
 **7.5** Provide regular updates when the horse is in training or racing.
 
+**7.6 Authorised Representative:** Act as the authorised representative of the Syndicate for NZTR registration and compliance, and sign and execute on behalf of the Syndicate and its Investors any form or document required by NZTR in relation to the Syndicate, the horse, or the Investors' interests, limited to regulatory and administrative matters under the NZTR Rules of Racing, this Agreement, and the Product Disclosure Statement.
+
+This is a fully managed syndicate. Investors hold no operational or governance voting rights regarding the horse, lease terms, or commercial activities, other than special resolutions (75% majority) under Clauses 3 and 12.
+
 ---
 
 ## 8. Individual Exit, Default & Forfeiture
 **8.1 Voluntary Exit (Subscription Float only):** Voluntary Exit is available only to Subscription Float Investors with no arrears and at least five full calendar months remaining after the notice month. The Investor may give Evolution Stables written notice to exit. The next scheduled payment remains due. Billing then stops, and the one-month advance plus three-month reserve fund the following four months. Distribution rights continue while the account is funded. The stake ends at zero after the fifth month.
 
 **8.2 Default & Forfeiture:** If a scheduled payment due on the 1st is missed, Evolution Stables Ltd will send written notice to the Investor during that month. The Investor may cure the arrears by the end of that month. If the account is not restored, default takes effect on the 1st of the next month. At default, already earned but unpaid winnings are distributed to the Investor. The three-month deposit reserve and the Investor's stake are forfeited to the Owner, and future distribution and ownership rights cease from the default date. Evolution Stables Ltd receives no financial benefit from a default.
+
+**Regulatory Forfeiture:** The Manager may also cancel an Investor's participation without refund if the Investor provides false or misleading information during onboarding or becomes disqualified or ineligible under the NZTR Rules of Racing (including Rule 411(b)).
 
 ---
 
@@ -175,11 +181,8 @@ Notices may be sent by email to the addresses provided by Investors. Notices to 
 ## Schedule 2: NZTR Statutory Member Declarations
 By signing this Agreement, the Investor declares:
 - I am at least 18 years of age.
-- I am not subject to any racing disqualification, exclusion order, or ban under NZTR rules.
-- I am acquiring the stake as the true beneficial owner.
-- I accept Evolution Stables Ltd as the syndicate manager and agree to be bound by the NZTR Rules of Racing and Welfare Guidelines.
-- I understand that participation is a fixed-term leasehold interest and does not confer direct equity ownership.
-- I will complete identity verification before payment.
+- I am not disqualified or excluded under NZTR rules, and I agree to be bound by the NZTR Rules of Racing.
+- I understand participation is a fixed-term leasehold interest and confers no direct ownership.
 - I will provide proof of address when requested by the Syndicate Manager.
 
 ---

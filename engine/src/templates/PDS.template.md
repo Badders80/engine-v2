@@ -125,6 +125,8 @@ Billing and refunds use whole calendar months only; part months are not apportio
 
 **6.2 Default & Forfeiture:** If a scheduled payment due on the 1st is missed, Evolution Stables Ltd will send written notice to the Investor during that month. The Investor may cure the arrears by the end of that month. If the account is not restored, default takes effect on the 1st of the next month. At default, already earned but unpaid winnings are distributed to the Investor. The three-month deposit reserve and the stake are forfeited to the Owner, and future distribution and ownership rights cease from the default date. Evolution Stables Ltd receives no financial benefit from a default.
 
+**Regulatory Forfeiture:** The Manager may also cancel an Investor's participation without refund if the Investor provides false or misleading information during onboarding or becomes disqualified or ineligible under the NZTR Rules of Racing (including Rule 411(b)).
+
 ---
 
 ## 7. Taxes
@@ -212,8 +214,8 @@ By executing this agreement online, the subscriber confirms on {{sale.executed_d
 1. Have received, read, and understood this Product Disclosure Statement and the Syndicate Agreement;
 2. Agree to be bound by the Syndicate Agreement and NZTR Rules of Racing;
 3. Understand participation is a leasehold interest with no equity ownership in the horse;
-4. Accept the investment risks outlined; and
-5. Consent to identity verification under New Zealand AML/CFT requirements;
+4. Accept the investment risks outlined;
+5. Consent to identity verification under New Zealand AML/CFT requirements and to the disclosure of their details to NZTR for registration and compliance purposes;
 6. Are 18 years of age or older; and
 7. Are not prohibited under the NZTR Rules of Racing from owning or leasing a racehorse.
 

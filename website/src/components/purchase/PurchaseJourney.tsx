@@ -956,6 +956,35 @@ function OutcomeStep({ result }: { result: 'confirming' | 'complete' | 'exceptio
   )
 }
 
+/** Dev-only viewport toggle for testing desktop modal shell vs mobile full-screen. */
+function DevViewportToggle({ children }: { children: (viewport: 'desktop' | 'mobile') => React.ReactNode }) {
+  const isDev = process.env.NODE_ENV === 'development'
+  const [viewport, setViewport] = useState<'desktop' | 'mobile'>(() => {
+    if (!isDev || typeof window === 'undefined') return 'desktop'
+    return (localStorage.getItem('dev:viewport') as 'desktop' | 'mobile') ?? 'desktop'
+  })
+
+  useEffect(() => {
+    if (!isDev) return
+    localStorage.setItem('dev:viewport', viewport)
+  }, [isDev, viewport])
+
+  if (!isDev) return <>{children('mobile')}</>
+
+  return (
+    <>
+      <button
+        onClick={() => setViewport(v => v === 'desktop' ? 'mobile' : 'desktop')}
+        className="fixed bottom-4 right-4 z-[9999] rounded-lg bg-black/80 px-3 py-2 text-xs text-white backdrop-blur border border-white/10 shadow-lg"
+        aria-label="Toggle dev viewport"
+      >
+        Dev: {viewport} viewport
+      </button>
+      {children(viewport)}
+    </>
+  )
+}
+
 export function PurchaseJourney({
   preview,
   heroUrl,
@@ -1639,194 +1668,780 @@ export function PurchaseJourney({
       : 'text-section-heading font-light leading-display tracking-display text-heading md:text-display'
 
   return (
+    <DevViewportToggle>
+      {viewport => (
+        <Shell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
+          {viewport === 'desktop' ? (
+            <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
+              <div className="w-full max-w-[512px] h-[900px] max-h-[calc(100dvh-2rem)] rounded-3xl border border-border bg-surface overflow-hidden flex flex-col shadow-[0_0_60px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.05)]">
     <Shell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
+
       <section className={presentation === 'modal' ? 'mx-auto w-full max-w-5xl px-6 pb-20 pt-6 md:px-8 md:pt-8' : 'mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20'}>
+
         <div className="flex flex-wrap items-center justify-between gap-4">
+
           {onRequestClose ? (
+
             <button
+
               type="button"
+
               onClick={onRequestClose}
+
               className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+
             >
+
               <span aria-hidden="true">←</span> Close purchase
+
             </button>
+
           ) : (
+
             <Link
+
               href={`/marketplace/${preview.horse.slug}`}
+
               className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+
             >
+
               <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
+
             </Link>
+
           )}
+
           <div className="flex items-center gap-4">
+
             {signedIn ? (
+
               <form action={signOutAction}>
+
                 <input
+
                   type="hidden"
+
                   name="next"
+
                   value={`/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`}
+
                 />
+
                 <button
+
                   type="submit"
+
                   className="label-action min-h-11 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+
                 >
+
                   Sign out
+
                 </button>
+
               </form>
+
             ) : null}
+
             <p className="label-spec text-muted-foreground">Investor checkout</p>
+
           </div>
+
         </div>
+
+
 
         <div className="mt-8 max-w-4xl">
+
           <h1 className={headingClass}>
+
             Your <span className="type-accent text-gold">stake</span> in {preview.horse.legalName}
+
           </h1>
+
           <p className="mt-6 max-w-2xl text-body-small font-light leading-body text-ink">
+
             Review the terms, sign the legal pack and complete identity before the payment step. You can refresh or return without losing recorded acceptance.
+
           </p>
+
         </div>
+
+
 
         {previewMode ? (
+
           <div className="mt-8 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
+
             <label htmlFor="preview-state" className="label-spec text-muted-foreground">
+
               Preview state
+
             </label>
+
             <select
+
               id="preview-state"
+
               value={view}
+
               onChange={(event) => setView(event.target.value as PurchasePreviewState)}
+
               className="min-h-11 rounded-sm border border-border bg-surface px-3 text-body-small text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+
             >
+
               <option value="terms">1 · Terms</option>
+
               <option value="verify">2 · Verify and sign</option>
+
               <option value="kyc-pending">2 · KYC pending</option>
+
               <option value="kyc-failed">2 · KYC failed</option>
+
               <option value="pay">3 · Payment</option>
+
               <option value="payment-declined">3 · Payment declined</option>
+
               <option value="payment-cancelled">3 · Payment cancelled</option>
+
               <option value="pending">Return · Confirming</option>
+
               <option value="complete">Return · Complete</option>
+
               <option value="exception">Return · Exception</option>
+
             </select>
+
           </div>
+
         ) : null}
 
+
+
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12">
+
           <div className="order-1 min-w-0 space-y-8">
+
             <StageProgress stage={stage} />
+
             {stage === 'terms' ? (
+
               <TermsStep
+
                 ladder={ladder}
+
                 offer={resolvedOffer ?? preview.offer}
+
                 refundSentence={resolvedRefundSentence}
+
                 selectedStake={quote.stake}
+
                 quote={quote}
+
                 stakeUpdating={quoteState.updating}
+
                 onSelectStake={selectStake}
+
               />
+
             ) : null}
+
             {stage === 'verify' ? (
+
               <div className="space-y-8">
+
                 {account ? (
+
                   <NameConfirmation
+
                     account={account}
+
                     returnPath={verifyReturnPath()}
+
                     disabled={previewMode}
+
                   />
+
                 ) : null}
+
                 {nameReady ? (
+
                   <VerifyStep
+
                     kycState={kycState}
+
                     identityBusy={identityBusy}
+
                     legalComplete={legalComplete}
+
                     startIdentity={startIdentity}
+
                     recheckIdentity={recheckIdentity}
+
                     documents={documents}
+
                     documentsState={documentsState}
+
                     documentsMessage={documentsMessage}
+
                     pdsRead={pdsRead}
+
                     pdsAccepted={pdsAccepted}
+
                     saRead={saRead}
+
                     saAccepted={saAccepted}
+
                     declarationsAccepted={declarationsAccepted}
+
                     typedSignature={typedSignature}
+
                     signatureReady={signatureReady}
+
                     retryDocuments={() => documentsLoadRef.current = ''}
+
                     setPdsRead={setPdsRead}
+
                     setPdsAccepted={setPdsAccepted}
+
                     setSaRead={setSaRead}
+
                     setSaAccepted={setSaAccepted}
+
                     toggleDeclaration={toggleDeclaration}
+
                     setTypedSignature={setTypedSignature}
+
                   />
+
                 ) : (
+
                   <section className="rounded-lg border border-border bg-surface p-6 md:p-8">
+
                     <h2 className="text-card-heading font-medium text-heading">Confirm your name to continue</h2>
+
                     <p className="mt-3 text-body-small font-light leading-body text-ink">
+
                       The Investor Pack stays locked until your first and last name are confirmed and any identity mismatch is resolved.
+
                     </p>
+
                   </section>
+
                 )}
+
               </div>
+
             ) : null}
+
             {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null} /> : null}
+
             {stage === 'return' && result ? <OutcomeStep result={result} /> : null}
+
           </div>
+
+
 
           <aside className="hidden self-start rounded-lg border border-border bg-surface p-6 shadow-panel lg:sticky lg:top-28 lg:order-2 lg:block">
+
             <PurchaseSummary
+
               preview={preview}
+
               quote={quote}
+
               offer={resolvedOffer ?? preview.offer}
+
               heroUrl={heroUrl}
+
               stage={stage}
+
             />
+
             {action.href ? (
+
               <Link href={action.href} className={`${ACTION_CLASS} mt-7`}>
+
                 {action.label}
+
                 <ArrowIcon />
+
               </Link>
+
             ) : (
+
               <button
+
                 type="button"
+
                 onClick={action.onClick ?? undefined}
+
                 disabled={action.disabled}
+
                 className={`${ACTION_CLASS} mt-7`}
+
               >
+
                 {action.label}
+
                 <ArrowIcon />
+
               </button>
+
             )}
+
             <p className="mt-4 text-center text-micro font-light leading-body text-muted-foreground">
+
               Legal pack {preview.legal.packVersion} · Your acceptance is recorded before payment.
+
             </p>
+
           </aside>
+
         </div>
+
       </section>
 
+
+
       <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border bg-canvas/95 px-4 pt-3 backdrop-blur-md lg:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+
         <div className="mx-auto flex max-w-6xl items-center gap-4">
+
           <div className="min-w-0 flex-1">
+
             <p className="font-mono text-body font-medium text-heading">{formatMoney(quote.initialNzd)}</p>
+
             <p className="label-spec truncate text-muted-foreground">{formatStake(quote.stake)} for {formatMoney(quote.monthlyNzd)} / month</p>
+
           </div>
+
           {action.href ? (
+
             <Link href={action.href} className="label-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
+
               {action.label}
+
             </Link>
+
           ) : (
+
             <button
+
               type="button"
+
               onClick={action.onClick ?? undefined}
+
               disabled={action.disabled}
+
               className="label-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
+
             >
+
               {action.label}
+
             </button>
+
           )}
+
         </div>
+
       </div>
+
     </Shell>
+
+  )
+
+              </div>
+            </div>
+          ) : (
+            <>
+    <Shell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
+
+      <section className={presentation === 'modal' ? 'mx-auto w-full max-w-5xl px-6 pb-20 pt-6 md:px-8 md:pt-8' : 'mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20'}>
+
+        <div className="flex flex-wrap items-center justify-between gap-4">
+
+          {onRequestClose ? (
+
+            <button
+
+              type="button"
+
+              onClick={onRequestClose}
+
+              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+
+            >
+
+              <span aria-hidden="true">←</span> Close purchase
+
+            </button>
+
+          ) : (
+
+            <Link
+
+              href={`/marketplace/${preview.horse.slug}`}
+
+              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+
+            >
+
+              <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
+
+            </Link>
+
+          )}
+
+          <div className="flex items-center gap-4">
+
+            {signedIn ? (
+
+              <form action={signOutAction}>
+
+                <input
+
+                  type="hidden"
+
+                  name="next"
+
+                  value={`/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`}
+
+                />
+
+                <button
+
+                  type="submit"
+
+                  className="label-action min-h-11 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+
+                >
+
+                  Sign out
+
+                </button>
+
+              </form>
+
+            ) : null}
+
+            <p className="label-spec text-muted-foreground">Investor checkout</p>
+
+          </div>
+
+        </div>
+
+
+
+        <div className="mt-8 max-w-4xl">
+
+          <h1 className={headingClass}>
+
+            Your <span className="type-accent text-gold">stake</span> in {preview.horse.legalName}
+
+          </h1>
+
+          <p className="mt-6 max-w-2xl text-body-small font-light leading-body text-ink">
+
+            Review the terms, sign the legal pack and complete identity before the payment step. You can refresh or return without losing recorded acceptance.
+
+          </p>
+
+        </div>
+
+
+
+        {previewMode ? (
+
+          <div className="mt-8 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
+
+            <label htmlFor="preview-state" className="label-spec text-muted-foreground">
+
+              Preview state
+
+            </label>
+
+            <select
+
+              id="preview-state"
+
+              value={view}
+
+              onChange={(event) => setView(event.target.value as PurchasePreviewState)}
+
+              className="min-h-11 rounded-sm border border-border bg-surface px-3 text-body-small text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+
+            >
+
+              <option value="terms">1 · Terms</option>
+
+              <option value="verify">2 · Verify and sign</option>
+
+              <option value="kyc-pending">2 · KYC pending</option>
+
+              <option value="kyc-failed">2 · KYC failed</option>
+
+              <option value="pay">3 · Payment</option>
+
+              <option value="payment-declined">3 · Payment declined</option>
+
+              <option value="payment-cancelled">3 · Payment cancelled</option>
+
+              <option value="pending">Return · Confirming</option>
+
+              <option value="complete">Return · Complete</option>
+
+              <option value="exception">Return · Exception</option>
+
+            </select>
+
+          </div>
+
+        ) : null}
+
+
+
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12">
+
+          <div className="order-1 min-w-0 space-y-8">
+
+            <StageProgress stage={stage} />
+
+            {stage === 'terms' ? (
+
+              <TermsStep
+
+                ladder={ladder}
+
+                offer={resolvedOffer ?? preview.offer}
+
+                refundSentence={resolvedRefundSentence}
+
+                selectedStake={quote.stake}
+
+                quote={quote}
+
+                stakeUpdating={quoteState.updating}
+
+                onSelectStake={selectStake}
+
+              />
+
+            ) : null}
+
+            {stage === 'verify' ? (
+
+              <div className="space-y-8">
+
+                {account ? (
+
+                  <NameConfirmation
+
+                    account={account}
+
+                    returnPath={verifyReturnPath()}
+
+                    disabled={previewMode}
+
+                  />
+
+                ) : null}
+
+                {nameReady ? (
+
+                  <VerifyStep
+
+                    kycState={kycState}
+
+                    identityBusy={identityBusy}
+
+                    legalComplete={legalComplete}
+
+                    startIdentity={startIdentity}
+
+                    recheckIdentity={recheckIdentity}
+
+                    documents={documents}
+
+                    documentsState={documentsState}
+
+                    documentsMessage={documentsMessage}
+
+                    pdsRead={pdsRead}
+
+                    pdsAccepted={pdsAccepted}
+
+                    saRead={saRead}
+
+                    saAccepted={saAccepted}
+
+                    declarationsAccepted={declarationsAccepted}
+
+                    typedSignature={typedSignature}
+
+                    signatureReady={signatureReady}
+
+                    retryDocuments={() => documentsLoadRef.current = ''}
+
+                    setPdsRead={setPdsRead}
+
+                    setPdsAccepted={setPdsAccepted}
+
+                    setSaRead={setSaRead}
+
+                    setSaAccepted={setSaAccepted}
+
+                    toggleDeclaration={toggleDeclaration}
+
+                    setTypedSignature={setTypedSignature}
+
+                  />
+
+                ) : (
+
+                  <section className="rounded-lg border border-border bg-surface p-6 md:p-8">
+
+                    <h2 className="text-card-heading font-medium text-heading">Confirm your name to continue</h2>
+
+                    <p className="mt-3 text-body-small font-light leading-body text-ink">
+
+                      The Investor Pack stays locked until your first and last name are confirmed and any identity mismatch is resolved.
+
+                    </p>
+
+                  </section>
+
+                )}
+
+              </div>
+
+            ) : null}
+
+            {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null} /> : null}
+
+            {stage === 'return' && result ? <OutcomeStep result={result} /> : null}
+
+          </div>
+
+
+
+          <aside className="hidden self-start rounded-lg border border-border bg-surface p-6 shadow-panel lg:sticky lg:top-28 lg:order-2 lg:block">
+
+            <PurchaseSummary
+
+              preview={preview}
+
+              quote={quote}
+
+              offer={resolvedOffer ?? preview.offer}
+
+              heroUrl={heroUrl}
+
+              stage={stage}
+
+            />
+
+            {action.href ? (
+
+              <Link href={action.href} className={`${ACTION_CLASS} mt-7`}>
+
+                {action.label}
+
+                <ArrowIcon />
+
+              </Link>
+
+            ) : (
+
+              <button
+
+                type="button"
+
+                onClick={action.onClick ?? undefined}
+
+                disabled={action.disabled}
+
+                className={`${ACTION_CLASS} mt-7`}
+
+              >
+
+                {action.label}
+
+                <ArrowIcon />
+
+              </button>
+
+            )}
+
+            <p className="mt-4 text-center text-micro font-light leading-body text-muted-foreground">
+
+              Legal pack {preview.legal.packVersion} · Your acceptance is recorded before payment.
+
+            </p>
+
+          </aside>
+
+        </div>
+
+      </section>
+
+
+
+      <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border bg-canvas/95 px-4 pt-3 backdrop-blur-md lg:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+
+        <div className="mx-auto flex max-w-6xl items-center gap-4">
+
+          <div className="min-w-0 flex-1">
+
+            <p className="font-mono text-body font-medium text-heading">{formatMoney(quote.initialNzd)}</p>
+
+            <p className="label-spec truncate text-muted-foreground">{formatStake(quote.stake)} for {formatMoney(quote.monthlyNzd)} / month</p>
+
+          </div>
+
+          {action.href ? (
+
+            <Link href={action.href} className="label-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
+
+              {action.label}
+
+            </Link>
+
+          ) : (
+
+            <button
+
+              type="button"
+
+              onClick={action.onClick ?? undefined}
+
+              disabled={action.disabled}
+
+              className="label-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
+
+            >
+
+              {action.label}
+
+            </button>
+
+          )}
+
+        </div>
+
+      </div>
+
+    </Shell>
+
+  )
+
+            </>
+          )}
+        </Shell>
+      )}
+    </DevViewportToggle>
   )
 }

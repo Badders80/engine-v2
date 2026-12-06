@@ -24,11 +24,21 @@ export const BUY_FLOW_REFUND_SENTENCE =
   'If the horse is retired or the lease ends early, the leaseholder receives a pro-rata refund of the unused lease fee for the full months remaining.'
 
 /**
- * The canonical SA declarations. Schedule 2 and checkout must use this wording.
+ * The 4 NZTR declarations for the Syndicate Agreement.
+ * Legacy port from purchase-flow-modal.tsx — exactly 4 declarations per NZTR rules.
+ */
+export const NZTR_DECLARATIONS = [
+  'I am at least 18 years of age.',
+  'I am not subject to any racing disqualification or exclusion order.',
+  'I have provided verified proof of identity acceptable to the Syndicate Manager.',
+  'I understand participation is strictly as a leaseholder and confers no direct ownership.',
+] as const
+
+/**
+ * @deprecated Use NZTR_DECLARATIONS instead. Kept for backward compatibility during migration.
  */
 export const BUY_FLOW_SA_DECLARATIONS = [
-  'I am at least 18 years of age.',
-  'I am not subject to any racing disqualification, exclusion order, or ban under NZTR rules.',
+  ...NZTR_DECLARATIONS,
   'I am acquiring the stake as the true beneficial owner.',
   'I accept Evolution Stables Ltd as the syndicate manager and agree to be bound by the NZTR Rules of Racing and Welfare Guidelines.',
   'I understand that participation is a fixed-term leasehold interest and does not confer direct equity ownership.',
@@ -106,8 +116,8 @@ export function requireInvestorSplit(investorSplit: number | null): number {
 }
 
 /**
- * Verifies that the buyer has ticked PDS acceptance, SA acceptance, and all seven
- * mandatory SA declarations before advancing past Screen 2 (`PLAN.md:232`).
+ * Verifies that the buyer has ticked PDS acceptance, SA acceptance, and all four
+ * NZTR declarations before advancing past Screen 2 (`PLAN.md:232`).
  */
 export function allDocumentsAccepted(input: {
   pdsAccepted: boolean
@@ -121,7 +131,7 @@ export function allDocumentsAccepted(input: {
   if (typed === '') return false
   if (input.fullName !== undefined && typed !== input.fullName.trim()) return false
   const accepted = new Set(input.declarationsAccepted)
-  return BUY_FLOW_SA_DECLARATIONS.every((declaration) => accepted.has(declaration))
+  return NZTR_DECLARATIONS.every((declaration) => accepted.has(declaration))
 }
 
 function resolveEngineBaseUrl(baseUrl?: string): string {

@@ -6,7 +6,7 @@
  * as the price authority once the flow is implemented.
  */
 
-export const PURCHASE_STAGES = ['terms', 'verify', 'pay'] as const
+export const PURCHASE_STAGES = ['terms', 'accept', 'kyc', 'pay', 'confirm'] as const
 export type PurchaseStage = (typeof PURCHASE_STAGES)[number]
 
 export type PurchaseStageView =
@@ -20,8 +20,10 @@ export type PurchasePaymentState = 'ready' | 'declined' | 'cancelled'
 
 export type PurchasePreviewState =
   | 'terms'
-  | 'verify'
+  | 'accept'
+  | 'kyc'
   | 'kyc-pending'
+  | 'kyc-verified'
   | 'kyc-failed'
   | 'pay'
   | 'payment-declined'
@@ -45,9 +47,12 @@ export type PurchasePreview = {
     trainer: string
   }
   offer: {
+    horseName: string
+    slug: string
     listedStake: number
     remainingStake: number
     minimumStake: number
+    maximumStake?: number
     step: number
     investorSplit: number
     campaignEnd: string
@@ -62,6 +67,24 @@ export type PurchasePreview = {
   refundSentence: string
 }
 
+const PREVIEW_MIN_STAKE = 0.1
+const PREVIEW_MAX_STAKE = 4.5
+const PREVIEW_STEP = 0.1
+const PREVIEW_RATE_PER_PERCENT = 65
+
+const PREVIEW_QUOTES: StakeQuote[] = Array.from(
+  { length: Math.round((PREVIEW_MAX_STAKE - PREVIEW_MIN_STAKE) / PREVIEW_STEP) + 1 },
+  (_, index) => {
+    const stake = Number((PREVIEW_MIN_STAKE + index * PREVIEW_STEP).toFixed(1))
+    const monthlyNzd = Math.ceil(PREVIEW_RATE_PER_PERCENT * stake)
+    return {
+      stake,
+      monthlyNzd,
+      initialNzd: monthlyNzd * 5,
+    }
+  },
+)
+
 export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
   dslId: 'ff316bf4-dce2-4160-b502-c89b58adf632',
   horse: {
@@ -71,31 +94,23 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
     trainer: 'Kevin & Stephen Gray',
   },
   offer: {
+    horseName: 'Mulan The Brave (NZ)',
+    slug: 'mulan-the-brave',
     listedStake: 5,
     remainingStake: 5,
-    minimumStake: 0.5,
-    step: 0.5,
+    minimumStake: PREVIEW_MIN_STAKE,
+    maximumStake: PREVIEW_MAX_STAKE,
+    step: PREVIEW_STEP,
     investorSplit: 75,
-    campaignEnd: 'Jun 2027',
-    retailPerPercentMonth: 65,
+    campaignEnd: 'Jun 2028',
+    retailPerPercentMonth: PREVIEW_RATE_PER_PERCENT,
   },
   legal: {
     packVersion: '1.0.4',
     pdsVersion: '1.0.4',
     saVersion: '1.0.4',
   },
-  quotes: [
-    { stake: 0.5, monthlyNzd: 33, initialNzd: 163 },
-    { stake: 1, monthlyNzd: 65, initialNzd: 325 },
-    { stake: 1.5, monthlyNzd: 98, initialNzd: 488 },
-    { stake: 2, monthlyNzd: 130, initialNzd: 650 },
-    { stake: 2.5, monthlyNzd: 163, initialNzd: 813 },
-    { stake: 3, monthlyNzd: 195, initialNzd: 975 },
-    { stake: 3.5, monthlyNzd: 228, initialNzd: 1138 },
-    { stake: 4, monthlyNzd: 260, initialNzd: 1300 },
-    { stake: 4.5, monthlyNzd: 293, initialNzd: 1463 },
-    { stake: 5, monthlyNzd: 325, initialNzd: 1625 },
-  ],
+  quotes: PREVIEW_QUOTES,
   refundSentence:
     'If the horse is retired or the lease ends early, the leaseholder receives a pro-rata refund of the unused lease fee for the full months remaining.',
 }
@@ -103,8 +118,10 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
 export function viewFromSearch(value: string | undefined): PurchasePreviewState {
   const allowed: readonly PurchasePreviewState[] = [
     'terms',
-    'verify',
+    'accept',
+    'kyc',
     'kyc-pending',
+    'kyc-verified',
     'kyc-failed',
     'pay',
     'payment-declined',

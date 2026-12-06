@@ -75,10 +75,9 @@ function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSumma
   return {
     status: listing.status,
     price: `$${String(listing.retailMonthlyPerPercent)}`,
-    priceUnit: 'per month per 1%',
+    priceUnit: 'per month',
+    priceBasis: 'per 1.0%',
     investorReturn: splitDisplay,
-    listedStake: `${String(listing.listedStake)}%`,
-    expiry: formatMonthYear(listing.endDate),
     ctaLabel: ctaLabelForStatus(listing.status, listing.stakeRemaining),
     ctaHref: signedIn
       ? `/marketplace/${listing.horse.slug}/invest?view=terms`
@@ -129,6 +128,8 @@ function purchasePreviewForListing(listing: Listing): PurchasePreview {
       barnName: listing.horse.legalName.replace(/\s*\(NZ\)\s*$/i, ''),
     },
     offer: {
+      horseName: listing.horse.legalName,
+      slug: listing.horse.slug,
       listedStake: listing.listedStake,
       remainingStake: listing.stakeRemaining,
       minimumStake: listing.minStake,
@@ -147,7 +148,7 @@ function purchasePreviewForListing(listing: Listing): PurchasePreview {
   }
 }
 
-function renderPurchaseControl(listing: Listing) {
+function renderPurchaseControl(listing: Listing, signedIn: boolean) {
   const buyEnabled = canRenderBuyNow(
     listing.status,
     process.env[WEBSITE_BUY_ENABLED_ENV],
@@ -158,7 +159,12 @@ function renderPurchaseControl(listing: Listing) {
   return (
     <PurchaseModalTrigger
       listingId={listing.id}
-      label="Buy Now"
+      label="Become an Owner"
+      mobileHref={
+        signedIn
+          ? `/marketplace/${listing.horse.slug}/invest?view=terms`
+          : `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`
+      }
       className="label-action flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-gold px-6 py-3 text-on-gold transition duration-hover hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
     />
   )
@@ -238,7 +244,7 @@ export default async function HorsePage({
   const railEntries = listings.map((listing) => ({
     id: listing.id,
     offer: buildOfferSummary(listing, signedIn),
-    buyFlow: renderPurchaseControl(listing),
+    buyFlow: renderPurchaseControl(listing, signedIn),
   }))
 
   const primaryOffer = railEntries[0]?.offer ?? buildOfferSummary(primary, signedIn)
@@ -253,7 +259,7 @@ export default async function HorsePage({
     ),
   }))
   const initialOpen = signedIn && search.buy === '1'
-  const mobileBuyFlow = renderPurchaseControl(primary)
+  const mobileBuyFlow = renderPurchaseControl(primary, signedIn)
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -314,7 +320,7 @@ export default async function HorsePage({
           </div>
 
           <div
-            className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12"
+            className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-12"
             data-reveal
             data-reveal-mode="fade"
           >

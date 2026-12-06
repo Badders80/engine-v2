@@ -1,14 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouter } from 'next/navigation'
 
 import { withPurchaseModal } from '../../lib/purchaseModal'
 import type { PurchasePreview } from '../../lib/purchasePreview'
-import {
-  PurchaseJourney,
-  type PurchaseAccountSummary,
-} from './PurchaseJourney'
+import { PurchaseJourney, type PurchaseAccountSummary } from './PurchaseJourney'
+import { holdBeat } from '../../lib/beatTiming'
 
 export type PurchaseModalEntry = {
   listingId: string
@@ -28,17 +27,25 @@ const FOCUSABLE_SELECTOR = [
 export function PurchaseModalTrigger({
   listingId,
   label,
+  mobileHref,
   className,
 }: {
   listingId: string
   label: string
+  mobileHref?: string
   className: string
 }) {
+  const router = useRouter()
+
   return (
     <button
       type="button"
       data-purchase-trigger={listingId}
       onClick={() => {
+        if (mobileHref && window.matchMedia('(max-width: 1023px)').matches) {
+          router.push(mobileHref)
+          return
+        }
         window.dispatchEvent(
           new CustomEvent('open-purchase-modal', { detail: { listingId } }),
         )
@@ -71,6 +78,7 @@ export function PurchaseModalHost({
   const panelRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const openedByHistoryRef = useRef(false)
+  const modalOpenStartedRef = useRef<number>(0)
   const selected = entries.find((entry) => entry.listingId === selectedListingId) ?? entries[0]
 
   function askForEntryGate() {
@@ -78,7 +86,7 @@ export function PurchaseModalHost({
     window.dispatchEvent(new CustomEvent('open-entry-gate', { detail: { returnPath: next } }))
   }
 
-  function openPurchaseModal(listingId: string) {
+  const openPurchaseModal = useCallback(async (listingId: string) => {
     if (!signedIn) {
       askForEntryGate()
       return
@@ -86,6 +94,7 @@ export function PurchaseModalHost({
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null
     setSelectedListingId(listingId)
+    modalOpenStartedRef.current = Date.now()
     setOpen(true)
     const alreadyOpen = new URLSearchParams(window.location.search).get('buy') === '1'
     if (!alreadyOpen) {
@@ -97,7 +106,9 @@ export function PurchaseModalHost({
         `${window.location.pathname}${search}${window.location.hash}`,
       )
     }
-  }
+    // Beat hold: paint + hold MIN_BEAT_MS so the modal open is readable, not a flash
+    await holdBeat(modalOpenStartedRef.current)
+  }, [signedIn])
 
   function requestClose() {
     setOpen(false)
@@ -130,15 +141,15 @@ export function PurchaseModalHost({
   useEffect(() => {
     if (!initialOpen || !signedIn || entries.length === 0) return
     setSelectedListingId(initialListingId ?? entries[0].listingId)
-    setOpen(true)
-  }, [entries, initialListingId, initialOpen, signedIn])
+    openPurchaseModal(initialListingId ?? entries[0].listingId)
+  }, [entries, initialListingId, initialOpen, signedIn, openPurchaseModal])
 
   useEffect(() => {
     function handlePopState() {
       const wantsOpen = new URLSearchParams(window.location.search).get('buy') === '1'
       if (wantsOpen && signedIn) {
         setSelectedListingId((current) => current || initialListingId || entries[0]?.listingId || '')
-        setOpen(true)
+        openPurchaseModal(initialListingId ?? entries[0].listingId)
       } else {
         openedByHistoryRef.current = false
         setOpen(false)
@@ -146,7 +157,7 @@ export function PurchaseModalHost({
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
-  }, [entries, initialListingId, signedIn])
+  }, [entries, initialListingId, signedIn, openPurchaseModal])
 
   useEffect(() => {
     if (!open) return
@@ -212,22 +223,10 @@ export function PurchaseModalHost({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="purchase-dialog-title"
+        aria-label="Complete your investment"
         tabIndex={-1}
-        className="h-dvh w-full overflow-y-auto border-border bg-canvas shadow-modal outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-5xl sm:rounded-lg sm:border"
+        className="h-dvh w-full overflow-y-auto border-border bg-canvas shadow-modal outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[512px] sm:rounded-lg sm:border"
       >
-        <div className="sticky top-0 z-local flex items-center justify-between gap-4 border-b border-border bg-canvas/95 px-5 py-3 backdrop-blur-md md:px-8">
-          <p id="purchase-dialog-title" className="label-eyebrow text-gold">
-            Complete your investment
-          </p>
-          <button
-            type="button"
-            onClick={requestClose}
-            className="label-action min-h-11 rounded-pill border border-border px-4 py-2 text-muted-foreground transition-colors duration-hover hover:border-edge hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-          >
-            Close
-          </button>
-        </div>
         <PurchaseJourney
           preview={selected.preview}
           heroUrl={selected.heroUrl}

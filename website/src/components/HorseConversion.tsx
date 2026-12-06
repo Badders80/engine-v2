@@ -10,9 +10,8 @@ export type HorseOfferSummary = {
   status: DslStatus
   price: string
   priceUnit: string
+  priceBasis: string
   investorReturn: string | null
-  listedStake: string
-  expiry: string | null
   ctaLabel: string
   ctaHref: string
 }
@@ -57,7 +56,7 @@ export function HorseOfferRail({
   return (
     <aside
       id="offer"
-      className="rounded-lg border border-border bg-surface p-6 shadow-panel md:p-7 lg:sticky lg:top-28"
+      className="rounded-lg border border-border bg-surface p-6 shadow-panel md:p-7 lg:sticky lg:top-28 lg:w-[300px]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="label-eyebrow text-muted-foreground">Digital syndication</p>
@@ -73,9 +72,12 @@ export function HorseOfferRail({
           <p className="label-spec text-spot-mint">Price</p>
           <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
             {offer.price}
+            <span className="ml-2 text-body-small font-light text-muted-foreground">
+              {offer.priceUnit}
+            </span>
           </p>
           <p className="mt-1.5 text-body-small font-light text-muted-foreground">
-            {offer.priceUnit}
+            {offer.priceBasis}
           </p>
         </div>
 
@@ -92,24 +94,7 @@ export function HorseOfferRail({
         ) : null}
       </div>
 
-      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-4 border-y border-border py-4">
-        <div>
-          <dt className="label-spec text-muted-foreground">Listed stake</dt>
-          <dd className="mt-1 whitespace-nowrap font-mono text-body-small font-light text-heading">
-            {offer.listedStake}
-          </dd>
-        </div>
-        {offer.expiry ? (
-          <div>
-            <dt className="label-spec text-muted-foreground">Campaign term</dt>
-            <dd className="mt-1 whitespace-nowrap font-mono text-body-small font-light text-heading">
-              Through {offer.expiry}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-
-      <ul className="mt-6 space-y-5">
+      <ul className="mt-7 space-y-5">
         <li className="flex items-start gap-3">
           <span className="mt-1">
             <StableAccessIcon />
@@ -128,7 +113,7 @@ export function HorseOfferRail({
           <div>
             <p className="text-body-small font-medium text-heading">Real-time Updates</p>
             <p className="mt-1 text-body-small font-light leading-body text-muted-foreground">
-              Audio and video reports from the stable through the campaign.
+              Weekly audio and video reports from trainer Stephen Gray.
             </p>
           </div>
         </li>
@@ -139,9 +124,9 @@ export function HorseOfferRail({
       ) : (
         <Link
           href={offer.ctaHref}
-          className="label-action mt-7 flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-heading px-6 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          className="label-action mt-7 flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-gold px-6 py-3 text-on-gold transition-colors duration-hover hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
         >
-          {offer.ctaLabel}
+          BECOME AN OWNER
           <span aria-hidden="true">→</span>
         </Link>
       )}
@@ -174,14 +159,16 @@ export function HorseMobileBar({
       <div className="mx-auto flex max-w-6xl items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-body font-medium text-heading">{offer.price}</p>
-          <p className="label-spec truncate text-muted-foreground">{offer.priceUnit}</p>
+          <p className="label-spec truncate text-muted-foreground">
+            {offer.priceUnit} {offer.priceBasis}
+          </p>
         </div>
         {buyFlow ?? (
           <Link
             href={offer.ctaHref}
-            className="label-action flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            className="label-action flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-gold px-5 py-3 text-on-gold transition-colors duration-hover hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           >
-            {offer.ctaLabel}
+            BECOME AN OWNER
             <span aria-hidden="true">→</span>
           </Link>
         )}

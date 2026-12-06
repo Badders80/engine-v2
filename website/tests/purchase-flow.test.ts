@@ -26,6 +26,7 @@ import {
   allDocumentsAccepted,
   BUY_FLOW_REFUND_SENTENCE,
   BUY_FLOW_SA_DECLARATIONS,
+  NZTR_DECLARATIONS,
   canRenderBuyNow,
   postEngineCheckout,
   postEngineIdentity,
@@ -122,21 +123,30 @@ describe('Step 8b — five-screen BuyFlowModal and Buy Now gate', () => {
     expect(() => requireInvestorSplit(null)).toThrow(/investor_split/)
   })
 
-  it('requires PDS acceptance, SA acceptance, and all seven canonical SA declarations', () => {
+  it('requires PDS acceptance, SA acceptance, and all 4 NZTR declarations', () => {
+    expect(NZTR_DECLARATIONS).toEqual([
+      'I am at least 18 years of age.',
+      'I am not subject to any racing disqualification or exclusion order.',
+      'I have provided verified proof of identity acceptable to the Syndicate Manager.',
+      'I understand participation is strictly as a leaseholder and confers no direct ownership.',
+    ])
     expect(BUY_FLOW_SA_DECLARATIONS).toEqual([
       'I am at least 18 years of age.',
-      'I am not subject to any racing disqualification, exclusion order, or ban under NZTR rules.',
+      'I am not subject to any racing disqualification or exclusion order.',
+      'I have provided verified proof of identity acceptable to the Syndicate Manager.',
+      'I understand participation is strictly as a leaseholder and confers no direct ownership.',
       'I am acquiring the stake as the true beneficial owner.',
       'I accept Evolution Stables Ltd as the syndicate manager and agree to be bound by the NZTR Rules of Racing and Welfare Guidelines.',
       'I understand that participation is a fixed-term leasehold interest and does not confer direct equity ownership.',
       'I will complete identity verification before payment.',
       'I will provide proof of address when requested by the Syndicate Manager.',
     ])
+    // allDocumentsAccepted now only checks NZTR_DECLARATIONS (4 declarations)
     expect(
       allDocumentsAccepted({
         pdsAccepted: true,
         saAccepted: true,
-        declarationsAccepted: BUY_FLOW_SA_DECLARATIONS.slice(0, 6),
+        declarationsAccepted: NZTR_DECLARATIONS.slice(0, 3),
         typedSignature: 'Test Investor',
       }),
     ).toBe(false)
@@ -145,7 +155,7 @@ describe('Step 8b — five-screen BuyFlowModal and Buy Now gate', () => {
       allDocumentsAccepted({
         pdsAccepted: true,
         saAccepted: true,
-        declarationsAccepted: [...BUY_FLOW_SA_DECLARATIONS],
+        declarationsAccepted: [...NZTR_DECLARATIONS],
         typedSignature: 'Test Investor',
       }),
     ).toBe(true)

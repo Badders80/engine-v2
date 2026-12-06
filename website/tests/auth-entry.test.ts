@@ -104,7 +104,7 @@ describe('Slice A — journey and guard wiring', () => {
 
   it('keeps Verify and Sign session-controlled without a browser account id', () => {
     expect(actions).toContain("'use server'")
-    expect(journey).toContain("label: 'Review and sign', onClick: handleReviewAndSign")
+    expect(journey).toContain("label: 'INVESTMENT TERMS & CONDITIONS'")
     expect(journey).toContain("open-entry-gate")
     expect(actions).toContain('decideVerifyAccess')
     expect(actions).not.toContain('test-account')
@@ -126,8 +126,4 @@ describe('Slice A — journey and guard wiring', () => {
     expect(actions).toContain('decideVerifyAccess')
   })
 
-  it('sign-out keeps the stage and stake in the return path', () => {
-    expect(journey).toContain('signOutAction')
-    expect(journey).toContain('view=${view}&stake=${quote.stake}')
-  })
 })

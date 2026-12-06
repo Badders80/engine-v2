@@ -39,7 +39,9 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('function verifyReturnPath(): string')
     expect(journey).toContain("params.set('view', 'accept')")
     expect(journey).toContain("setView('accept')")
-    expect(journey).toContain("if (view !== 'accept' || previewMode || !signedIn) return")
+    expect(journey).toContain(
+      "stage !== 'accept' && stage !== 'kyc' && stage !== 'pay'",
+    )
     // The desktop modal keeps the horse route; only the mobile route is an
     // `/invest` path, so the modal URL is never overwritten with `/invest`.
     expect(journey).toContain("params.set('buy', '1')")
@@ -49,7 +51,7 @@ describe('purchase journey 09A foundation contract', () => {
   })
 
   it('uses view=kyc for identity return and consolidates every active stage', () => {
-    expect(journey).toContain('/invest?view=kyc&stake=')
+    expect(journey).toContain("purchaseStatePath('kyc'")
     expect(journey).toContain("case 'terms':")
     expect(journey).toContain("case 'accept':")
     expect(journey).toContain("case 'kyc':")
@@ -78,7 +80,7 @@ describe('purchase journey 09A foundation contract', () => {
     for (const component of [
       'Step1Terms',
       'Step2Documents',
-      'IdentityGate',
+      'Step3Kyc',
       'PayStep',
       'OutcomeStep',
       'PurchaseSummary',
@@ -212,5 +214,38 @@ describe('purchase journey 09D — Step 2 contract', () => {
   it('keeps the acceptance CTA disabled until the pack is accepted', () => {
     expect(journey).toContain("label: 'Accept & Complete'")
     expect(journey).toContain('disabled: !legalComplete')
+  })
+})
+
+describe('purchase journey 09E — Step 3 identity gate', () => {
+  const step3 = read('src/components/purchase/Step3Kyc.tsx')
+  const journey = read('src/components/purchase/PurchaseJourney.tsx')
+
+  it('extracts the Step 3 identity gate with its four states', () => {
+    expect(journey).toContain("import { Step3Kyc } from './Step3Kyc'")
+    expect(journey).not.toContain('function IdentityGate')
+    expect(step3).toContain('export function Step3Kyc')
+    expect(step3).toContain('Open Stripe Identity')
+    expect(step3).toContain('StatusBadge')
+    // One action per state, and it lives in the journey's sticky footer.
+    expect(journey).toContain("label: 'Start identity verification'")
+    expect(journey).toContain("label: 'Check status'")
+  })
+
+  it('starts Stripe Identity only from the landing CTA', () => {
+    expect(journey).toContain("fetch('/api/purchase/identity'")
+    // The identity start is a handoff, not a navigation. Only the checkout
+    // (Step 4) may still redirect the browser to Stripe.
+    expect(journey).not.toContain('window.location.assign(data.outcome.verificationUrl)')
+  })
+
+  it('returns the identity to view=kyc with the stake and the modal context', () => {
+    expect(journey).toContain("purchaseStatePath('kyc'")
+    const retiredVerifyView = ['view', 'verify'].join('=')
+    expect(journey).not.toContain(retiredVerifyView)
+  })
+
+  it('hydrates the signed acceptance on the accept, kyc and pay steps', () => {
+    expect(journey).toContain("stage !== 'accept' && stage !== 'kyc' && stage !== 'pay'")
   })
 })

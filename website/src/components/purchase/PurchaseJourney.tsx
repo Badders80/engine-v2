@@ -23,6 +23,8 @@ import StatusBadge from '../StatusBadge'
 import NameConfirmation from './NameConfirmation'
 import { Step1Terms } from './Step1Terms'
 import { Step2Documents } from './Step2Documents'
+import { Step3Kyc } from './Step3Kyc'
+import { ACTION_CLASS, SECONDARY_CLASS } from './purchaseStyles'
 import { signOutAction } from '../../app/login/actions'
 
 export type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
@@ -178,24 +180,10 @@ type PurchaseJourneyProps = {
   onRequestClose?: () => void
 }
 
-const ACTION_CLASS =
-  'label-action inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-heading px-6 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45'
-
-const SECONDARY_CLASS =
-  'label-action inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-border/60 px-5 py-3 text-heading transition-colors duration-hover hover:border-heading/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45'
-
 function ArrowIcon() {
   return (
     <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" d="M4 10h12M11 5l5 5-5 5" />
-    </svg>
-  )
-}
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="m4 10 4 4 8-9" />
     </svg>
   )
 }
@@ -386,105 +374,6 @@ function PurchaseSummary({
     </div>
   )
 }
-/**
- * Step 3 — the identity gate.
- *
- * The documents and their acceptance live in `Step2Documents`; this is only
- * the identity check that follows the signed pack.
- */
-function IdentityGate({
-  kycState,
-  identityBusy,
-  legalComplete,
-  startIdentity,
-  recheckIdentity,
-  documentsMessage,
-}: {
-  kycState: PurchaseKycState
-  identityBusy: boolean
-  legalComplete: boolean
-  startIdentity: () => void
-  recheckIdentity: () => void
-  documentsMessage: string | null
-}) {
-  return (
-    <section
-      className="rounded-lg border border-border bg-surface p-5"
-      aria-labelledby="identity-gate-heading"
-    >
-      <h2
-        id="identity-gate-heading"
-        className="text-card-heading font-light leading-heading text-heading"
-      >
-        Identity verification
-      </h2>
-      <p className="mt-2 text-body-small font-light leading-body text-ink">
-        Identity confirms your identity once. Your legal acceptance remains attached if you leave and
-        return.
-      </p>
-
-      {kycState === 'verification-pending' ? (
-        <p className="mt-3 text-body-small font-light leading-body text-ink">
-          Verification is in progress. You can safely leave this page and return when Stripe has
-          completed the check, then use Check status.
-        </p>
-      ) : null}
-      {kycState === 'failed' ? (
-        <p className="mt-3 text-body-small font-light leading-body text-ink">
-          We could not verify your identity automatically. An operator resolves this manually; use
-          Check status after the review.
-        </p>
-      ) : null}
-      {kycState === 'verified' ? (
-        <p className="mt-3 text-body-small font-light leading-body text-ink">
-          Your identity is verified. You can continue to the payment summary.
-        </p>
-      ) : null}
-
-      <div className="mt-5 flex flex-wrap gap-3">
-        {kycState === 'required' ? (
-          <button
-            type="button"
-            onClick={startIdentity}
-            disabled={identityBusy || !legalComplete}
-            className={SECONDARY_CLASS}
-          >
-            {identityBusy ? 'Starting identity…' : 'Start identity verification'}
-            <ArrowIcon />
-          </button>
-        ) : null}
-        {kycState === 'verification-pending' || kycState === 'failed' ? (
-          <button
-            type="button"
-            onClick={recheckIdentity}
-            disabled={identityBusy}
-            className={SECONDARY_CLASS}
-          >
-            {identityBusy ? 'Checking…' : 'Check status'}
-            <ArrowIcon />
-          </button>
-        ) : null}
-        {kycState === 'verified' ? (
-          <span className="inline-flex min-h-11 items-center gap-2 text-body-small font-medium text-heading">
-            <CheckIcon /> Identity complete
-          </span>
-        ) : null}
-      </div>
-
-      {documentsMessage !== null &&
-      kycState !== 'verification-pending' &&
-      kycState !== 'failed' ? (
-        <div
-          role="alert"
-          className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3"
-        >
-          <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
-        </div>
-      ) : null}
-    </section>
-  )
-}
-
 function PayStep({
   offer,
   quote,
@@ -799,6 +688,12 @@ export function PurchaseJourney({
 
   const [kycOverride, setKycOverride] = useState<AccountKycSummary | null>(null)
   const [identityBusy, setIdentityBusy] = useState(false)
+  // — Slice 09E: the Stripe Identity session is a handoff, not a redirect. The
+  // buyer leaves this page only when they choose to open it.
+  const [identitySession, setIdentitySession] = useState<{
+    url: string
+    sessionId: string | null
+  } | null>(null)
 
   async function startIdentity() {
     if (!documents || !signedIn || account === null || !nameReady || identityBusy) return
@@ -810,7 +705,9 @@ export function PurchaseJourney({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           slug: preview.horse.slug,
-          returnPath: `/marketplace/${preview.horse.slug}/invest?view=kyc&stake=${String(quote.stake)}`,
+          // — Slice 09E: the identity returns to the step it left, on the same
+          // route the buyer is already on, with the stake and the modal context.
+          returnPath: purchaseStatePath('kyc', quote.stake),
           acceptance: {
             pdsAccepted: pdsAccepted,
             saAccepted: saAccepted,
@@ -823,7 +720,9 @@ export function PurchaseJourney({
       const data = (await response.json().catch(() => null)) as {
         ok?: boolean
         reason?: string
-        outcome?: { status: 'verified' } | { status: 'verification_required'; verificationUrl: string }
+        outcome?:
+          | { status: 'verified' }
+          | { status: 'verification_required'; verificationUrl: string; verificationSessionId?: string }
       } | null
       if (!response.ok || !data || data.ok !== true || data.outcome === undefined) {
         setDocumentsMessage(
@@ -833,10 +732,14 @@ export function PurchaseJourney({
       }
       if (data.outcome.status === 'verification_required') {
         setKycOverride(KYC_PENDING)
-        window.location.assign(data.outcome.verificationUrl)
+        setIdentitySession({
+          url: data.outcome.verificationUrl,
+          sessionId: data.outcome.verificationSessionId ?? null,
+        })
         return
       }
       setKycOverride('verified')
+      setIdentitySession(null)
       setView('pay')
     } catch {
       setDocumentsMessage('identity verification could not start right now')
@@ -902,6 +805,7 @@ export function PurchaseJourney({
       } | null
       if (!response.ok || !data || data.ok !== true || typeof data.kycStatus !== 'string') return
       setKycOverride(data.kycStatus as AccountKycSummary)
+      if (data.kycStatus === 'verified') setIdentitySession(null)
       setAccount((previous) =>
         previous === null
           ? previous
@@ -1111,7 +1015,12 @@ export function PurchaseJourney({
   }, [account, nameReady, preview.dslId, previewMode, signedIn])
 
   useEffect(() => {
-    if (view !== 'accept' || previewMode || !signedIn) return
+    // — Slice 09E: the identity and payment steps reload the pack so the
+    // persisted acceptance (stake, document hashes, the 4 declarations and the
+    // confirmed-name attestation) is restored after a Stripe redirect.
+    const stage = currentStage(view)
+    if (stage !== 'accept' && stage !== 'kyc' && stage !== 'pay') return
+    if (previewMode || !signedIn) return
     const stake = quoteState.quote?.stake
     if (stake === undefined) return
     // Stake-keyed identity only: a pending→ready transition must not re-arm
@@ -1271,7 +1180,7 @@ export function PurchaseJourney({
         return { label: 'Start identity verification', onClick: startIdentity, href: null, disabled: identityBusy }
       }
       if (kycState === 'verification-pending') {
-        return { label: 'Check verification', onClick: recheckIdentity, href: null, disabled: identityBusy }
+        return { label: 'Check status', onClick: recheckIdentity, href: null, disabled: identityBusy }
       }
       if (kycState === 'failed') {
         return { label: 'Check status', onClick: recheckIdentity, href: null, disabled: identityBusy }
@@ -1560,12 +1469,10 @@ export function PurchaseJourney({
                 ) : null}
 
                 {stage === 'kyc' && nameReady ? (
-                  <IdentityGate
+                  <Step3Kyc
                     kycState={kycState}
-                    identityBusy={identityBusy}
-                    legalComplete={legalComplete}
-                    startIdentity={startIdentity}
-                    recheckIdentity={recheckIdentity}
+                    verificationUrl={identitySession?.url ?? null}
+                    verificationSessionId={identitySession?.sessionId ?? null}
                     documentsMessage={documentsMessage}
                   />
                 ) : null}

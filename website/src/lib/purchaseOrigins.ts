@@ -11,6 +11,28 @@ export const WEBSITE_PURCHASE_ALLOWED_ORIGINS_ENV = 'WEBSITE_PURCHASE_ALLOWED_OR
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const MAX_RETURN_PATH_LENGTH = 2048
 
+/**
+ * The purchase steps a hosted return may land on.
+ *
+ * A return that names a step must name one of these. The mobile route is the
+ * full-screen journey; the desktop route reopens the purchase modal over the
+ * horse page, so it must also carry `buy=1`.
+ */
+const PURCHASE_RETURN_VIEWS = new Set([
+  'terms',
+  'accept',
+  'kyc',
+  'kyc-pending',
+  'kyc-verified',
+  'kyc-failed',
+  'pay',
+  'payment-declined',
+  'payment-cancelled',
+  'confirming',
+  'complete',
+  'exception',
+])
+
 export class PurchaseOriginError extends Error {
   constructor(message: string) {
     super(message)
@@ -128,9 +150,20 @@ export function resolvePurchaseReturnPath(raw: unknown, slug: string): string {
     throw new PurchaseOriginError('returnPath is malformed')
   }
 
-  const expectedPath = `/marketplace/${slug}/invest`
-  if (parsed.origin !== base || parsed.pathname !== expectedPath || parsed.hash !== '') {
+  const mobilePath = `/marketplace/${slug}/invest`
+  const desktopPath = `/marketplace/${slug}`
+  const isMobile = parsed.pathname === mobilePath
+  const isDesktop = parsed.pathname === desktopPath
+  if (parsed.origin !== base || (!isMobile && !isDesktop) || parsed.hash !== '') {
     throw new PurchaseOriginError('returnPath is outside the expected purchase return')
+  }
+
+  const view = parsed.searchParams.get('view')
+  if (view === null || !PURCHASE_RETURN_VIEWS.has(view)) {
+    throw new PurchaseOriginError('returnPath must land on a known purchase step')
+  }
+  if (isDesktop && parsed.searchParams.get('buy') !== '1') {
+    throw new PurchaseOriginError('the desktop purchase return must reopen the purchase modal')
   }
 
   return `${parsed.pathname}${parsed.search}`

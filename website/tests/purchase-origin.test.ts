@@ -214,6 +214,15 @@ describe('purchase return path', () => {
     ).toBe(`${PREVIEW_ORIGIN}/marketplace/mulan-the-brave/invest?view=kyc&stake=0.5`)
   })
 
+  it('accepts the desktop purchase modal return', () => {
+    expect(
+      resolvePurchaseReturnPath(
+        '/marketplace/mulan-the-brave?buy=1&view=kyc&stake=0.5',
+        'mulan-the-brave',
+      ),
+    ).toBe('/marketplace/mulan-the-brave?buy=1&view=kyc&stake=0.5')
+  })
+
   it.each([
     'https://evil.example/path',
     '//evil.example/path',
@@ -221,6 +230,8 @@ describe('purchase return path', () => {
     '/%2f%2fevil.example/path',
     '/marketplace/other-horse/invest',
     'marketplace/mulan-the-brave/invest',
+    '/marketplace/mulan-the-brave?view=kyc',
+    '/marketplace/mulan-the-brave?buy=1&view=somewhere-else',
   ])('refuses unsafe return path %s', (value) => {
     expect(() => resolvePurchaseReturnPath(value, 'mulan-the-brave')).toThrow(PurchaseOriginError)
   })
@@ -262,6 +273,18 @@ describe('purchase route refusals happen before the engine call', () => {
     )
     expect(response.status).toBe(400)
     expect(mocks.postEngineIdentity).not.toHaveBeenCalled()
+  })
+
+  it('builds the desktop modal Identity returnUrl', async () => {
+    const response = await postIdentity(
+      identityRequest({
+        returnPath: '/marketplace/mulan-the-brave?buy=1&view=kyc&stake=0.5',
+      }),
+    )
+    expect(response.status).toBe(200)
+    expect(mocks.postEngineIdentity.mock.calls[0][0].returnUrl).toBe(
+      `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave?buy=1&view=kyc&stake=0.5`,
+    )
   })
 
   it('builds Identity returnUrl from the exact request origin', async () => {

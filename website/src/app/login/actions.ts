@@ -31,7 +31,7 @@ function stringParam(formData: FormData, name: string): string | null {
 }
 
 function investVerifyPath(slug: string, stake: number): string {
-  return `/marketplace/${slug}/invest?view=verify&stake=${encodeURIComponent(String(stake))}`
+  return `/marketplace/${slug}/invest?view=accept&stake=${encodeURIComponent(String(stake))}`
 }
 
 async function requestOrigin(): Promise<string | null> {

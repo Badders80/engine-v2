@@ -52,8 +52,8 @@ describe('Slice A — legal-name validation', () => {
 
 describe('Slice A — return path and access decision', () => {
   it('accepts internal paths only, including backslash tricks', () => {
-    expect(sanitizeReturnPath('/marketplace/mulan-the-brave/invest?view=verify&stake=1')).toBe(
-      '/marketplace/mulan-the-brave/invest?view=verify&stake=1',
+    expect(sanitizeReturnPath('/marketplace/mulan-the-brave/invest?view=accept&stake=1')).toBe(
+      '/marketplace/mulan-the-brave/invest?view=accept&stake=1',
     )
     expect(sanitizeReturnPath('/marketplace\\evil')).toBe('/mystable')
     expect(sanitizeReturnPath('http://evil.example/phish')).toBe('/mystable')
@@ -104,7 +104,10 @@ describe('Slice A — journey and guard wiring', () => {
 
   it('keeps Verify and Sign session-controlled without a browser account id', () => {
     expect(actions).toContain("'use server'")
-    expect(journey).toContain("label: 'INVESTMENT TERMS & CONDITIONS'")
+    expect(journey).toContain("setView('accept')")
+    expect(actions).toContain('view=accept')
+    const retiredVerifyView = ['view', 'verify'].join('=')
+    expect(journey).not.toContain(retiredVerifyView)
     expect(journey).toContain("open-entry-gate")
     expect(actions).toContain('decideVerifyAccess')
     expect(actions).not.toContain('test-account')

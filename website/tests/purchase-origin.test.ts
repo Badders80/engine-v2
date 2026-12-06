@@ -208,10 +208,10 @@ describe('purchase return path', () => {
   it('accepts the expected relative Mulan invest path', () => {
     expect(
       new URL(
-        resolvePurchaseReturnPath('/marketplace/mulan-the-brave/invest?view=verify&stake=0.5', 'mulan-the-brave'),
+        resolvePurchaseReturnPath('/marketplace/mulan-the-brave/invest?view=kyc&stake=0.5', 'mulan-the-brave'),
         PREVIEW_ORIGIN,
       ).toString(),
-    ).toBe(`${PREVIEW_ORIGIN}/marketplace/mulan-the-brave/invest?view=verify&stake=0.5`)
+    ).toBe(`${PREVIEW_ORIGIN}/marketplace/mulan-the-brave/invest?view=kyc&stake=0.5`)
   })
 
   it.each([
@@ -258,7 +258,7 @@ describe('purchase route refusals happen before the engine call', () => {
       }),
     )
     const response = await postIdentity(
-      identityRequest({ returnPath: '/marketplace/mulan-the-brave/invest?view=verify&stake=0.5' }),
+      identityRequest({ returnPath: '/marketplace/mulan-the-brave/invest?view=kyc&stake=0.5' }),
     )
     expect(response.status).toBe(400)
     expect(mocks.postEngineIdentity).not.toHaveBeenCalled()
@@ -266,12 +266,12 @@ describe('purchase route refusals happen before the engine call', () => {
 
   it('builds Identity returnUrl from the exact request origin', async () => {
     const response = await postIdentity(
-      identityRequest({ returnPath: '/marketplace/mulan-the-brave/invest?view=verify&stake=0.5' }),
+      identityRequest({ returnPath: '/marketplace/mulan-the-brave/invest?view=kyc&stake=0.5' }),
     )
     expect(response.status).toBe(200)
     expect(mocks.postEngineIdentity).toHaveBeenCalledTimes(1)
     expect(mocks.postEngineIdentity.mock.calls[0][0].returnUrl).toBe(
-      `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave/invest?view=verify&stake=0.5`,
+      `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave/invest?view=kyc&stake=0.5`,
     )
   })
 

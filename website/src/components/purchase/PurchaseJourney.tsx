@@ -11,6 +11,8 @@ import {
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
   PURCHASE_STAGES,
+  type PurchaseKycState,
+  type PurchasePaymentState,
   type PurchasePreview,
   type PurchasePreviewState,
   type PurchaseStage,
@@ -239,21 +241,38 @@ function formatMoney(value: number): string {
   }).format(value)
 }
 
-function currentStage(view: PurchasePreviewState): PurchaseStage | 'return' {
-  if (view === 'terms') return 'terms'
-  if (view === 'pay' || view === 'payment-declined' || view === 'payment-cancelled') return 'pay'
-  if (view === 'confirming' || view === 'complete' || view === 'exception') return 'return'
-  return 'verify'
+function currentStage(view: PurchasePreviewState): PurchaseStage {
+  switch (view) {
+    case 'terms':
+      return 'terms'
+    case 'accept':
+      return 'accept'
+    case 'kyc':
+    case 'kyc-pending':
+    case 'kyc-verified':
+    case 'kyc-failed':
+      return 'kyc'
+    case 'pay':
+    case 'payment-declined':
+    case 'payment-cancelled':
+      return 'pay'
+    case 'confirming':
+    case 'complete':
+    case 'exception':
+      return 'confirm'
+  }
 }
 
-function currentKyc(view: PurchasePreviewState): 'verified' | 'required' | 'verification-pending' | 'failed' {
+function currentKyc(view: PurchasePreviewState): PurchaseKycState {
   if (view === 'kyc-pending') return 'verification-pending'
   if (view === 'kyc-failed') return 'failed'
+  if (view === 'kyc-verified') return 'verified'
   if (view === 'pay' || view === 'payment-declined' || view === 'payment-cancelled') return 'verified'
+  if (view === 'confirming' || view === 'complete' || view === 'exception') return 'verified'
   return 'required'
 }
 
-function currentPayment(view: PurchasePreviewState): 'ready' | 'declined' | 'cancelled' {
+function currentPayment(view: PurchasePreviewState): PurchasePaymentState {
   if (view === 'payment-declined') return 'declined'
   if (view === 'payment-cancelled') return 'cancelled'
   return 'ready'
@@ -266,9 +285,16 @@ function purchaseResult(view: PurchasePreviewState): 'confirming' | 'complete' |
   return null
 }
 
-function StageProgress({ stage }: { stage: PurchaseStage | 'return' }) {
-  const activeIndex = stage === 'return' ? PURCHASE_STAGES.length : PURCHASE_STAGES.indexOf(stage)
-  const labels = ['Invest', 'Verify & sign', 'Pay'] as const
+const PURCHASE_STAGE_LABELS = [
+  'Invest',
+  'Verify & sign',
+  'Identity check',
+  'Stripe settlement',
+  'Ownership active',
+] as const
+
+function StageProgress({ stage }: { stage: PurchaseStage }) {
+  const activeIndex = PURCHASE_STAGES.indexOf(stage)
 
   return (
     <ol className="flex flex-wrap items-center gap-x-6 gap-y-3" aria-label="Purchase progress">
@@ -295,7 +321,7 @@ function StageProgress({ stage }: { stage: PurchaseStage | 'return' }) {
               {complete ? <CheckIcon /> : index + 1}
             </span>
             <span className={active ? 'label-action text-heading' : 'label-action text-muted-foreground'}>
-              {labels[index]}
+              {PURCHASE_STAGE_LABELS[index]}
             </span>
           </li>
         )
@@ -315,7 +341,7 @@ function PurchaseSummary({
   quote: StakeQuote
   offer: PurchasePreview['offer']
   heroUrl: string | null
-  stage: PurchaseStage | 'return'
+  stage: PurchaseStage
 }) {
   return (
     <div>
@@ -371,7 +397,7 @@ function PurchaseSummary({
       </dl>
 
       <p className="mt-5 text-body-small font-light leading-body text-muted-foreground">
-        {stage === 'return'
+        {stage === 'confirm'
           ? 'The final holding appears only after the payment and sale record agree.'
           : `${formatStake(offer.remainingStake)} remains available. Your stake is reserved when checkout opens, not when it is selected.`}
       </p>
@@ -586,6 +612,7 @@ function VerifyStep({
   typedSignature,
   signatureReady,
   retryDocuments,
+  showIdentity,
   setPdsRead,
   setPdsAccepted,
   setSaRead,
@@ -609,6 +636,7 @@ function VerifyStep({
   typedSignature: string
   signatureReady: boolean
   retryDocuments: () => void
+  showIdentity: boolean
   setPdsRead: (value: boolean) => void
   setPdsAccepted: (value: boolean) => void
   setSaRead: (value: boolean) => void
@@ -754,65 +782,67 @@ function VerifyStep({
         </p>
       </div>
 
-      <div className="mt-8 border-t border-border pt-7">
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="max-w-xl">
-            <h3 className="text-card-heading font-medium text-heading">Identity verification</h3>
-            <p className="mt-2 text-body-small font-light leading-body text-ink">
-              Identity confirms your identity once. Your legal acceptance remains attached if you leave and return.
-            </p>
+      {showIdentity ? (
+        <div className="mt-8 border-t border-border pt-7">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="max-w-xl">
+              <h3 className="text-card-heading font-medium text-heading">Identity verification</h3>
+              <p className="mt-2 text-body-small font-light leading-body text-ink">
+                Identity confirms your identity once. Your legal acceptance remains attached if you leave and return.
+              </p>
+            </div>
           </div>
-        </div>
-        {kycState === 'verification-pending' ? (
-          <p className="mt-2 text-body-small font-light leading-body text-ink">
-            Verification is in progress. You can safely leave this page and return when Stripe has completed the check, then use Check status.
-          </p>
-        ) : null}
-        {kycState === 'failed' ? (
-          <p className="mt-2 text-body-small font-light leading-body text-ink">
-            We could not verify your identity automatically. An operator resolves this manually; use Check status after the review.
-          </p>
-        ) : null}
-        {kycState === 'verified' ? (
-          <p className="mt-2 text-body-small font-light leading-body text-ink">
-            Your identity is verified. You can continue to the payment summary.
-          </p>
-        ) : null}
-        <div className="mt-5 flex flex-wrap gap-3">
-          {kycState === 'required' ? (
-            <button
-              type="button"
-              onClick={startIdentity}
-              disabled={identityBusy || !legalComplete}
-              className={SECONDARY_CLASS}
-            >
-              {identityBusy ? 'Starting identity…' : 'Start identity verification'}
-              <ArrowIcon />
-            </button>
+          {kycState === 'verification-pending' ? (
+            <p className="mt-2 text-body-small font-light leading-body text-ink">
+              Verification is in progress. You can safely leave this page and return when Stripe has completed the check, then use Check status.
+            </p>
           ) : null}
-          {kycState === 'verification-pending' || kycState === 'failed' ? (
-            <button
-              type="button"
-              onClick={recheckIdentity}
-              disabled={identityBusy}
-              className={SECONDARY_CLASS}
-            >
-              {identityBusy ? 'Checking…' : 'Check status'}
-              <ArrowIcon />
-            </button>
+          {kycState === 'failed' ? (
+            <p className="mt-2 text-body-small font-light leading-body text-ink">
+              We could not verify your identity automatically. An operator resolves this manually; use Check status after the review.
+            </p>
           ) : null}
           {kycState === 'verified' ? (
-            <span className="inline-flex min-h-11 items-center gap-2 text-body-small font-medium text-heading">
-              <CheckIcon /> Identity complete
-            </span>
+            <p className="mt-2 text-body-small font-light leading-body text-ink">
+              Your identity is verified. You can continue to the payment summary.
+            </p>
+          ) : null}
+          <div className="mt-5 flex flex-wrap gap-3">
+            {kycState === 'required' ? (
+              <button
+                type="button"
+                onClick={startIdentity}
+                disabled={identityBusy || !legalComplete}
+                className={SECONDARY_CLASS}
+              >
+                {identityBusy ? 'Starting identity…' : 'Start identity verification'}
+                <ArrowIcon />
+              </button>
+            ) : null}
+            {kycState === 'verification-pending' || kycState === 'failed' ? (
+              <button
+                type="button"
+                onClick={recheckIdentity}
+                disabled={identityBusy}
+                className={SECONDARY_CLASS}
+              >
+                {identityBusy ? 'Checking…' : 'Check status'}
+                <ArrowIcon />
+              </button>
+            ) : null}
+            {kycState === 'verified' ? (
+              <span className="inline-flex min-h-11 items-center gap-2 text-body-small font-medium text-heading">
+                <CheckIcon /> Identity complete
+              </span>
+            ) : null}
+          </div>
+          {documentsMessage !== null && kycState !== 'verification-pending' && kycState !== 'failed' ? (
+            <div className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3" role="alert">
+              <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
+            </div>
           ) : null}
         </div>
-        {documentsMessage !== null && kycState !== 'verification-pending' && kycState !== 'failed' ? (
-          <div className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3" role="alert">
-            <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
     </section>
   )
 }
@@ -953,35 +983,6 @@ function OutcomeStep({ result }: { result: 'confirming' | 'complete' | 'exceptio
       </p>
       <p className="mt-5 font-mono text-micro text-muted-foreground">Reference PAYMENT-REVIEW-PREVIEW</p>
     </section>
-  )
-}
-
-/** Dev-only viewport toggle for testing desktop modal shell vs mobile full-screen. */
-function DevViewportToggle({ children }: { children: (viewport: 'desktop' | 'mobile') => React.ReactNode }) {
-  const isDev = process.env.NODE_ENV === 'development'
-  const [viewport, setViewport] = useState<'desktop' | 'mobile'>(() => {
-    if (!isDev || typeof window === 'undefined') return 'desktop'
-    return (localStorage.getItem('dev:viewport') as 'desktop' | 'mobile') ?? 'desktop'
-  })
-
-  useEffect(() => {
-    if (!isDev) return
-    localStorage.setItem('dev:viewport', viewport)
-  }, [isDev, viewport])
-
-  if (!isDev) return <>{children('mobile')}</>
-
-  return (
-    <>
-      <button
-        onClick={() => setViewport(v => v === 'desktop' ? 'mobile' : 'desktop')}
-        className="fixed bottom-4 right-4 z-[9999] rounded-lg bg-black/80 px-3 py-2 text-xs text-white backdrop-blur border border-white/10 shadow-lg"
-        aria-label="Toggle dev viewport"
-      >
-        Dev: {viewport} viewport
-      </button>
-      {children(viewport)}
-    </>
   )
 }
 
@@ -1152,7 +1153,7 @@ export function PurchaseJourney({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           slug: preview.horse.slug,
-          returnPath: `/marketplace/${preview.horse.slug}/invest?view=verify&stake=${String(quote.stake)}`,
+          returnPath: `/marketplace/${preview.horse.slug}/invest?view=kyc&stake=${String(quote.stake)}`,
           acceptance: {
             pdsAccepted: pdsAccepted,
             saAccepted: saAccepted,
@@ -1317,7 +1318,7 @@ export function PurchaseJourney({
   // stake once the guard opens.
   function verifyReturnPath(): string {
     const stake = quoteState.quote?.stake ?? preview.quotes[selectedIndex].stake
-    return `/marketplace/${preview.horse.slug}/invest?view=verify&stake=${encodeURIComponent(String(stake))}`
+    return `/marketplace/${preview.horse.slug}/invest?view=accept&stake=${encodeURIComponent(String(stake))}`
   }
 
   function handleReviewAndSign() {
@@ -1326,8 +1327,10 @@ export function PurchaseJourney({
       window.dispatchEvent(new CustomEvent('open-entry-gate', { detail: { returnPath: next } }))
       return
     }
-    window.history.replaceState(null, '', next)
-    setView('verify')
+    if (presentation === 'page') {
+      window.history.replaceState(null, '', next)
+    }
+    setView('accept')
   }
   const [pdsRead, setPdsRead] = useState(false)
   const [pdsAccepted, setPdsAccepted] = useState(false)
@@ -1411,7 +1414,7 @@ export function PurchaseJourney({
   }, [account, nameReady, preview.dslId, previewMode, signedIn])
 
   useEffect(() => {
-    if (view !== 'verify' || previewMode || !signedIn) return
+    if (view !== 'accept' || previewMode || !signedIn) return
     const stake = quoteState.quote?.stake
     if (stake === undefined) return
     // Stake-keyed identity only: a pending→ready transition must not re-arm
@@ -1490,14 +1493,12 @@ export function PurchaseJourney({
           initialNzd: serverQuote.initialPaymentNzd,
         }
       : null
-  const resolvedOffer:
-    | (Omit<PurchasePreview['offer'], 'retailPerPercentMonth'> & {
-        retailPerPercentMonth?: number
-      })
-    | null = previewMode
+  const resolvedOffer: PurchasePreview['offer'] | null = previewMode
     ? preview.offer
     : serverQuote
       ? {
+          horseName: serverQuote.horseLegalName,
+          slug: preview.horse.slug,
           listedStake: serverQuote.maxStake,
           remainingStake: serverQuote.maxStake,
           minimumStake: serverQuote.effectiveMinStake,
@@ -1513,7 +1514,7 @@ export function PurchaseJourney({
 
   const quote: StakeQuote = stakeQuote ?? preview.quotes[selectedIndex]
   const stage = currentStage(view)
-  const kycState: 'verified' | 'required' | 'verification-pending' | 'failed' = previewMode
+  const kycState: PurchaseKycState = previewMode
     ? currentKyc(view)
     : (() => {
         const overridden = kycOverride ?? (account ? kycView(account.kycStatus) : null)
@@ -1551,11 +1552,17 @@ export function PurchaseJourney({
     if (stage === 'terms') {
       return { label: 'Review and sign', onClick: handleReviewAndSign, href: null, disabled: false }
     }
-    if (stage === 'verify') {
+    if (stage === 'accept') {
       if (!nameReady) {
         return { label: 'Confirm your legal name', onClick: null, href: null, disabled: true }
       }
       if (!legalComplete) {
+        return { label: 'Complete legal review', onClick: null, href: null, disabled: true }
+      }
+      return { label: 'Continue to identity check', onClick: () => setView('kyc'), href: null, disabled: false }
+    }
+    if (stage === 'kyc') {
+      if (!nameReady || !legalComplete) {
         return { label: 'Complete legal review', onClick: null, href: null, disabled: true }
       }
       if (kycState === 'required') {
@@ -1668,12 +1675,6 @@ export function PurchaseJourney({
       : 'text-section-heading font-light leading-display tracking-display text-heading md:text-display'
 
   return (
-    <DevViewportToggle>
-      {viewport => (
-        <Shell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
-          {viewport === 'desktop' ? (
-            <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
-              <div className="w-full max-w-[512px] h-[900px] max-h-[calc(100dvh-2rem)] rounded-3xl border border-border bg-surface overflow-hidden flex flex-col shadow-[0_0_60px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.05)]">
     <Shell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
 
       <section className={presentation === 'modal' ? 'mx-auto w-full max-w-5xl px-6 pb-20 pt-6 md:px-8 md:pt-8' : 'mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20'}>
@@ -1794,23 +1795,27 @@ export function PurchaseJourney({
 
               <option value="terms">1 · Terms</option>
 
-              <option value="verify">2 · Verify and sign</option>
+              <option value="accept">2 · Verify and sign</option>
 
-              <option value="kyc-pending">2 · KYC pending</option>
+              <option value="kyc">3 · Identity check</option>
 
-              <option value="kyc-failed">2 · KYC failed</option>
+              <option value="kyc-pending">3 · KYC pending</option>
 
-              <option value="pay">3 · Payment</option>
+              <option value="kyc-verified">3 · KYC verified</option>
 
-              <option value="payment-declined">3 · Payment declined</option>
+              <option value="kyc-failed">3 · KYC failed</option>
 
-              <option value="payment-cancelled">3 · Payment cancelled</option>
+              <option value="pay">4 · Payment</option>
 
-              <option value="pending">Return · Confirming</option>
+              <option value="payment-declined">4 · Payment declined</option>
 
-              <option value="complete">Return · Complete</option>
+              <option value="payment-cancelled">4 · Payment cancelled</option>
 
-              <option value="exception">Return · Exception</option>
+              <option value="confirming">5 · Confirming</option>
+
+              <option value="complete">5 · Complete</option>
+
+              <option value="exception">5 · Exception</option>
 
             </select>
 
@@ -1848,7 +1853,7 @@ export function PurchaseJourney({
 
             ) : null}
 
-            {stage === 'verify' ? (
+            {(stage === 'accept' || stage === 'kyc') ? (
 
               <div className="space-y-8">
 
@@ -1875,6 +1880,8 @@ export function PurchaseJourney({
                     identityBusy={identityBusy}
 
                     legalComplete={legalComplete}
+
+                    showIdentity={stage === 'kyc'}
 
                     startIdentity={startIdentity}
 
@@ -1938,7 +1945,7 @@ export function PurchaseJourney({
 
             {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null} /> : null}
 
-            {stage === 'return' && result ? <OutcomeStep result={result} /> : null}
+            {stage === 'confirm' && result ? <OutcomeStep result={result} /> : null}
 
           </div>
 
@@ -2051,397 +2058,5 @@ export function PurchaseJourney({
       </div>
 
     </Shell>
-
-  )
-
-              </div>
-            </div>
-          ) : (
-            <>
-    <Shell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
-
-      <section className={presentation === 'modal' ? 'mx-auto w-full max-w-5xl px-6 pb-20 pt-6 md:px-8 md:pt-8' : 'mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20'}>
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
-
-          {onRequestClose ? (
-
-            <button
-
-              type="button"
-
-              onClick={onRequestClose}
-
-              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-
-            >
-
-              <span aria-hidden="true">←</span> Close purchase
-
-            </button>
-
-          ) : (
-
-            <Link
-
-              href={`/marketplace/${preview.horse.slug}`}
-
-              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-
-            >
-
-              <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
-
-            </Link>
-
-          )}
-
-          <div className="flex items-center gap-4">
-
-            {signedIn ? (
-
-              <form action={signOutAction}>
-
-                <input
-
-                  type="hidden"
-
-                  name="next"
-
-                  value={`/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`}
-
-                />
-
-                <button
-
-                  type="submit"
-
-                  className="label-action min-h-11 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-
-                >
-
-                  Sign out
-
-                </button>
-
-              </form>
-
-            ) : null}
-
-            <p className="label-spec text-muted-foreground">Investor checkout</p>
-
-          </div>
-
-        </div>
-
-
-
-        <div className="mt-8 max-w-4xl">
-
-          <h1 className={headingClass}>
-
-            Your <span className="type-accent text-gold">stake</span> in {preview.horse.legalName}
-
-          </h1>
-
-          <p className="mt-6 max-w-2xl text-body-small font-light leading-body text-ink">
-
-            Review the terms, sign the legal pack and complete identity before the payment step. You can refresh or return without losing recorded acceptance.
-
-          </p>
-
-        </div>
-
-
-
-        {previewMode ? (
-
-          <div className="mt-8 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
-
-            <label htmlFor="preview-state" className="label-spec text-muted-foreground">
-
-              Preview state
-
-            </label>
-
-            <select
-
-              id="preview-state"
-
-              value={view}
-
-              onChange={(event) => setView(event.target.value as PurchasePreviewState)}
-
-              className="min-h-11 rounded-sm border border-border bg-surface px-3 text-body-small text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-
-            >
-
-              <option value="terms">1 · Terms</option>
-
-              <option value="verify">2 · Verify and sign</option>
-
-              <option value="kyc-pending">2 · KYC pending</option>
-
-              <option value="kyc-failed">2 · KYC failed</option>
-
-              <option value="pay">3 · Payment</option>
-
-              <option value="payment-declined">3 · Payment declined</option>
-
-              <option value="payment-cancelled">3 · Payment cancelled</option>
-
-              <option value="pending">Return · Confirming</option>
-
-              <option value="complete">Return · Complete</option>
-
-              <option value="exception">Return · Exception</option>
-
-            </select>
-
-          </div>
-
-        ) : null}
-
-
-
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12">
-
-          <div className="order-1 min-w-0 space-y-8">
-
-            <StageProgress stage={stage} />
-
-            {stage === 'terms' ? (
-
-              <TermsStep
-
-                ladder={ladder}
-
-                offer={resolvedOffer ?? preview.offer}
-
-                refundSentence={resolvedRefundSentence}
-
-                selectedStake={quote.stake}
-
-                quote={quote}
-
-                stakeUpdating={quoteState.updating}
-
-                onSelectStake={selectStake}
-
-              />
-
-            ) : null}
-
-            {stage === 'verify' ? (
-
-              <div className="space-y-8">
-
-                {account ? (
-
-                  <NameConfirmation
-
-                    account={account}
-
-                    returnPath={verifyReturnPath()}
-
-                    disabled={previewMode}
-
-                  />
-
-                ) : null}
-
-                {nameReady ? (
-
-                  <VerifyStep
-
-                    kycState={kycState}
-
-                    identityBusy={identityBusy}
-
-                    legalComplete={legalComplete}
-
-                    startIdentity={startIdentity}
-
-                    recheckIdentity={recheckIdentity}
-
-                    documents={documents}
-
-                    documentsState={documentsState}
-
-                    documentsMessage={documentsMessage}
-
-                    pdsRead={pdsRead}
-
-                    pdsAccepted={pdsAccepted}
-
-                    saRead={saRead}
-
-                    saAccepted={saAccepted}
-
-                    declarationsAccepted={declarationsAccepted}
-
-                    typedSignature={typedSignature}
-
-                    signatureReady={signatureReady}
-
-                    retryDocuments={() => documentsLoadRef.current = ''}
-
-                    setPdsRead={setPdsRead}
-
-                    setPdsAccepted={setPdsAccepted}
-
-                    setSaRead={setSaRead}
-
-                    setSaAccepted={setSaAccepted}
-
-                    toggleDeclaration={toggleDeclaration}
-
-                    setTypedSignature={setTypedSignature}
-
-                  />
-
-                ) : (
-
-                  <section className="rounded-lg border border-border bg-surface p-6 md:p-8">
-
-                    <h2 className="text-card-heading font-medium text-heading">Confirm your name to continue</h2>
-
-                    <p className="mt-3 text-body-small font-light leading-body text-ink">
-
-                      The Investor Pack stays locked until your first and last name are confirmed and any identity mismatch is resolved.
-
-                    </p>
-
-                  </section>
-
-                )}
-
-              </div>
-
-            ) : null}
-
-            {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null} /> : null}
-
-            {stage === 'return' && result ? <OutcomeStep result={result} /> : null}
-
-          </div>
-
-
-
-          <aside className="hidden self-start rounded-lg border border-border bg-surface p-6 shadow-panel lg:sticky lg:top-28 lg:order-2 lg:block">
-
-            <PurchaseSummary
-
-              preview={preview}
-
-              quote={quote}
-
-              offer={resolvedOffer ?? preview.offer}
-
-              heroUrl={heroUrl}
-
-              stage={stage}
-
-            />
-
-            {action.href ? (
-
-              <Link href={action.href} className={`${ACTION_CLASS} mt-7`}>
-
-                {action.label}
-
-                <ArrowIcon />
-
-              </Link>
-
-            ) : (
-
-              <button
-
-                type="button"
-
-                onClick={action.onClick ?? undefined}
-
-                disabled={action.disabled}
-
-                className={`${ACTION_CLASS} mt-7`}
-
-              >
-
-                {action.label}
-
-                <ArrowIcon />
-
-              </button>
-
-            )}
-
-            <p className="mt-4 text-center text-micro font-light leading-body text-muted-foreground">
-
-              Legal pack {preview.legal.packVersion} · Your acceptance is recorded before payment.
-
-            </p>
-
-          </aside>
-
-        </div>
-
-      </section>
-
-
-
-      <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border bg-canvas/95 px-4 pt-3 backdrop-blur-md lg:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-
-        <div className="mx-auto flex max-w-6xl items-center gap-4">
-
-          <div className="min-w-0 flex-1">
-
-            <p className="font-mono text-body font-medium text-heading">{formatMoney(quote.initialNzd)}</p>
-
-            <p className="label-spec truncate text-muted-foreground">{formatStake(quote.stake)} for {formatMoney(quote.monthlyNzd)} / month</p>
-
-          </div>
-
-          {action.href ? (
-
-            <Link href={action.href} className="label-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
-
-              {action.label}
-
-            </Link>
-
-          ) : (
-
-            <button
-
-              type="button"
-
-              onClick={action.onClick ?? undefined}
-
-              disabled={action.disabled}
-
-              className="label-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
-
-            >
-
-              {action.label}
-
-            </button>
-
-          )}
-
-        </div>
-
-      </div>
-
-    </Shell>
-
-  )
-
-            </>
-          )}
-        </Shell>
-      )}
-    </DevViewportToggle>
   )
 }

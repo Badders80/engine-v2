@@ -1,15 +1,19 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { cache } from 'react'
 
 import { PurchaseJourney } from '../../../../components/purchase/PurchaseJourney'
+import { getListingsBySlug, sortForMarketplace } from '../../../../lib/listings'
 import { readAccountProfile } from '../../../../lib/mystable'
+import type { KycStatus } from '../../../../lib/kycStatus'
 import {
   MULAN_PURCHASE_PREVIEW,
+  purchasePreviewForListing,
   viewFromSearch,
+  type PurchasePreview,
 } from '../../../../lib/purchasePreview'
 import { isPurchaseEnabled } from '../../../../lib/purchaseAvailability'
-import type { KycStatus } from '../../../../lib/kycStatus'
 import { heroImageUrl, R2_PUBLIC_URL_ENV } from '../../../../lib/site'
 import { createSupabaseServerClient } from '../../../../utils/supabase/server'
 
@@ -17,16 +21,23 @@ export const dynamic = 'force-dynamic'
 
 type InvestPageProps = {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ view?: string; preview?: string; stake?: string }>
+  searchParams: Promise<{ view?: string; preview?: string; stake?: string; session_id?: string }>
 }
 
-export async function generateMetadata({ params }: InvestPageProps): Promise<Metadata> {
+const readListings = cache(async (slug: string) => getListingsBySlug(slug))
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  if (slug !== MULAN_PURCHASE_PREVIEW.horse.slug) {
+  if (!isPurchaseEnabled()) {
+    return { title: 'Invest — Evolution Stables', robots: { index: false } }
+  }
+  const listings = await readListings(slug)
+  const first = listings.at(0)
+  if (!first) {
     return { title: 'Not found — Evolution Stables', robots: { index: false } }
   }
   return {
-    title: `Invest in ${MULAN_PURCHASE_PREVIEW.horse.legalName} — Evolution Stables`,
+    title: `Invest in ${first.horse.legalName} — Evolution Stables`,
     description:
       'Review the stake, legal pack, identity requirement and payment schedule before completing an investment.',
     robots: { index: false },
@@ -37,10 +48,7 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
   const { slug } = await params
   const search = await searchParams
 
-  // Visual-proof fixture. The engine-backed adapter replaces this data source
-  // when the flow is wired; no purchase action is executed from this page yet.
-  if (slug !== MULAN_PURCHASE_PREVIEW.horse.slug) notFound()
-
+  // Fail closed before auth and before any purchase surface is mounted.
   if (!isPurchaseEnabled()) {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-3xl flex-col justify-center px-6 py-24" data-purchase-state="disabled">
@@ -53,22 +61,54 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
           infrastructure is completed.
         </p>
         <Link
-          href={`/marketplace/${MULAN_PURCHASE_PREVIEW.horse.slug}`}
+          href={`/marketplace/${slug}`}
           className="label-action mt-8 inline-flex min-h-11 w-fit items-center rounded-pill border border-line px-6 text-heading"
         >
-          Return to {MULAN_PURCHASE_PREVIEW.horse.legalName}
+          Return to the horse page
         </Link>
       </main>
     )
   }
 
+  // `?preview=1` is the visual-review fixture. Every live path is seeded from
+  // the published listing instead.
+  const previewMode = search.preview === '1'
+  let preview: PurchasePreview
+  let heroSlug: string
+  let heroImageCount: number
+  let heroImageOrder: number[]
+
+  if (previewMode) {
+    if (slug !== MULAN_PURCHASE_PREVIEW.horse.slug) notFound()
+    preview = MULAN_PURCHASE_PREVIEW
+    heroSlug = MULAN_PURCHASE_PREVIEW.horse.slug
+    heroImageCount = 3
+    heroImageOrder = [1, 2, 3]
+  } else {
+    const listings = sortForMarketplace(await readListings(slug))
+    const primary = listings.at(0)
+    // A listing without a published investor split cannot seed a live journey.
+    if (!primary || primary.investorSplit === null) notFound()
+    preview = purchasePreviewForListing(primary)
+    heroSlug = primary.horse.slug
+    heroImageCount = primary.horse.imageCount
+    heroImageOrder = primary.horse.imageOrder
+  }
+
   const initialView = viewFromSearch(search.view)
   const stake = Number(search.stake)
-  const stakeIndex = Number.isFinite(stake)
-    ? MULAN_PURCHASE_PREVIEW.quotes.findIndex((quote) => quote.stake === stake)
-    : -1
+  const stakeRequested = Number.isFinite(stake) && stake > 0
+  const previewStakeIndex =
+    previewMode && stakeRequested ? preview.quotes.findIndex((quote) => quote.stake === stake) : -1
+  let initialStake: number | undefined
+  let initialSelectedIndex: number | undefined
+  if (previewMode) {
+    initialStake = previewStakeIndex >= 0 ? stake : undefined
+    initialSelectedIndex = previewStakeIndex >= 0 ? previewStakeIndex : undefined
+  } else {
+    initialStake = stakeRequested ? stake : undefined
+  }
 
-  const previewMode = search.preview === '1'
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   const signedIn = Boolean(user)
@@ -109,19 +149,20 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
   }
 
   const heroUrl = heroImageUrl(
-    MULAN_PURCHASE_PREVIEW.horse.slug,
-    3,
+    heroSlug,
+    heroImageCount,
     process.env[R2_PUBLIC_URL_ENV],
-    [1, 2, 3],
+    heroImageOrder,
   )
 
   return (
     <PurchaseJourney
-      preview={MULAN_PURCHASE_PREVIEW}
+      preview={preview}
       heroUrl={heroUrl}
       initialView={initialView}
-      initialSelectedIndex={stakeIndex >= 0 ? stakeIndex : undefined}
-      initialStakeValue={stakeIndex >= 0 ? stake : undefined}
+      initialSelectedIndex={initialSelectedIndex}
+      initialStakeValue={initialStake}
+      initialSessionId={search.session_id}
       signedIn={signedIn}
       accountSummary={accountSummary}
       previewMode={previewMode}

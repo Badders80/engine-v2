@@ -124,9 +124,9 @@ export function HorseOfferRail({
       ) : (
         <Link
           href={offer.ctaHref}
-          className="label-action mt-7 flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-gold px-6 py-3 text-on-gold transition-colors duration-hover hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          className="label-action mt-7 flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-heading px-6 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
         >
-          BECOME AN OWNER
+          {offer.ctaLabel}
           <span aria-hidden="true">→</span>
         </Link>
       )}
@@ -166,9 +166,9 @@ export function HorseMobileBar({
         {buyFlow ?? (
           <Link
             href={offer.ctaHref}
-            className="label-action flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-gold px-5 py-3 text-on-gold transition-colors duration-hover hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            className="label-action flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           >
-            BECOME AN OWNER
+            {offer.ctaLabel}
             <span aria-hidden="true">→</span>
           </Link>
         )}

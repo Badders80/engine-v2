@@ -25,8 +25,8 @@ import { getListingsBySlug, sortForMarketplace, type Listing } from '../../../li
 import { ctaLabelForStatus } from '../../../lib/horseCta'
 import { readAccountProfile } from '../../../lib/mystable'
 import {
-  MULAN_PURCHASE_PREVIEW,
-  type PurchasePreview,
+  purchasePreviewForListing,
+  viewFromSearch,
 } from '../../../lib/purchasePreview'
 import {
   formatFullDate,
@@ -116,56 +116,22 @@ export async function generateMetadata({
   }
 }
 
-function purchasePreviewForListing(listing: Listing): PurchasePreview {
-  const split = listing.investorSplit === null ? MULAN_PURCHASE_PREVIEW.offer.investorSplit : requireInvestorSplit(listing.investorSplit)
-  return {
-    ...MULAN_PURCHASE_PREVIEW,
-    dslId: listing.id,
-    horse: {
-      ...MULAN_PURCHASE_PREVIEW.horse,
-      slug: listing.horse.slug,
-      legalName: listing.horse.legalName,
-      barnName: listing.horse.legalName.replace(/\s*\(NZ\)\s*$/i, ''),
-    },
-    offer: {
-      horseName: listing.horse.legalName,
-      slug: listing.horse.slug,
-      listedStake: listing.listedStake,
-      remainingStake: listing.stakeRemaining,
-      minimumStake: listing.minStake,
-      step: listing.step,
-      investorSplit: split,
-      campaignEnd: formatMonthYear(listing.endDate) ?? listing.endDate,
-      retailPerPercentMonth: listing.retailMonthlyPerPercent,
-    },
-    quotes: [
-      {
-        stake: listing.minStake,
-        monthlyNzd: Math.round(listing.retailMonthlyPerPercent * listing.minStake),
-        initialNzd: 0,
-      },
-    ],
-  }
-}
-
 function renderPurchaseControl(listing: Listing, signedIn: boolean) {
   const buyEnabled = canRenderBuyNow(
     listing.status,
     process.env[WEBSITE_BUY_ENABLED_ENV],
     listing.stakeRemaining,
   )
-  if (!buyEnabled) return null
+  // A listing without a published investor split cannot seed a live journey.
+  if (!buyEnabled || listing.investorSplit === null) return null
 
   return (
     <PurchaseModalTrigger
       listingId={listing.id}
       label="Become an Owner"
-      mobileHref={
-        signedIn
-          ? `/marketplace/${listing.horse.slug}/invest?view=terms`
-          : `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`
-      }
-      className="label-action flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-gold px-6 py-3 text-on-gold transition duration-hover hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+      mobileHref={`/marketplace/${listing.horse.slug}/invest?view=terms`}
+      signedIn={signedIn}
+      className="label-action flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-heading px-6 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
     />
   )
 }
@@ -175,10 +141,16 @@ export default async function HorsePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ buy?: string }>
+  searchParams: Promise<{ buy?: string; view?: string; stake?: string; session_id?: string }>
 }) {
   const { slug } = await params
   const search = await searchParams
+  // The journey opens on the step, stake and session the URL carries.
+  const initialView = viewFromSearch(search.view)
+  const requestedStake = Number(search.stake)
+  const initialStake =
+    Number.isFinite(requestedStake) && requestedStake > 0 ? requestedStake : undefined
+  const initialSessionId = search.session_id
   const listings = sortForMarketplace(await readListings(slug))
   const primary = listings.at(0)
 
@@ -248,7 +220,15 @@ export default async function HorsePage({
   }))
 
   const primaryOffer = railEntries[0]?.offer ?? buildOfferSummary(primary, signedIn)
-  const modalEntries: PurchaseModalEntry[] = listings.map((listing) => ({
+  const buyableListings = listings.filter(
+    (listing) =>
+      canRenderBuyNow(
+        listing.status,
+        process.env[WEBSITE_BUY_ENABLED_ENV],
+        listing.stakeRemaining,
+      ) && listing.investorSplit !== null,
+  )
+  const modalEntries: PurchaseModalEntry[] = buyableListings.map((listing) => ({
     listingId: listing.id,
     preview: purchasePreviewForListing(listing),
     heroUrl: heroImageUrl(
@@ -258,7 +238,7 @@ export default async function HorsePage({
       listing.horse.imageOrder,
     ),
   }))
-  const initialOpen = signedIn && search.buy === '1'
+  const initialOpen = signedIn && search.buy === '1' && modalEntries.length > 0
   const mobileBuyFlow = renderPurchaseControl(primary, signedIn)
 
   const structuredData = {
@@ -374,7 +354,10 @@ export default async function HorsePage({
         signedIn={signedIn}
         accountSummary={accountSummary}
         initialOpen={initialOpen}
-        initialListingId={primary.id}
+        initialListingId={modalEntries[0]?.listingId ?? primary.id}
+        initialView={initialView}
+        initialStake={initialStake}
+        initialSessionId={initialSessionId}
       />
     </>
   )

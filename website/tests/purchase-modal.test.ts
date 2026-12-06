@@ -80,3 +80,65 @@ describe('Slice D — purchase modal', () => {
     expect(page).toContain('buildOfferSummary(primary, signedIn)')
   })
 })
+
+describe('Slice 09B \u2014 Step 0 entry contract', () => {
+  const conversion = read('src/components/HorseConversion.tsx')
+  const modal = read('src/components/purchase/PurchaseModalTrigger.tsx')
+  const page = read('src/app/marketplace/[slug]/page.tsx')
+  const invest = read('src/app/marketplace/[slug]/invest/page.tsx')
+  const preview = read('src/lib/purchasePreview.ts')
+
+  it('uses the white solid primary CTA and the listing-aligned label', () => {
+    for (const source of [conversion, page]) {
+      expect(source).toContain('bg-heading')
+      expect(source).toContain('text-on-light')
+      expect(source).not.toContain('bg-gold')
+      expect(source).not.toContain('text-on-gold')
+    }
+    expect(conversion).toContain('offer.ctaLabel')
+  })
+
+  it('reads view, stake and session_id from the URL on both entry paths', () => {
+    expect(page).toContain('session_id?: string')
+    expect(invest).toContain('session_id?: string')
+    expect(modal).toContain('viewFromSearch')
+    expect(modal).not.toContain('initialView="terms"')
+    expect(modal).toContain('initialSessionId=')
+  })
+
+  it('gates unsigned buyers through the inline entry gate on both viewports', () => {
+    expect(modal).toContain('if (!signedIn)')
+    expect(modal).toContain("'open-entry-gate'")
+    expect(page).toMatch(
+      /mobileHref=\{`\/marketplace\/\$\{listing\.horse\.slug\}\/invest\?view=terms`\}/,
+    )
+  })
+
+  it('drops the artificial beat hold and uses the modal motion tokens', () => {
+    expect(modal).not.toContain('holdBeat')
+    expect(modal).not.toContain('MIN_BEAT_MS')
+    expect(modal).toContain('duration-modal-enter')
+    expect(modal).toContain('duration-modal-exit')
+    expect(modal).toMatch(
+      /addEventListener\('open-purchase-modal', handleOpen\)[\s\S]*?\}, \[[\w,\s]+\]\)/,
+    )
+  })
+
+  it('seeds both live entry paths from the live listing', () => {
+    expect(preview).toContain('purchasePreviewForListing')
+    expect(preview).toContain('BUY_FLOW_REFUND_SENTENCE')
+    expect(page).toContain('purchasePreviewForListing')
+    expect(invest).toContain('purchasePreviewForListing')
+    expect(page).not.toContain('...MULAN_PURCHASE_PREVIEW')
+    expect(page).toContain('preview: purchasePreviewForListing(listing)')
+
+    // The fixture slug gate belongs to `?preview=1` only; the live branch is
+    // seeded from the published listing.
+    const previewBranch = invest.indexOf('if (previewMode) {')
+    const fixtureGate = invest.indexOf('slug !== MULAN_PURCHASE_PREVIEW.horse.slug')
+    const liveSeed = invest.indexOf('preview = purchasePreviewForListing(primary)')
+    expect(previewBranch).toBeGreaterThan(-1)
+    expect(fixtureGate).toBeGreaterThan(previewBranch)
+    expect(liveSeed).toBeGreaterThan(fixtureGate)
+  })
+})

@@ -172,6 +172,7 @@ type PurchaseJourneyProps = {
   initialView?: PurchasePreviewState
   initialSelectedIndex?: number
   initialStakeValue?: number
+  initialSessionId?: string
   signedIn?: boolean
   accountSummary?: PurchaseAccountSummary | null
   previewMode?: boolean
@@ -365,7 +366,8 @@ function PurchaseSummary({
         <div>
           <p className="text-card-heading font-light leading-heading text-heading">{preview.horse.legalName}</p>
           <p className="mt-1 text-body-small font-light text-muted-foreground">
-            Barn name {preview.horse.barnName} · {preview.horse.trainer}
+            Barn name {preview.horse.barnName}
+            {preview.horse.trainer ? ` · ${preview.horse.trainer}` : ''}
           </p>
         </div>
         <StatusBadge status="available" />
@@ -929,7 +931,13 @@ function PayStep({
   )
 }
 
-function OutcomeStep({ result }: { result: 'confirming' | 'complete' | 'exception' }) {
+function OutcomeStep({
+  result,
+  sessionId,
+}: {
+  result: 'confirming' | 'complete' | 'exception'
+  sessionId?: string
+}) {
   if (result === 'confirming') {
     return (
       <section className="rounded-lg border border-border bg-surface p-8 md:p-10" aria-live="polite">
@@ -942,6 +950,9 @@ function OutcomeStep({ result }: { result: 'confirming' | 'complete' | 'exceptio
           <ClockIcon />
           Checking for the payment record
         </div>
+        {sessionId ? (
+          <p className="mt-4 font-mono text-micro text-muted-foreground">Session {sessionId}</p>
+        ) : null}
       </section>
     )
   }
@@ -992,6 +1003,7 @@ export function PurchaseJourney({
   initialView = 'terms',
   initialSelectedIndex,
   initialStakeValue,
+  initialSessionId,
   signedIn = false,
   accountSummary = null,
   previewMode = false,
@@ -1007,12 +1019,16 @@ export function PurchaseJourney({
   const [view, setView] = useState<PurchasePreviewState>(initialView)
   const [selectedIndex, setSelectedIndex] = useState(() => {
     const requested = initialSelectedIndex
+    // A live seed carries a single quote until the engine ladder arrives, so
+    // the default index is clamped into the ladder the preview actually has.
+    const fallback = Math.min(1, Math.max(0, preview.quotes.length - 1))
     return typeof requested === 'number' && Number.isInteger(requested)
       && requested >= 0 && requested < preview.quotes.length
       ? requested
-      : 1
+      : fallback
   })
   const [account, setAccount] = useState(accountSummary)
+  const [sessionId] = useState(initialSessionId)
   const isLiveFlow = !previewMode
   const nameBlockReason = account
     ? purchaseNameBlockReason({
@@ -1945,7 +1961,9 @@ export function PurchaseJourney({
 
             {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null} /> : null}
 
-            {stage === 'confirm' && result ? <OutcomeStep result={result} /> : null}
+            {stage === 'confirm' && result ? (
+              <OutcomeStep result={result} sessionId={sessionId} />
+            ) : null}
 
           </div>
 
@@ -2001,7 +2019,7 @@ export function PurchaseJourney({
 
             <p className="mt-4 text-center text-micro font-light leading-body text-muted-foreground">
 
-              Legal pack {preview.legal.packVersion} · Your acceptance is recorded before payment.
+              {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}Your acceptance is recorded before payment.
 
             </p>
 

@@ -1,10 +1,15 @@
 /**
- * Fixture data for the purchase-journey visual shell.
+ * Purchase journey state, the preview fixture, and the shared live seed.
  *
- * These values mirror the approved Mulan pilot terms so the visual hierarchy can
- * be reviewed before any endpoint is wired. The website still treats the engine
- * as the price authority once the flow is implemented.
+ * `MULAN_PURCHASE_PREVIEW` is the visual-review fixture (`?preview=1`) only.
+ * Live entry paths build their preview from the published listing through
+ * `purchasePreviewForListing`, so no fixture trainer, legal version, or
+ * client-computed price ever reaches a buyer.
  */
+
+import { BUY_FLOW_REFUND_SENTENCE, requireInvestorSplit } from './engineClient'
+import type { Listing } from './listings'
+import { formatMonthYear } from './marketplace'
 
 export const PURCHASE_STAGES = ['terms', 'accept', 'kyc', 'pay', 'confirm'] as const
 export type PurchaseStage = (typeof PURCHASE_STAGES)[number]
@@ -59,9 +64,9 @@ export type PurchasePreview = {
     retailPerPercentMonth?: number
   }
   legal: {
-    packVersion: string
-    pdsVersion: string
-    saVersion: string
+    packVersion?: string
+    pdsVersion?: string
+    saVersion?: string
   }
   quotes: StakeQuote[]
   refundSentence: string
@@ -113,6 +118,43 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
   quotes: PREVIEW_QUOTES,
   refundSentence:
     'If the horse is retired or the lease ends early, the leaseholder receives a pro-rata refund of the unused lease fee for the full months remaining.',
+}
+
+/**
+ * The one live seed shared by the desktop modal and the mobile route.
+ *
+ * Every field comes from the published listing. Nothing here is a price: the
+ * engine quote is the only price authority (see `PurchaseJourney`). The single
+ * seeded quote carries the published minimum stake with zero amounts on
+ * purpose, so a live path can never show a figure the engine has not quoted.
+ *
+ * A listing without a published investor split cannot seed a purchase journey;
+ * `requireInvestorSplit` refuses it rather than falling back to a fixture.
+ */
+export function purchasePreviewForListing(listing: Listing): PurchasePreview {
+  return {
+    dslId: listing.id,
+    horse: {
+      slug: listing.horse.slug,
+      legalName: listing.horse.legalName,
+      barnName: listing.horse.legalName.replace(/\s*\(NZ\)\s*$/i, ''),
+      trainer: listing.trainer?.displayName ?? listing.trainer?.company ?? '',
+    },
+    offer: {
+      horseName: listing.horse.legalName,
+      slug: listing.horse.slug,
+      listedStake: listing.listedStake,
+      remainingStake: listing.stakeRemaining,
+      minimumStake: listing.minStake,
+      step: listing.step,
+      investorSplit: requireInvestorSplit(listing.investorSplit),
+      campaignEnd: formatMonthYear(listing.endDate) ?? listing.endDate,
+      retailPerPercentMonth: listing.retailMonthlyPerPercent,
+    },
+    legal: {},
+    quotes: [{ stake: listing.minStake, monthlyNzd: 0, initialNzd: 0 }],
+    refundSentence: BUY_FLOW_REFUND_SENTENCE,
+  }
 }
 
 export function viewFromSearch(value: string | undefined): PurchasePreviewState {

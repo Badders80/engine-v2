@@ -1,18 +1,28 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 
 import { withPurchaseModal } from '../../lib/purchaseModal'
-import type { PurchasePreview } from '../../lib/purchasePreview'
+import {
+  viewFromSearch,
+  type PurchasePreview,
+  type PurchasePreviewState,
+} from '../../lib/purchasePreview'
 import { PurchaseJourney, type PurchaseAccountSummary } from './PurchaseJourney'
-import { holdBeat } from '../../lib/beatTiming'
 
 export type PurchaseModalEntry = {
   listingId: string
   preview: PurchasePreview
   heroUrl: string | null
+}
+
+/** The URL state the journey opens on: step, stake and settlement session. */
+type JourneyParams = {
+  view: PurchasePreviewState
+  stake: number | undefined
+  sessionId: string | undefined
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -24,15 +34,50 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
+/**
+ * Reads the journey state out of the URL.
+ *
+ * `view`, `stake` and `session_id` are the three parameters the later slices
+ * redirect with, so the desktop modal and the mobile route open on the same
+ * step. Values the URL does not carry fall back to the server-rendered ones.
+ */
+function journeyParamsFromSearch(search: string, fallback: JourneyParams): JourneyParams {
+  const params = new URLSearchParams(search)
+  const rawView = params.get('view')
+  const rawStake = Number(params.get('stake'))
+  const rawSession = params.get('session_id')
+  return {
+    view: rawView === null ? fallback.view : viewFromSearch(rawView),
+    stake: Number.isFinite(rawStake) && rawStake > 0 ? rawStake : fallback.stake,
+    sessionId: rawSession !== null && rawSession !== '' ? rawSession : fallback.sessionId,
+  }
+}
+
+/**
+ * The applied motion token decides how long the shell stays on screen.
+ *
+ * The duration is read back from the rendered shell, never written by hand, so
+ * the exit matches `duration-modal-exit` exactly (and collapses to zero when
+ * reduced motion is on).
+ */
+function transitionDurationMs(element: HTMLElement | null): number {
+  if (element === null) return 0
+  const first = window.getComputedStyle(element).transitionDuration.split(',')[0]?.trim() ?? ''
+  if (first.endsWith('ms')) return Number.parseFloat(first) || 0
+  return (Number.parseFloat(first) || 0) * 1000
+}
+
 export function PurchaseModalTrigger({
   listingId,
   label,
   mobileHref,
+  signedIn,
   className,
 }: {
   listingId: string
   label: string
   mobileHref?: string
+  signedIn: boolean
   className: string
 }) {
   const router = useRouter()
@@ -43,6 +88,14 @@ export function PurchaseModalTrigger({
       data-purchase-trigger={listingId}
       onClick={() => {
         if (mobileHref && window.matchMedia('(max-width: 1023px)').matches) {
+          if (!signedIn) {
+            // Unsigned buyers authenticate inline, then come straight back to
+            // Step 1 on the same horse with the view and stake intact.
+            window.dispatchEvent(
+              new CustomEvent('open-entry-gate', { detail: { returnPath: mobileHref } }),
+            )
+            return
+          }
           router.push(mobileHref)
           return
         }
@@ -64,54 +117,73 @@ export function PurchaseModalHost({
   accountSummary,
   initialOpen = false,
   initialListingId,
+  initialView,
+  initialStake,
+  initialSessionId,
 }: {
   entries: PurchaseModalEntry[]
   signedIn: boolean
   accountSummary: PurchaseAccountSummary | null
   initialOpen?: boolean
   initialListingId?: string
+  initialView?: PurchasePreviewState
+  initialStake?: number
+  initialSessionId?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [closing, setClosing] = useState(false)
   const [selectedListingId, setSelectedListingId] = useState(
     initialListingId ?? entries[0]?.listingId ?? '',
   )
+  const serverParamsRef = useRef<JourneyParams>({
+    view: initialView ?? 'terms',
+    stake: initialStake,
+    sessionId: initialSessionId,
+  })
+  const [journeyParams, setJourneyParams] = useState<JourneyParams>(serverParamsRef.current)
   const panelRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const openedByHistoryRef = useRef(false)
-  const modalOpenStartedRef = useRef<number>(0)
+  const closeTimerRef = useRef<number | null>(null)
   const selected = entries.find((entry) => entry.listingId === selectedListingId) ?? entries[0]
 
-  function askForEntryGate() {
+  const askForEntryGate = useCallback(() => {
     const next = `${window.location.pathname}${withPurchaseModal(window.location.search, true)}`
     window.dispatchEvent(new CustomEvent('open-entry-gate', { detail: { returnPath: next } }))
-  }
+  }, [])
 
-  const openPurchaseModal = useCallback(async (listingId: string) => {
-    if (!signedIn) {
-      askForEntryGate()
-      return
-    }
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setSelectedListingId(listingId)
-    modalOpenStartedRef.current = Date.now()
-    setOpen(true)
-    const alreadyOpen = new URLSearchParams(window.location.search).get('buy') === '1'
-    if (!alreadyOpen) {
-      const search = withPurchaseModal(window.location.search, true)
-      openedByHistoryRef.current = true
-      window.history.pushState(
-        window.history.state,
-        '',
-        `${window.location.pathname}${search}${window.location.hash}`,
-      )
-    }
-    // Beat hold: paint + hold MIN_BEAT_MS so the modal open is readable, not a flash
-    await holdBeat(modalOpenStartedRef.current)
-  }, [signedIn])
+  const openPurchaseModal = useCallback(
+    (listingId: string) => {
+      if (!signedIn) {
+        askForEntryGate()
+        return
+      }
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      setJourneyParams(journeyParamsFromSearch(window.location.search, serverParamsRef.current))
+      setClosing(false)
+      setSelectedListingId(listingId)
+      setOpen(true)
+      const alreadyOpen = new URLSearchParams(window.location.search).get('buy') === '1'
+      if (!alreadyOpen) {
+        const search = withPurchaseModal(window.location.search, true)
+        openedByHistoryRef.current = true
+        window.history.pushState(
+          window.history.state,
+          '',
+          `${window.location.pathname}${search}${window.location.hash}`,
+        )
+      }
+    },
+    [askForEntryGate, signedIn],
+  )
 
-  function requestClose() {
-    setOpen(false)
+  const requestClose = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    setClosing(true)
     if (new URLSearchParams(window.location.search).get('buy') === '1') {
       if (openedByHistoryRef.current) {
         openedByHistoryRef.current = false
@@ -125,7 +197,14 @@ export function PurchaseModalHost({
         )
       }
     }
-  }
+    window.requestAnimationFrame(() => {
+      closeTimerRef.current = window.setTimeout(() => {
+        setOpen(false)
+        setClosing(false)
+        closeTimerRef.current = null
+      }, transitionDurationMs(panelRef.current))
+    })
+  }, [])
 
   useEffect(() => {
     function handleOpen(event: Event) {
@@ -136,7 +215,7 @@ export function PurchaseModalHost({
     }
     window.addEventListener('open-purchase-modal', handleOpen)
     return () => window.removeEventListener('open-purchase-modal', handleOpen)
-  })
+  }, [entries, openPurchaseModal])
 
   useEffect(() => {
     if (!initialOpen || !signedIn || entries.length === 0) return
@@ -153,6 +232,7 @@ export function PurchaseModalHost({
       } else {
         openedByHistoryRef.current = false
         setOpen(false)
+        setClosing(false)
       }
     }
     window.addEventListener('popstate', handlePopState)
@@ -208,7 +288,13 @@ export function PurchaseModalHost({
         if (!document.querySelector('[role="dialog"]')) restoreTarget?.focus()
       })
     }
-  }, [open, selected])
+  }, [open, requestClose, selected])
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
+    }
+  }, [])
 
   if (!open || !selected || typeof document === 'undefined') return null
 
@@ -225,14 +311,21 @@ export function PurchaseModalHost({
         aria-modal="true"
         aria-label="Complete your investment"
         tabIndex={-1}
-        className="h-dvh w-full overflow-y-auto border-border bg-canvas shadow-modal outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[512px] sm:rounded-lg sm:border"
+        className={[
+          'h-dvh w-full overflow-y-auto border-border bg-canvas shadow-modal outline-none transition ease-modal',
+          'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge',
+          'sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[512px] sm:rounded-lg sm:border',
+          closing
+            ? 'translate-y-2 opacity-0 duration-modal-exit'
+            : 'duration-modal-enter starting:opacity-0 starting:translate-y-2',
+        ].join(' ')}
       >
         <PurchaseJourney
           preview={selected.preview}
           heroUrl={selected.heroUrl}
-          initialView="terms"
-          initialSelectedIndex={0}
-          initialStakeValue={selected.preview.quotes[0]?.stake}
+          initialView={journeyParams.view}
+          initialStakeValue={journeyParams.stake}
+          initialSessionId={journeyParams.sessionId}
           signedIn={signedIn}
           accountSummary={accountSummary}
           previewMode={false}

@@ -37,7 +37,7 @@ describe('purchase journey 09A foundation contract', () => {
 
   it('enters Step 2 through view=accept without rewriting a modal horse URL', () => {
     expect(journey).toContain('function verifyReturnPath(): string')
-    expect(journey).toContain('/invest?view=accept&stake=')
+    expect(journey).toContain("params.set('view', 'accept')")
     expect(journey).toContain("setView('accept')")
     expect(journey).toContain("if (view !== 'accept' || previewMode || !signedIn) return")
     // The desktop modal keeps the horse route; only the mobile route is an
@@ -77,7 +77,8 @@ describe('purchase journey 09A foundation contract', () => {
   it('retains the reusable foundation surfaces for later step slices', () => {
     for (const component of [
       'Step1Terms',
-      'VerifyStep',
+      'Step2Documents',
+      'IdentityGate',
       'PayStep',
       'OutcomeStep',
       'PurchaseSummary',
@@ -86,7 +87,7 @@ describe('purchase journey 09A foundation contract', () => {
     ]) {
       expect(journey).toContain(component)
     }
-    expect(journey).toContain("showIdentity={stage === 'kyc'}")
+    expect(journey).toContain("stage === 'kyc' && nameReady")
     expect(journey).toContain('horseName: serverQuote.horseLegalName')
     expect(journey).toContain('slug: preview.horse.slug')
   })
@@ -161,5 +162,55 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).not.toContain('shadow-[')
     expect(journey).not.toContain('z-[')
     expect(journey).not.toMatch(/rgba?\(/)
+  })
+})
+
+describe('purchase journey 09D — Step 2 contract', () => {
+  const step2 = read('src/components/purchase/Step2Documents.tsx')
+  const journey = read('src/components/purchase/PurchaseJourney.tsx')
+
+  it('extracts the Step 2 documents view with a CSS-first collapse', () => {
+    expect(journey).toContain("import { Step2Documents } from './Step2Documents'")
+    expect(journey).not.toContain('function VerifyStep')
+    expect(step2).toContain('export function Step2Documents')
+    expect(step2).toContain('Product Disclosure Statement')
+    expect(step2).toContain('Syndicate Agreement')
+    expect(step2).toContain('legal-doc')
+    expect(step2).toContain('duration-collapse')
+    expect(step2).toContain('grid-rows-[0fr]')
+    expect(step2).toContain('grid-rows-[1fr]')
+  })
+
+  it('keeps the SA locked until the PDS is read and accepted', () => {
+    expect(step2).toContain('saLocked')
+    expect(step2).toContain('Locked until the PDS is read and accepted')
+    expect(step2).toContain('disabled={saLocked}')
+    expect(step2).toContain('disabled={!pdsRead}')
+  })
+
+  it('renders the compiled pack declarations with a select-all', () => {
+    expect(journey).toContain('documents?.declarations')
+    expect(step2).toContain('Statutory declarations')
+    expect(step2).toContain('Select all')
+    expect(step2).toContain('onSelectAllDeclarations')
+  })
+
+  it('signs name-bound from the confirmed account name', () => {
+    expect(journey).not.toContain('Type your full legal name to sign')
+    expect(journey).toContain(
+      "const confirmedFullName = account?.legalNameConfirmedAt ? account.fullName : ''",
+    )
+    expect(journey).toContain('typedSignature: confirmedFullName')
+  })
+
+  it('returns the desktop buyer to the horse route after the name confirmation', () => {
+    expect(journey).toContain('function verifyReturnPath(): string')
+    expect(journey).toContain("params.set('buy', '1')")
+    expect(journey).toContain('/marketplace/${preview.horse.slug}?${params.toString()}')
+  })
+
+  it('keeps the acceptance CTA disabled until the pack is accepted', () => {
+    expect(journey).toContain("label: 'Accept & Complete'")
+    expect(journey).toContain('disabled: !legalComplete')
   })
 })

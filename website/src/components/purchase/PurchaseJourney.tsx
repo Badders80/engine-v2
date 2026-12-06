@@ -2,12 +2,9 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-import {
-  BUY_FLOW_SA_DECLARATIONS,
-  type EnginePurchaseQuote,
-} from '../../lib/engineClient'
+import { type EnginePurchaseQuote } from '../../lib/engineClient'
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
   PURCHASE_STAGES,
@@ -25,6 +22,7 @@ import { purchaseNameBlockReason } from '../../lib/nameConfirmation'
 import StatusBadge from '../StatusBadge'
 import NameConfirmation from './NameConfirmation'
 import { Step1Terms } from './Step1Terms'
+import { Step2Documents } from './Step2Documents'
 import { signOutAction } from '../../app/login/actions'
 
 export type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
@@ -388,317 +386,99 @@ function PurchaseSummary({
     </div>
   )
 }
-function ScrollTrackedDoc({
-  heading,
-  versionLabel,
-  hash,
-  markdown,
-  read,
-  onRead,
-}: {
-  heading: string
-  versionLabel: string
-  hash: string
-  markdown: string
-  read: boolean
-  onRead: (value: boolean) => void
-}) {
-  const [open, setOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [progress, setProgress] = useState(0)
-
-  const measure = useCallback(() => {
-    const element = containerRef.current
-    if (element === null) return
-    if (element.scrollHeight <= element.clientHeight + 4) {
-      setProgress(1)
-      if (!read) onRead(true)
-      return
-    }
-    const remaining = element.scrollHeight - element.scrollTop - element.clientHeight
-    setProgress(Math.min(1, Math.max(0, 1 - remaining / element.scrollHeight)))
-    if (remaining <= 4 && !read) onRead(true)
-  }, [onRead, read])
-
-  useEffect(() => {
-    if (!open) return
-    measure()
-    const element = containerRef.current
-    element?.addEventListener('scroll', measure, { passive: true })
-    return () => element?.removeEventListener('scroll', measure)
-  }, [markdown, measure, open])
-
-  const readLabel = read ? 'Read' : `${Math.round(progress * 100)}% read`
-
-  return (
-    <details
-      className="group border-t border-border py-4 first:border-t-0"
-      open={open}
-      onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
-    >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
-        <span>
-          <span className="block text-body font-medium text-heading">{heading}</span>
-          <span className="mt-1 block label-spec text-muted-foreground">Version {versionLabel}</span>
-        </span>
-        <span className="label-action text-gold group-open:hidden">Review</span>
-        <span className="label-action hidden text-muted-foreground group-open:inline">{readLabel}</span>
-      </summary>
-      <div ref={containerRef} className="legal-doc mt-4 max-h-[26rem] overflow-y-auto rounded-sm border border-legal-border bg-legal-surface p-5 text-legal-ink">
-        <p className="text-body font-medium">Complete document</p>
-        <p className="mt-1 font-mono text-micro break-all">SHA-256: {hash}</p>
-        <div className="mt-4 text-body-small whitespace-pre-wrap">{markdown}</div>
-      </div>
-    </details>
-  )
-}
-
-function VerifyStep({
+/**
+ * Step 3 — the identity gate.
+ *
+ * The documents and their acceptance live in `Step2Documents`; this is only
+ * the identity check that follows the signed pack.
+ */
+function IdentityGate({
   kycState,
   identityBusy,
   legalComplete,
   startIdentity,
   recheckIdentity,
-  documents,
-  documentsState,
   documentsMessage,
-  pdsRead,
-  pdsAccepted,
-  saRead,
-  saAccepted,
-  declarationsAccepted,
-  typedSignature,
-  signatureReady,
-  retryDocuments,
-  showIdentity,
-  setPdsRead,
-  setPdsAccepted,
-  setSaRead,
-  setSaAccepted,
-  toggleDeclaration,
-  setTypedSignature,
 }: {
-  kycState: 'verified' | 'required' | 'verification-pending' | 'failed'
+  kycState: PurchaseKycState
   identityBusy: boolean
   legalComplete: boolean
   startIdentity: () => void
   recheckIdentity: () => void
-  documents: CompiledDocs | null
-  documentsState: 'idle' | 'loading' | 'ready' | 'error'
   documentsMessage: string | null
-  pdsRead: boolean
-  pdsAccepted: boolean
-  saRead: boolean
-  saAccepted: boolean
-  declarationsAccepted: readonly string[]
-  typedSignature: string
-  signatureReady: boolean
-  retryDocuments: () => void
-  showIdentity: boolean
-  setPdsRead: (value: boolean) => void
-  setPdsAccepted: (value: boolean) => void
-  setSaRead: (value: boolean) => void
-  setSaAccepted: (value: boolean) => void
-  toggleDeclaration: (declaration: string) => void
-  setTypedSignature: (value: string) => void
 }) {
-  const signatureId = useId()
+  return (
+    <section
+      className="rounded-lg border border-border bg-surface p-5"
+      aria-labelledby="identity-gate-heading"
+    >
+      <h2
+        id="identity-gate-heading"
+        className="text-card-heading font-light leading-heading text-heading"
+      >
+        Identity verification
+      </h2>
+      <p className="mt-2 text-body-small font-light leading-body text-ink">
+        Identity confirms your identity once. Your legal acceptance remains attached if you leave and
+        return.
+      </p>
 
-  function toggle(declaration: string) {
-    toggleDeclaration(declaration)
-  }
+      {kycState === 'verification-pending' ? (
+        <p className="mt-3 text-body-small font-light leading-body text-ink">
+          Verification is in progress. You can safely leave this page and return when Stripe has
+          completed the check, then use Check status.
+        </p>
+      ) : null}
+      {kycState === 'failed' ? (
+        <p className="mt-3 text-body-small font-light leading-body text-ink">
+          We could not verify your identity automatically. An operator resolves this manually; use
+          Check status after the review.
+        </p>
+      ) : null}
+      {kycState === 'verified' ? (
+        <p className="mt-3 text-body-small font-light leading-body text-ink">
+          Your identity is verified. You can continue to the payment summary.
+        </p>
+      ) : null}
 
-  if (documentsState !== 'ready' || documents === null) {
-    const failed = documentsState === 'error'
-    return (
-      <section className="rounded-lg border border-border bg-surface p-6 md:p-8" aria-labelledby="verify-sign-heading">
-        <h2 id="verify-sign-heading" className="text-section-heading font-light leading-display tracking-display text-heading">
-          Review the pack and verify your identity
-        </h2>
-        <div className="mt-8 rounded-sm border border-border bg-raised p-6" aria-live="polite">
-          {failed ? (
-            <div className="rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3" role="alert">
-              <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
-            </div>
-          ) : (
-            <p className="flex items-center gap-3 text-body-small font-light text-muted-foreground">
-              <ClockIcon />
-              The engine is compiling the Investor Pack for your stake…
-            </p>
-          )}
-        </div>
-        {failed ? (
-          <button type="button" onClick={retryDocuments} className={`${SECONDARY_CLASS} mt-6 w-auto`}>
-            Try the pack again
+      <div className="mt-5 flex flex-wrap gap-3">
+        {kycState === 'required' ? (
+          <button
+            type="button"
+            onClick={startIdentity}
+            disabled={identityBusy || !legalComplete}
+            className={SECONDARY_CLASS}
+          >
+            {identityBusy ? 'Starting identity…' : 'Start identity verification'}
             <ArrowIcon />
           </button>
         ) : null}
-      </section>
-    )
-  }
-
-  const versionLabel = documents.pack.version
-
-  return (
-    <section className="rounded-lg border border-border bg-surface p-6 md:p-8" aria-labelledby="verify-sign-heading">
-      <h2 id="verify-sign-heading" className="text-section-heading font-light leading-display tracking-display text-heading">
-        Review the pack and verify your identity
-      </h2>
-      <p className="mt-5 max-w-2xl text-body-small font-light leading-body text-ink">
-        The legal pack is tied to your selected stake and the published offer. Identity is required before payment.
-      </p>
-
-      <div className="mt-9">
-        <ScrollTrackedDoc
-          heading="Product Disclosure Statement"
-          versionLabel={versionLabel}
-          hash={documents.pack.pds.hash}
-          markdown={documents.pack.pds.markdown}
-          read={pdsRead}
-          onRead={setPdsRead}
-        />
-        <ScrollTrackedDoc
-          heading="Syndicate Agreement"
-          versionLabel={versionLabel}
-          hash={documents.pack.sa.hash}
-          markdown={documents.pack.sa.markdown}
-          read={saRead}
-          onRead={setSaRead}
-        />
-      </div>
-
-      <fieldset className="mt-8 space-y-4 border-t border-border pt-7">
-        <legend className="text-card-heading font-light text-heading">Acceptance</legend>
-        <label className="flex min-h-11 cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            checked={pdsAccepted}
-            disabled={!pdsRead}
-            onChange={(event) => setPdsAccepted(event.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-          />
-          <span className="text-body-small font-light leading-body text-ink">
-            I have read and accept the Product Disclosure Statement.
-          </span>
-        </label>
-        <label className="flex min-h-11 cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            checked={saAccepted}
-            disabled={!saRead}
-            onChange={(event) => setSaAccepted(event.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-          />
-          <span className="text-body-small font-light leading-body text-ink">
-            I have read and accept the Syndicate Agreement.
-          </span>
-        </label>
-        {!pdsRead || !saRead ? (
-          <p className="text-micro font-light leading-body text-muted-foreground">
-            Both boxes unlock after their document reaches the end.
-          </p>
+        {kycState === 'verification-pending' || kycState === 'failed' ? (
+          <button
+            type="button"
+            onClick={recheckIdentity}
+            disabled={identityBusy}
+            className={SECONDARY_CLASS}
+          >
+            {identityBusy ? 'Checking…' : 'Check status'}
+            <ArrowIcon />
+          </button>
         ) : null}
-      </fieldset>
-
-      <details className="mt-6 border-t border-border pt-6">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
-          <span className="text-body font-medium text-heading">Statutory declarations</span>
-          <span className="label-spec text-muted-foreground">
-            {declarationsAccepted.length} of {BUY_FLOW_SA_DECLARATIONS.length}
+        {kycState === 'verified' ? (
+          <span className="inline-flex min-h-11 items-center gap-2 text-body-small font-medium text-heading">
+            <CheckIcon /> Identity complete
           </span>
-        </summary>
-        <div className="mt-4 space-y-2">
-          {BUY_FLOW_SA_DECLARATIONS.map((declaration) => (
-            <label key={declaration} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-sm px-2 py-2">
-              <input
-                type="checkbox"
-                checked={declarationsAccepted.includes(declaration)}
-                onChange={() => toggle(declaration)}
-                className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-              />
-              <span className="text-body-small font-light leading-body text-ink">{declaration}</span>
-            </label>
-          ))}
-        </div>
-      </details>
-
-      <div className="mt-7 border-t border-border pt-7">
-        <label htmlFor={signatureId} className="text-body font-medium text-heading">
-          Type your full legal name to sign
-        </label>
-        <input
-          id={signatureId}
-          value={typedSignature}
-          onChange={(event) => setTypedSignature(event.target.value)}
-          placeholder="Full legal name"
-          autoComplete="name"
-          className="mt-3 min-h-11 w-full rounded-sm border border-border bg-raised px-4 text-body text-heading outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-        />
-        <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-          Your signature must match your confirmed legal name
-          {signatureReady ? '' : ' — it does not match yet'}.
-        </p>
+        ) : null}
       </div>
 
-      {showIdentity ? (
-        <div className="mt-8 border-t border-border pt-7">
-          <div className="flex flex-wrap items-start justify-between gap-5">
-            <div className="max-w-xl">
-              <h3 className="text-card-heading font-medium text-heading">Identity verification</h3>
-              <p className="mt-2 text-body-small font-light leading-body text-ink">
-                Identity confirms your identity once. Your legal acceptance remains attached if you leave and return.
-              </p>
-            </div>
-          </div>
-          {kycState === 'verification-pending' ? (
-            <p className="mt-2 text-body-small font-light leading-body text-ink">
-              Verification is in progress. You can safely leave this page and return when Stripe has completed the check, then use Check status.
-            </p>
-          ) : null}
-          {kycState === 'failed' ? (
-            <p className="mt-2 text-body-small font-light leading-body text-ink">
-              We could not verify your identity automatically. An operator resolves this manually; use Check status after the review.
-            </p>
-          ) : null}
-          {kycState === 'verified' ? (
-            <p className="mt-2 text-body-small font-light leading-body text-ink">
-              Your identity is verified. You can continue to the payment summary.
-            </p>
-          ) : null}
-          <div className="mt-5 flex flex-wrap gap-3">
-            {kycState === 'required' ? (
-              <button
-                type="button"
-                onClick={startIdentity}
-                disabled={identityBusy || !legalComplete}
-                className={SECONDARY_CLASS}
-              >
-                {identityBusy ? 'Starting identity…' : 'Start identity verification'}
-                <ArrowIcon />
-              </button>
-            ) : null}
-            {kycState === 'verification-pending' || kycState === 'failed' ? (
-              <button
-                type="button"
-                onClick={recheckIdentity}
-                disabled={identityBusy}
-                className={SECONDARY_CLASS}
-              >
-                {identityBusy ? 'Checking…' : 'Check status'}
-                <ArrowIcon />
-              </button>
-            ) : null}
-            {kycState === 'verified' ? (
-              <span className="inline-flex min-h-11 items-center gap-2 text-body-small font-medium text-heading">
-                <CheckIcon /> Identity complete
-              </span>
-            ) : null}
-          </div>
-          {documentsMessage !== null && kycState !== 'verification-pending' && kycState !== 'failed' ? (
-            <div className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3" role="alert">
-              <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
-            </div>
-          ) : null}
+      {documentsMessage !== null &&
+      kycState !== 'verification-pending' &&
+      kycState !== 'failed' ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3"
+        >
+          <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
         </div>
       ) : null}
     </section>
@@ -895,6 +675,11 @@ export function PurchaseJourney({
     : 'sign in to confirm your legal name'
   const nameReady = previewMode || (signedIn && account !== null && nameBlockReason === null)
 
+  // — Slice 09D: the attestation is the confirmed account name. There is no
+  // second re-typed signature to keep in step with it.
+  const confirmedFullName = account?.legalNameConfirmedAt ? account.fullName : ''
+  const signatureReady = confirmedFullName.trim() !== ''
+
   // — Slice B: the engine is the only price authority. The fixture ladder is
   // preview mode only; live runs load the initial engine quote, then the
   // requested stake, one request per change with a stale-response guard.
@@ -1017,7 +802,7 @@ export function PurchaseJourney({
 
   async function startIdentity() {
     if (!documents || !signedIn || account === null || !nameReady || identityBusy) return
-    if (typedSignature.trim() === '' || !signaturesMatch(typedSignature, account.fullName)) return
+    if (!signatureReady || !signaturesMatch(confirmedFullName, account.fullName)) return
     setIdentityBusy(true)
     try {
       const response = await fetch('/api/purchase/identity', {
@@ -1030,7 +815,7 @@ export function PurchaseJourney({
             pdsAccepted: pdsAccepted,
             saAccepted: saAccepted,
             declarationsAccepted: declarationsAccepted,
-            typedSignature: typedSignature,
+            typedSignature: confirmedFullName,
           },
         }),
         cache: 'no-store',
@@ -1079,7 +864,7 @@ export function PurchaseJourney({
             pdsAccepted: pdsAccepted,
             saAccepted: saAccepted,
             declarationsAccepted: declarationsAccepted,
-            typedSignature: typedSignature,
+            typedSignature: confirmedFullName,
           },
         }),
         cache: 'no-store',
@@ -1142,6 +927,12 @@ export function PurchaseJourney({
       previous.includes(declaration)
         ? previous.filter((item) => item !== declaration)
         : [...previous, declaration],
+    )
+  }
+
+  function selectAllDeclarations() {
+    setDeclarationsAccepted((previous) =>
+      previous.length === compiledDeclarations.length ? [] : [...compiledDeclarations],
     )
   }
 
@@ -1215,9 +1006,19 @@ export function PurchaseJourney({
   // — Slice A: the server owns the Verify and Sign gate. The action redirects
   // to sign-in or legal-name confirmation, or back to this stage with the same
   // stake once the guard opens.
+  // — Slice 09D: confirming the legal name returns the buyer where they
+  // were. The desktop modal stays on the horse route (the modal is open there);
+  // the mobile route returns to the full-screen journey.
   function verifyReturnPath(): string {
     const stake = quoteState.quote?.stake ?? preview.quotes[selectedIndex].stake
-    return `/marketplace/${preview.horse.slug}/invest?view=accept&stake=${encodeURIComponent(String(stake))}`
+    const params = new URLSearchParams()
+    params.set('view', 'accept')
+    params.set('stake', String(stake))
+    if (presentation === 'modal') {
+      params.set('buy', '1')
+      return `/marketplace/${preview.horse.slug}?${params.toString()}`
+    }
+    return `/marketplace/${preview.horse.slug}/invest?${params.toString()}`
   }
 
   function handleReviewAndSign() {
@@ -1236,7 +1037,6 @@ export function PurchaseJourney({
   const [saRead, setSaRead] = useState(false)
   const [saAccepted, setSaAccepted] = useState(false)
   const [declarationsAccepted, setDeclarationsAccepted] = useState<string[]>([])
-  const [typedSignature, setTypedSignature] = useState('')
   const [documents, setDocuments] = useState<CompiledDocs | null>(null)
   const [documentsState, setDocumentsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [documentsMessage, setDocumentsMessage] = useState<string | null>(null)
@@ -1295,14 +1095,12 @@ export function PurchaseJourney({
         setSaRead(snapshot.saRead)
         setSaAccepted(snapshot.saAccepted)
         setDeclarationsAccepted(snapshot.declarations)
-        setTypedSignature(snapshot.signature)
       } else {
         setPdsRead(false)
         setPdsAccepted(false)
         setSaRead(false)
         setSaAccepted(false)
         setDeclarationsAccepted([])
-        setTypedSignature('')
         saveAcceptanceSnapshot(null, preview.dslId)
       }
     } catch {
@@ -1338,11 +1136,11 @@ export function PurchaseJourney({
         pdsAccepted,
         saAccepted,
         declarations: declarationsAccepted,
-        signature: typedSignature,
+        signature: confirmedFullName,
       },
       preview.dslId,
     )
-  }, [documents, documentsState, declarationsAccepted, pdsAccepted, pdsRead, preview.dslId, saAccepted, saRead, typedSignature])
+  }, [confirmedFullName, declarationsAccepted, documents, documentsState, pdsAccepted, pdsRead, preview.dslId, saAccepted, saRead])
 
   // A missing/mismatched name invalidates any previously compiled signature state.
   useEffect(() => {
@@ -1356,7 +1154,6 @@ export function PurchaseJourney({
     setSaRead(false)
     setSaAccepted(false)
     setDeclarationsAccepted([])
-    setTypedSignature('')
   }, [nameReady])
 
   // Reset documents when the stake changes away from the compiled one.
@@ -1377,7 +1174,6 @@ export function PurchaseJourney({
       setSaRead(false)
       setSaAccepted(false)
       setDeclarationsAccepted([])
-      setTypedSignature('')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quoteState.quote])
@@ -1431,20 +1227,25 @@ export function PurchaseJourney({
     return (
       pdsAccepted &&
       saAccepted &&
-      declarationsAccepted.length === BUY_FLOW_SA_DECLARATIONS.length &&
+      compiledDeclarations.length > 0 &&
+      declarationsAccepted.length === compiledDeclarations.length &&
       signatureReady
     )
   }
 
-  const confirmedFullName = account?.fullName ?? null
-  const signatureReady = signaturesMatch(typedSignature, confirmedFullName)
+  // The 4 canonical NZTR declarations come from the compiled pack, so the
+  // buyer accepts exactly the wording the engine compiled and the engine
+  // checks at checkout.
+  const compiledDeclarations: readonly string[] = documents?.declarations ?? []
+
   const legalComplete =
     nameReady &&
     pdsRead &&
     pdsAccepted &&
     saRead &&
     saAccepted &&
-    declarationsAccepted.length === BUY_FLOW_SA_DECLARATIONS.length &&
+    compiledDeclarations.length > 0 &&
+    declarationsAccepted.length === compiledDeclarations.length &&
     signatureReady
 
   const action = (() => {
@@ -1455,10 +1256,12 @@ export function PurchaseJourney({
       if (!nameReady) {
         return { label: 'Confirm your legal name', onClick: null, href: null, disabled: true }
       }
-      if (!legalComplete) {
-        return { label: 'Complete legal review', onClick: null, href: null, disabled: true }
+      return {
+        label: 'Accept & Complete',
+        onClick: () => setView('kyc'),
+        href: null,
+        disabled: !legalComplete,
       }
-      return { label: 'Continue to identity check', onClick: () => setView('kyc'), href: null, disabled: false }
     }
     if (stage === 'kyc') {
       if (!nameReady || !legalComplete) {
@@ -1690,43 +1493,82 @@ export function PurchaseJourney({
                   />
                 ) : null}
 
-                {nameReady ? (
-                  <VerifyStep
+                {stage === 'accept' ? (
+                  nameReady ? (
+                    documentsState === 'ready' && documents !== null ? (
+                      <Step2Documents
+                        horse={preview.horse}
+                        campaignEnd={(resolvedOffer ?? preview.offer).campaignEnd}
+                        investorSplit={(resolvedOffer ?? preview.offer).investorSplit}
+                        pack={documents.pack}
+                        declarations={compiledDeclarations}
+                        pdsRead={pdsRead}
+                        pdsAccepted={pdsAccepted}
+                        saRead={saRead}
+                        saAccepted={saAccepted}
+                        declarationsAccepted={declarationsAccepted}
+                        onPdsRead={setPdsRead}
+                        onPdsAccepted={setPdsAccepted}
+                        onSaRead={setSaRead}
+                        onSaAccepted={setSaAccepted}
+                        onToggleDeclaration={toggleDeclaration}
+                        onSelectAllDeclarations={selectAllDeclarations}
+                      />
+                    ) : (
+                      <section className="rounded-lg border border-border bg-surface p-5">
+                        <h2 className="text-card-heading font-medium text-heading">
+                          Compiling your Investor Pack
+                        </h2>
+                        {documentsState === 'error' ? (
+                          <div
+                            role="alert"
+                            className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3"
+                          >
+                            <p className="text-body-small font-medium text-destructive">
+                              {documentsMessage}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="mt-3 flex items-center gap-3 text-body-small font-light text-muted-foreground">
+                            <ClockIcon />
+                            The engine is compiling the Investor Pack for your stake…
+                          </p>
+                        )}
+                        {documentsState === 'error' ? (
+                          <button
+                            type="button"
+                            onClick={() => (documentsLoadRef.current = '')}
+                            className={`${SECONDARY_CLASS} mt-5 w-auto`}
+                          >
+                            Try the pack again
+                            <ArrowIcon />
+                          </button>
+                        ) : null}
+                      </section>
+                    )
+                  ) : (
+                    <section className="rounded-lg border border-border bg-surface p-5">
+                      <h2 className="text-card-heading font-medium text-heading">
+                        Confirm your name to continue
+                      </h2>
+                      <p className="mt-3 text-body-small font-light leading-body text-ink">
+                        The Investor Pack stays locked until your first and last name are confirmed
+                        and any identity mismatch is resolved.
+                      </p>
+                    </section>
+                  )
+                ) : null}
+
+                {stage === 'kyc' && nameReady ? (
+                  <IdentityGate
                     kycState={kycState}
                     identityBusy={identityBusy}
                     legalComplete={legalComplete}
-                    showIdentity={stage === 'kyc'}
                     startIdentity={startIdentity}
                     recheckIdentity={recheckIdentity}
-                    documents={documents}
-                    documentsState={documentsState}
                     documentsMessage={documentsMessage}
-                    pdsRead={pdsRead}
-                    pdsAccepted={pdsAccepted}
-                    saRead={saRead}
-                    saAccepted={saAccepted}
-                    declarationsAccepted={declarationsAccepted}
-                    typedSignature={typedSignature}
-                    signatureReady={signatureReady}
-                    retryDocuments={() => documentsLoadRef.current = ''}
-                    setPdsRead={setPdsRead}
-                    setPdsAccepted={setPdsAccepted}
-                    setSaRead={setSaRead}
-                    setSaAccepted={setSaAccepted}
-                    toggleDeclaration={toggleDeclaration}
-                    setTypedSignature={setTypedSignature}
                   />
-                ) : (
-                  <section className="rounded-lg border border-border bg-surface p-5">
-                    <h2 className="text-card-heading font-medium text-heading">
-                      Confirm your name to continue
-                    </h2>
-                    <p className="mt-3 text-body-small font-light leading-body text-ink">
-                      The Investor Pack stays locked until your first and last name are confirmed and
-                      any identity mismatch is resolved.
-                    </p>
-                  </section>
-                )}
+                ) : null}
               </div>
             ) : null}
 

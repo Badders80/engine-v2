@@ -40,9 +40,10 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('/invest?view=accept&stake=')
     expect(journey).toContain("setView('accept')")
     expect(journey).toContain("if (view !== 'accept' || previewMode || !signedIn) return")
-    expect(journey).toContain(
-      "if (presentation === 'page') {\n      window.history.replaceState(null, '', next)\n    }",
-    )
+    // The desktop modal keeps the horse route; only the mobile route is an
+    // `/invest` path, so the modal URL is never overwritten with `/invest`.
+    expect(journey).toContain("params.set('buy', '1')")
+    expect(journey).toContain('${window.location.pathname}?${params.toString()}')
     const retiredVerifyView = ['view', 'verify'].join('=')
     expect(journey).not.toContain(retiredVerifyView)
   })
@@ -75,7 +76,7 @@ describe('purchase journey 09A foundation contract', () => {
 
   it('retains the reusable foundation surfaces for later step slices', () => {
     for (const component of [
-      'TermsStep',
+      'Step1Terms',
       'VerifyStep',
       'PayStep',
       'OutcomeStep',
@@ -88,6 +89,63 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain("showIdentity={stage === 'kyc'}")
     expect(journey).toContain('horseName: serverQuote.horseLegalName')
     expect(journey).toContain('slug: preview.horse.slug')
+  })
+
+  it('renders Steps 1-5 in one single 512px column', () => {
+    expect(journey).not.toContain('lg:grid-cols-[minmax(0,1fr)_340px]')
+    expect(journey).not.toContain('lg:hidden')
+    expect(journey).not.toContain('fixed inset-x-0 bottom-0')
+    expect(journey).toContain('max-w-[512px]')
+    expect(journey).toContain('sticky bottom-0')
+    expect(journey).toContain('duration-step')
+  })
+
+  it('keeps the progress track compact with every stage label accessible', () => {
+    expect(journey).toContain('PURCHASE_STAGE_LABELS')
+    expect(journey).toContain('sr-only')
+    expect(journey).not.toContain('flex-wrap items-center gap-x-6 gap-y-3')
+    for (const label of [
+      "'Invest'",
+      "'Verify & sign'",
+      "'Identity check'",
+      "'Stripe settlement'",
+      "'Ownership active'",
+    ]) {
+      expect(journey).toContain(label)
+    }
+  })
+
+  it('extracts the pure Step 1 terms view', () => {
+    const step1 = read('src/components/purchase/Step1Terms.tsx')
+    expect(journey).toContain("import { Step1Terms } from './Step1Terms'")
+    expect(journey).not.toContain('function TermsStep')
+    expect(step1).toContain('export function Step1Terms')
+    expect(step1).toContain('aria-labelledby="investment-terms-heading"')
+    expect(step1).toContain('Decrease stake')
+    expect(step1).toContain('Increase stake')
+    for (const row of [
+      'Initial payment',
+      'Monthly thereafter',
+      'Lease period',
+      'Distribution share',
+    ]) {
+      expect(step1).toContain(row)
+    }
+    expect(step1).toContain('Syndicate governance')
+    expect(step1).toContain('Evolution Stables is an NZTR-authorised syndicator.')
+  })
+
+  it('syncs the selected stake and step into the URL on both entry paths', () => {
+    expect(journey).toContain("params.set('stake'")
+    expect(journey).toContain("params.set('view'")
+    expect(journey).toContain("params.set('buy'")
+    expect(journey).toContain('window.history.replaceState')
+    expect(journey).toContain('presentation === \'modal\'')
+  })
+
+  it('keeps the summary inline and only outside Step 1', () => {
+    expect(journey).toContain("stage !== 'terms'")
+    expect(journey).not.toContain('<aside')
   })
 
   it('preserves design-system mechanics and removes theme bypasses', () => {

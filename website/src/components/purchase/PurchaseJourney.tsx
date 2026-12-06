@@ -11,6 +11,9 @@ import {
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
   PURCHASE_STAGES,
+  formatMoney,
+  formatStake,
+  stakeEquals,
   type PurchaseKycState,
   type PurchasePaymentState,
   type PurchasePreview,
@@ -21,6 +24,7 @@ import {
 import { purchaseNameBlockReason } from '../../lib/nameConfirmation'
 import StatusBadge from '../StatusBadge'
 import NameConfirmation from './NameConfirmation'
+import { Step1Terms } from './Step1Terms'
 import { signOutAction } from '../../app/login/actions'
 
 export type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
@@ -57,10 +61,6 @@ function formatCampaignEnd(endDate: string): string {
     year: 'numeric',
     timeZone: 'Pacific/Auckland',
   }).format(new Date(endDate))
-}
-
-function stakeEquals(a: number, b: number): boolean {
-  return Math.abs(a - b) < 0.005
 }
 
 class StaleQuoteRequest extends Error {}
@@ -230,18 +230,6 @@ function AlertIcon() {
   )
 }
 
-function formatStake(value: number): string {
-  return `${Number.isInteger(value) ? String(value) : String(value)}%`
-}
-
-function formatMoney(value: number): string {
-  return new Intl.NumberFormat('en-NZ', {
-    style: 'currency',
-    currency: 'NZD',
-    maximumFractionDigits: 0,
-  }).format(value)
-}
-
 function currentStage(view: PurchasePreviewState): PurchaseStage {
   switch (view) {
     case 'terms':
@@ -294,40 +282,42 @@ const PURCHASE_STAGE_LABELS = [
   'Ownership active',
 ] as const
 
+/**
+ * The compact five-segment progress track.
+ *
+ * Every stage label stays in the accessibility tree; the active stage is also
+ * stated in the caption under the track.
+ */
 function StageProgress({ stage }: { stage: PurchaseStage }) {
   const activeIndex = PURCHASE_STAGES.indexOf(stage)
 
   return (
-    <ol className="flex flex-wrap items-center gap-x-6 gap-y-3" aria-label="Purchase progress">
-      {PURCHASE_STAGES.map((item, index) => {
-        const complete = index < activeIndex
-        const active = index === activeIndex
-        return (
-          <li
-            key={item}
-            aria-current={active ? 'step' : undefined}
-            className="flex min-h-11 items-center gap-2"
-          >
-            <span
-              className={[
-                'flex size-6 items-center justify-center rounded-pill border text-micro font-medium',
-                complete
-                  ? 'border-edge text-heading'
-                  : active
-                    ? 'border-gold text-gold'
-                    : 'border-border text-muted-foreground',
-              ].join(' ')}
-              aria-hidden="true"
-            >
-              {complete ? <CheckIcon /> : index + 1}
-            </span>
-            <span className={active ? 'label-action text-heading' : 'label-action text-muted-foreground'}>
-              {PURCHASE_STAGE_LABELS[index]}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
+    <div>
+      <ol className="flex items-center gap-1.5" aria-label="Purchase progress">
+        {PURCHASE_STAGES.map((item, index) => {
+          const complete = index < activeIndex
+          const active = index === activeIndex
+          return (
+            <li key={item} className="flex-1" aria-current={active ? 'step' : undefined}>
+              <span
+                className={[
+                  'block h-1 rounded-pill',
+                  complete || active ? 'bg-heading' : 'bg-border',
+                ].join(' ')}
+                aria-hidden="true"
+              />
+              <span className="sr-only">
+                {PURCHASE_STAGE_LABELS[index]}
+                {active ? ' (current step)' : complete ? ' (complete)' : ' (not started)'}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="mt-2 label-spec text-muted-foreground">
+        Step {activeIndex + 1} of {PURCHASE_STAGES.length} · {PURCHASE_STAGE_LABELS[activeIndex]}
+      </p>
+    </div>
   )
 }
 
@@ -345,193 +335,59 @@ function PurchaseSummary({
   stage: PurchaseStage
 }) {
   return (
-    <div>
-      <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-raised">
+    <div className="rounded-lg border border-border bg-surface p-5">
+      <div className="flex items-center gap-4">
         {heroUrl ? (
-          <Image
-            src={heroUrl}
-            alt={preview.horse.legalName}
-            fill
-            sizes="(max-width: 1024px) 100vw, 340px"
-            className="object-cover"
-          />
-        ) : (
-          <div className="flex h-full items-end p-5">
-            <p className="text-card-heading font-light text-heading">{preview.horse.legalName}</p>
+          <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-raised">
+            <Image
+              src={heroUrl}
+              alt={preview.horse.legalName}
+              fill
+              sizes="56px"
+              className="object-cover"
+            />
           </div>
-        )}
-      </div>
-
-      <div className="mt-5 flex items-start justify-between gap-4">
-        <div>
-          <p className="text-card-heading font-light leading-heading text-heading">{preview.horse.legalName}</p>
-          <p className="mt-1 text-body-small font-light text-muted-foreground">
+        ) : null}
+        <div className="min-w-0">
+          <p className="text-body font-medium leading-heading text-heading">
+            {preview.horse.legalName}
+          </p>
+          <p className="mt-1 label-spec text-muted-foreground">
             Barn name {preview.horse.barnName}
             {preview.horse.trainer ? ` · ${preview.horse.trainer}` : ''}
           </p>
         </div>
-        <StatusBadge status="available" />
       </div>
 
-      <dl className="mt-6 space-y-4 border-y border-border py-5">
-        <div className="flex items-end justify-between gap-6">
-          <dt className="label-spec text-muted-foreground">Your stake</dt>
-          <dd className="font-mono text-card-heading font-medium text-heading">{formatStake(quote.stake)}</dd>
-        </div>
-        <div className="flex items-end justify-between gap-6">
+      <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4">
+        <div>
           <dt className="label-spec text-muted-foreground">Due today</dt>
-          <dd className="font-mono text-section-heading font-light leading-none tracking-tight text-heading">
+          <dd className="mt-1 font-mono text-body font-medium text-heading">
             {formatMoney(quote.initialNzd)}
           </dd>
         </div>
-        <div className="flex items-end justify-between gap-6">
+        <div>
           <dt className="label-spec text-muted-foreground">Monthly</dt>
-          <dd className="font-mono text-body font-medium text-heading">{formatMoney(quote.monthlyNzd)}</dd>
+          <dd className="mt-1 font-mono text-body font-medium text-heading">
+            {formatMoney(quote.monthlyNzd)}
+          </dd>
         </div>
-        <div className="flex items-end justify-between gap-6">
-          <dt className="label-spec text-muted-foreground">Investor split</dt>
-          <dd className="font-mono text-body font-medium text-heading">{offer.investorSplit}%</dd>
-        </div>
-        <div className="flex items-end justify-between gap-6">
-          <dt className="label-spec text-muted-foreground">Campaign end</dt>
-          <dd className="font-mono text-body font-medium text-heading">{offer.campaignEnd}</dd>
+        <div>
+          <dt className="label-spec text-muted-foreground">Your share</dt>
+          <dd className="mt-1 font-mono text-body font-medium text-heading">
+            {offer.investorSplit}%
+          </dd>
         </div>
       </dl>
 
-      <p className="mt-5 text-body-small font-light leading-body text-muted-foreground">
+      <p className="mt-4 text-micro font-light leading-body text-muted-foreground">
         {stage === 'confirm'
           ? 'The final holding appears only after the payment and sale record agree.'
-          : `${formatStake(offer.remainingStake)} remains available. Your stake is reserved when checkout opens, not when it is selected.`}
+          : `${formatStake(quote.stake)} selected · ${formatStake(offer.remainingStake)} remains available. Your stake is reserved when checkout opens, not when it is selected.`}
       </p>
     </div>
   )
 }
-
-function TermsStep({
-  ladder,
-  offer,
-  refundSentence,
-  selectedStake,
-  quote,
-  stakeUpdating,
-  onSelectStake,
-}: {
-  ladder: number[]
-  offer: PurchasePreview['offer']
-  refundSentence: string
-  selectedStake: number
-  quote: StakeQuote
-  stakeUpdating: boolean
-  onSelectStake: (index: number) => void
-}) {
-  const lastIndex = ladder.length - 1
-  const currentIndex = Math.max(
-    0,
-    ladder.findIndex((value) => stakeEquals(value, selectedStake)),
-  )
-  const quickPicks = [...new Set([0, 1, Math.min(4, lastIndex), lastIndex])]
-
-  function go(index: number) {
-    onSelectStake(index)
-  }
-
-  return (
-    <section className="rounded-lg border border-border bg-surface p-6 md:p-8" aria-labelledby="investment-terms-heading">
-      <div className="flex flex-wrap items-start justify-between gap-5">
-        <div className="max-w-xl">
-          <h2 id="investment-terms-heading" className="text-section-heading font-light leading-display tracking-display text-heading">
-            Choose the size of your commitment
-          </h2>
-          <p className="mt-5 text-body-small font-light leading-body text-ink">
-            The rate is fixed per 1% of the horse. Your monthly amount and initial payment move with the stake.
-          </p>
-        </div>
-        <p className="label-spec text-muted-foreground">
-          {formatStake(offer.minimumStake)} minimum · {formatStake(offer.step)} steps
-        </p>
-      </div>
-
-      <div className="mt-10 flex items-center justify-between gap-5 border-y border-border py-7">
-        <button
-          type="button"
-          onClick={() => go(Math.max(0, currentIndex - 1))}
-          disabled={stakeUpdating || currentIndex === 0}
-          className="flex size-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-colors duration-hover hover:border-heading/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:opacity-45"
-          aria-label="Decrease stake"
-        >
-          −
-        </button>
-        <div className="text-center" aria-live="polite">
-          <p className="font-mono text-display font-light leading-none tracking-display text-heading">{formatStake(selectedStake)}</p>
-          <p className="mt-3 text-body-small font-light text-muted-foreground">{stakeUpdating ? 'Updating quote…' : 'of the horse'}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => go(Math.min(lastIndex, currentIndex + 1))}
-          disabled={stakeUpdating || currentIndex === lastIndex}
-          className="flex size-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-colors duration-hover hover:border-heading/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:opacity-45"
-          aria-label="Increase stake"
-        >
-          +
-        </button>
-      </div>
-
-      <div className="mt-5 flex flex-wrap gap-2" aria-label="Quick stake choices">
-        {quickPicks.filter((index) => index >= 0 && index < ladder.length).map((index) => {
-          const option = ladder[index]
-          const selected = stakeEquals(option, selectedStake)
-          return (
-            <button
-              key={option}
-              type="button"
-              onClick={() => go(index)}
-              aria-pressed={selected}
-              disabled={stakeUpdating}
-              className={[
-                'label-spec min-h-11 rounded-pill border px-4 transition-colors duration-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge',
-                selected
-                  ? 'border-gold bg-raised text-gold'
-                  : 'border-border text-muted-foreground hover:border-edge hover:text-heading',
-              ].join(' ')}
-            >
-              {formatStake(option)}
-            </button>
-          )
-        })}
-      </div>
-
-      <dl className="mt-10 divide-y divide-border">
-        {offer.retailPerPercentMonth !== undefined ? (
-          <div className="flex items-end justify-between gap-6 py-4 first:pt-0">
-            <dt className="label-spec text-muted-foreground">Retail rate</dt>
-            <dd className="font-mono text-body font-medium text-heading">
-              {formatMoney(offer.retailPerPercentMonth)}
-              <span className="ml-2 text-body-small font-normal text-muted-foreground">per 1% / month</span>
-            </dd>
-          </div>
-        ) : null}
-        <div className="flex items-end justify-between gap-6 py-4 first:pt-0">
-          <dt className="label-spec text-muted-foreground">Initial payment</dt>
-          <dd className="text-right">
-            <p className="font-mono text-card-heading font-medium text-heading">{formatMoney(quote.initialNzd)}</p>
-            <p className="mt-1 text-micro font-light text-muted-foreground">Three-month deposit reserve plus two months prepaid</p>
-          </dd>
-        </div>
-        <div className="flex items-end justify-between gap-6 py-4">
-          <dt className="label-spec text-muted-foreground">Monthly from month three</dt>
-          <dd className="font-mono text-card-heading font-medium text-heading">{formatMoney(quote.monthlyNzd)}</dd>
-        </div>
-        <div className="flex items-end justify-between gap-6 py-4">
-          <dt className="label-spec text-muted-foreground">Your share of gross stakes</dt>
-          <dd className="font-mono text-card-heading font-medium text-heading">{offer.investorSplit}%</dd>
-        </div>
-      </dl>
-
-      <p className="mt-8 max-w-2xl text-body-small font-light leading-body text-ink">{refundSentence}</p>
-    </section>
-  )
-}
-
 function ScrollTrackedDoc({
   heading,
   versionLabel,
@@ -1329,6 +1185,33 @@ export function PurchaseJourney({
     })()
   }
 
+  // — Slice 09C: the selected stake and the current step live in the URL, so a
+  // refresh, a redirect, or a return from identity restores the same decision
+  // on the desktop modal and the mobile route alike. The desktop modal keeps
+  // the horse route (`?buy=1`); it never jumps to `/invest`.
+  const purchaseStatePath = useCallback(
+    (nextView: PurchasePreviewState, nextStake: number): string => {
+      const params = new URLSearchParams(window.location.search)
+      params.set('view', nextView)
+      params.set('stake', String(nextStake))
+      if (presentation === 'modal') {
+        params.set('buy', '1')
+        return `${window.location.pathname}?${params.toString()}`
+      }
+      return `/marketplace/${preview.horse.slug}/invest?${params.toString()}`
+    },
+    [presentation, preview.horse.slug],
+  )
+
+  const liveStake = quoteState.quote?.stake
+
+  useEffect(() => {
+    if (!isLiveFlow || liveStake === undefined) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('stake') === String(liveStake) && params.get('view') === view) return
+    window.history.replaceState(null, '', purchaseStatePath(view, liveStake))
+  }, [isLiveFlow, liveStake, purchaseStatePath, view])
+
   // — Slice A: the server owns the Verify and Sign gate. The action redirects
   // to sign-in or legal-name confirmation, or back to this stage with the same
   // stake once the guard opens.
@@ -1338,14 +1221,14 @@ export function PurchaseJourney({
   }
 
   function handleReviewAndSign() {
-    const next = verifyReturnPath()
     if (!signedIn) {
-      window.dispatchEvent(new CustomEvent('open-entry-gate', { detail: { returnPath: next } }))
+      window.dispatchEvent(
+        new CustomEvent('open-entry-gate', { detail: { returnPath: verifyReturnPath() } }),
+      )
       return
     }
-    if (presentation === 'page') {
-      window.history.replaceState(null, '', next)
-    }
+    const stake = quoteState.quote?.stake ?? preview.quotes[selectedIndex].stake
+    window.history.replaceState(null, '', purchaseStatePath('accept', stake))
     setView('accept')
   }
   const [pdsRead, setPdsRead] = useState(false)
@@ -1686,395 +1569,211 @@ export function PurchaseJourney({
 
   const Shell = presentation === 'modal' ? 'div' : 'main'
   const headingClass =
+    'text-section-heading font-light leading-display tracking-display text-heading'
+  const columnClass =
     presentation === 'modal'
-      ? 'text-section-heading font-light leading-display tracking-display text-heading'
-      : 'text-section-heading font-light leading-display tracking-display text-heading md:text-display'
+      ? 'mx-auto w-full max-w-[512px] px-4 pb-6 pt-4'
+      : 'mx-auto w-full max-w-[512px] px-4 pb-24 pt-28'
 
   return (
-    <Shell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
-
-      <section className={presentation === 'modal' ? 'mx-auto w-full max-w-5xl px-6 pb-20 pt-6 md:px-8 md:pt-8' : 'mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20'}>
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
-
+    <Shell className={presentation === 'modal' ? 'bg-transparent text-ink' : 'bg-canvas text-ink'}>
+      <section className={columnClass}>
+        <div className="flex items-center justify-between gap-3">
           {onRequestClose ? (
-
             <button
-
               type="button"
-
               onClick={onRequestClose}
-
               className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-
             >
-
               <span aria-hidden="true">←</span> Close purchase
-
             </button>
-
           ) : (
-
             <Link
-
               href={`/marketplace/${preview.horse.slug}`}
-
               className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-
             >
-
               <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
-
             </Link>
-
           )}
 
-          <div className="flex items-center gap-4">
-
-            {signedIn ? (
-
-              <form action={signOutAction}>
-
-                <input
-
-                  type="hidden"
-
-                  name="next"
-
-                  value={`/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`}
-
-                />
-
-                <button
-
-                  type="submit"
-
-                  className="label-action min-h-11 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-
-                >
-
-                  Sign out
-
-                </button>
-
-              </form>
-
-            ) : null}
-
-            <p className="label-spec text-muted-foreground">Investor checkout</p>
-
-          </div>
-
+          {signedIn ? (
+            <form action={signOutAction}>
+              <input
+                type="hidden"
+                name="next"
+                value={
+                  presentation === 'modal'
+                    ? `/marketplace/${preview.horse.slug}`
+                    : `/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`
+                }
+              />
+              <button
+                type="submit"
+                className="label-action min-h-11 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+              >
+                Sign out
+              </button>
+            </form>
+          ) : null}
         </div>
 
-
-
-        <div className="mt-8 max-w-4xl">
-
+        <div className="mt-5">
           <h1 className={headingClass}>
-
             Your <span className="type-accent text-gold">stake</span> in {preview.horse.legalName}
-
           </h1>
-
-          <p className="mt-6 max-w-2xl text-body-small font-light leading-body text-ink">
-
-            Review the terms, sign the legal pack and complete identity before the payment step. You can refresh or return without losing recorded acceptance.
-
+          <p className="mt-3 text-body-small font-light leading-body text-ink">
+            Review the terms, sign the legal pack and complete identity before the payment step.
+            You can refresh or return without losing recorded acceptance.
           </p>
-
         </div>
-
-
 
         {previewMode ? (
-
-          <div className="mt-8 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
-
+          <div className="mt-5 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
             <label htmlFor="preview-state" className="label-spec text-muted-foreground">
-
               Preview state
-
             </label>
-
             <select
-
               id="preview-state"
-
               value={view}
-
               onChange={(event) => setView(event.target.value as PurchasePreviewState)}
-
               className="min-h-11 rounded-sm border border-border bg-surface px-3 text-body-small text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-
             >
-
               <option value="terms">1 · Terms</option>
-
               <option value="accept">2 · Verify and sign</option>
-
               <option value="kyc">3 · Identity check</option>
-
               <option value="kyc-pending">3 · KYC pending</option>
-
               <option value="kyc-verified">3 · KYC verified</option>
-
               <option value="kyc-failed">3 · KYC failed</option>
-
               <option value="pay">4 · Payment</option>
-
               <option value="payment-declined">4 · Payment declined</option>
-
               <option value="payment-cancelled">4 · Payment cancelled</option>
-
               <option value="confirming">5 · Confirming</option>
-
               <option value="complete">5 · Complete</option>
-
               <option value="exception">5 · Exception</option>
-
             </select>
-
           </div>
-
         ) : null}
 
+        <div className="mt-6 space-y-6">
+          <StageProgress stage={stage} />
 
+          {stage !== 'terms' ? (
+            <PurchaseSummary
+              preview={preview}
+              quote={quote}
+              offer={resolvedOffer ?? preview.offer}
+              heroUrl={heroUrl}
+              stage={stage}
+            />
+          ) : null}
 
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12">
-
-          <div className="order-1 min-w-0 space-y-8">
-
-            <StageProgress stage={stage} />
-
+          <div key={stage} className="transition duration-step starting:opacity-0">
             {stage === 'terms' ? (
-
-              <TermsStep
-
+              <Step1Terms
                 ladder={ladder}
-
                 offer={resolvedOffer ?? preview.offer}
-
                 refundSentence={resolvedRefundSentence}
-
                 selectedStake={quote.stake}
-
                 quote={quote}
-
                 stakeUpdating={quoteState.updating}
-
                 onSelectStake={selectStake}
-
               />
-
             ) : null}
 
             {(stage === 'accept' || stage === 'kyc') ? (
-
-              <div className="space-y-8">
-
+              <div className="space-y-6">
                 {account ? (
-
                   <NameConfirmation
-
                     account={account}
-
                     returnPath={verifyReturnPath()}
-
                     disabled={previewMode}
-
                   />
-
                 ) : null}
 
                 {nameReady ? (
-
                   <VerifyStep
-
                     kycState={kycState}
-
                     identityBusy={identityBusy}
-
                     legalComplete={legalComplete}
-
                     showIdentity={stage === 'kyc'}
-
                     startIdentity={startIdentity}
-
                     recheckIdentity={recheckIdentity}
-
                     documents={documents}
-
                     documentsState={documentsState}
-
                     documentsMessage={documentsMessage}
-
                     pdsRead={pdsRead}
-
                     pdsAccepted={pdsAccepted}
-
                     saRead={saRead}
-
                     saAccepted={saAccepted}
-
                     declarationsAccepted={declarationsAccepted}
-
                     typedSignature={typedSignature}
-
                     signatureReady={signatureReady}
-
                     retryDocuments={() => documentsLoadRef.current = ''}
-
                     setPdsRead={setPdsRead}
-
                     setPdsAccepted={setPdsAccepted}
-
                     setSaRead={setSaRead}
-
                     setSaAccepted={setSaAccepted}
-
                     toggleDeclaration={toggleDeclaration}
-
                     setTypedSignature={setTypedSignature}
-
                   />
-
                 ) : (
-
-                  <section className="rounded-lg border border-border bg-surface p-6 md:p-8">
-
-                    <h2 className="text-card-heading font-medium text-heading">Confirm your name to continue</h2>
-
+                  <section className="rounded-lg border border-border bg-surface p-5">
+                    <h2 className="text-card-heading font-medium text-heading">
+                      Confirm your name to continue
+                    </h2>
                     <p className="mt-3 text-body-small font-light leading-body text-ink">
-
-                      The Investor Pack stays locked until your first and last name are confirmed and any identity mismatch is resolved.
-
+                      The Investor Pack stays locked until your first and last name are confirmed and
+                      any identity mismatch is resolved.
                     </p>
-
                   </section>
-
                 )}
-
               </div>
-
             ) : null}
 
-            {stage === 'pay' ? <PayStep offer={resolvedOffer ?? preview.offer} quote={quote} refundSentence={resolvedRefundSentence} paymentState={paymentState} checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null} /> : null}
+            {stage === 'pay' ? (
+              <PayStep
+                offer={resolvedOffer ?? preview.offer}
+                quote={quote}
+                refundSentence={resolvedRefundSentence}
+                paymentState={paymentState}
+                checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null}
+              />
+            ) : null}
 
             {stage === 'confirm' && result ? (
               <OutcomeStep result={result} sessionId={sessionId} />
             ) : null}
-
           </div>
-
-
-
-          <aside className="hidden self-start rounded-lg border border-border bg-surface p-6 shadow-panel lg:sticky lg:top-28 lg:order-2 lg:block">
-
-            <PurchaseSummary
-
-              preview={preview}
-
-              quote={quote}
-
-              offer={resolvedOffer ?? preview.offer}
-
-              heroUrl={heroUrl}
-
-              stage={stage}
-
-            />
-
-            {action.href ? (
-
-              <Link href={action.href} className={`${ACTION_CLASS} mt-7`}>
-
-                {action.label}
-
-                <ArrowIcon />
-
-              </Link>
-
-            ) : (
-
-              <button
-
-                type="button"
-
-                onClick={action.onClick ?? undefined}
-
-                disabled={action.disabled}
-
-                className={`${ACTION_CLASS} mt-7`}
-
-              >
-
-                {action.label}
-
-                <ArrowIcon />
-
-              </button>
-
-            )}
-
-            <p className="mt-4 text-center text-micro font-light leading-body text-muted-foreground">
-
-              {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}Your acceptance is recorded before payment.
-
-            </p>
-
-          </aside>
-
         </div>
 
-      </section>
-
-
-
-      <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border bg-canvas/95 px-4 pt-3 backdrop-blur-md lg:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-
-        <div className="mx-auto flex max-w-6xl items-center gap-4">
-
-          <div className="min-w-0 flex-1">
-
-            <p className="font-mono text-body font-medium text-heading">{formatMoney(quote.initialNzd)}</p>
-
-            <p className="label-spec truncate text-muted-foreground">{formatStake(quote.stake)} for {formatMoney(quote.monthlyNzd)} / month</p>
-
-          </div>
-
+        <div
+          data-purchase-footer=""
+          className="sticky bottom-0 z-sticky -mx-4 mt-8 border-t border-border bg-canvas/95 px-4 pt-3 backdrop-blur-md"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
           {action.href ? (
-
-            <Link href={action.href} className="label-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
-
+            <Link href={action.href} className={ACTION_CLASS}>
               {action.label}
-
+              <ArrowIcon />
             </Link>
-
           ) : (
-
             <button
-
               type="button"
-
               onClick={action.onClick ?? undefined}
-
               disabled={action.disabled}
-
-              className="label-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
-
+              className={ACTION_CLASS}
             >
-
               {action.label}
-
+              <ArrowIcon />
             </button>
-
           )}
-
+          <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+            {preview.legal.packVersion
+              ? `Legal pack ${preview.legal.packVersion} · `
+              : ''}Your acceptance is recorded before payment.
+          </p>
         </div>
-
-      </div>
-
+      </section>
     </Shell>
   )
 }

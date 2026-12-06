@@ -157,6 +157,25 @@ export function purchasePreviewForListing(listing: Listing): PurchasePreview {
   }
 }
 
+/** Formats a stake percentage exactly as the purchase surfaces show it. */
+export function formatStake(value: number): string {
+  return `${String(value)}%`
+}
+
+/** Formats an NZD amount for the purchase surfaces. */
+export function formatMoney(value: number): string {
+  return new Intl.NumberFormat('en-NZ', {
+    style: 'currency',
+    currency: 'NZD',
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+/** Stake equality with the engine's two-decimal tolerance. */
+export function stakeEquals(a: number, b: number): boolean {
+  return Math.abs(a - b) < 0.005
+}
+
 export function viewFromSearch(value: string | undefined): PurchasePreviewState {
   const allowed: readonly PurchasePreviewState[] = [
     'terms',

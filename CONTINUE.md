@@ -2,9 +2,18 @@
 
 > Shape (LOCKED): **Next action · State · Ledger · Blocked**. Chat is not storage.
 
-**Next action:** open `/home/evo/sandbox/mvp/CONTINUE.md` and archive pilot sale
-`ES-DSL-2026-900020` to R2 (`engine/scripts/archive-executed-pack.ts`) / record
-manual email delivery, or decide Mulan's public `min_stake` (`0.1%` vs `1%`).
+**Next action:** Operate live Mulan offer (`4.9%` remaining at `0.1%` increments on
+`https://www.evolutionstables.nz`); archive + manually email executed Investor Packs
+for new `ES-DSL-2026-900021+` sales, or pick up optional Sprint 10 UI polish in
+`/home/evo/sandbox/mvp/CONTINUE.md`.
+
+## State — 2026-12-08
+
+- **Post-cutover ops closeout COMPLETE (`c9d5fc1`, Fly `v31`).**
+  - Archived `ES-DSL-2026-900020` (`107,365` bytes, `1.0.4`, `3e65c3fe…`) + manifest to private R2 (`evolution-v2-legal-archive/legal/ES-DSL-2026-900020/...`) after adding prod `sjzhbssggonojtodcuzb` and pinned `1.0.4` template checksums to `archive.ts` / `archive-executed-pack.ts`.
+  - Sent `ES-DSL-2026-900020` executed Investor Pack via Resend (`01a25251-23f6-7860-b8cf-13fd7f28c798`), verified arrival in `baddeley0@gmail.com` (`1a252512d1237df9`), and recorded `investor_pack_delivery = sent` + `confirmation_email = sent` on prod `public.sale_followups`.
+  - Fixed `purchase.ts` so initial `sale_written` marks `confirmation_email = sent` (preventing duplicate replay sends), deployed `ENGINE_EMAIL_*` Resend secrets + synced `ENGINE_EXPIRE_SECRET` on Fly `v31` (rollback `v30`), and wired GitHub Actions `expire-checkouts.yml` secrets (`run 47921134443` swept stale hold `ES-DSL-2026-900019` `open → expired`, restoring Mulan `stake_remaining` from `4.8%` to `4.9%` at `0.1%` increments).
+  - Removed the two synthetic Sprint 03 `@example.com` accounts from prod `sjzhbssggonojtodcuzb` (leaving only `baddeley0@gmail.com` and `alex@evolutionstables.nz`). Gate: `pnpm verify` exit 0.
 
 ## State — 2026-12-07
 
@@ -374,6 +383,7 @@ continues through the horse-intake work above.**
 
 | date | what | repo | commit | state |
 |---|---|---|---|---|
+| 2026-12-08 | Post-cutover ops closeout: `ES-DSL-2026-900020` archived to R2 + delivered via Resend (`01a25251-23f6-7860-b8cf-13fd7f28c798`), `confirmation_email` outbox fix + Fly `v31` live `ENGINE_EMAIL_*` secrets, GitHub `expire-checkouts.yml` hold sweep (`4.8% → 4.9%`), synthetic `@example.com` prod accounts purged, Mulan kept at `0.1%` increments | engine_v2/website + sandbox/mvp | `c9d5fc1` | done; live |
 | 2026-12-07 | Launch Phase F live walk PASSED (`ES-DSL-2026-900020`, `0.1%`, `$33`, MyStable PDF verified); `00040` whole-dollar ceiling rounding, Stripe webhook repoint + live secrets, biometric KYC, Step 3 cross-tab persistence, contract-ID header propagation & legal pack `1.0.5` deployed to Fly `v30` + Vercel `evolution-3-0-d2x27q2i4` | engine_v2/website + sandbox/mvp | `794826a`, `ce55197`, `31ce3bb`, `a534d76`, `4c4537b` | done; live |
 | 2026-12-07 | MVP Sprint 09 COMPLETE (09A–09H + Round 1 audit PASS + Owner accepted); merged to `main`, deployed Fly `v23` + Vercel `www.evolutionstables.nz` (`039ef81` with mobile bar + `emailRedirectTo` fixes) | engine_v2/website + sandbox/mvp | `40f3007`, `039ef81`, `de43996` | live; blocked on Fly `STRIPE_SECRET_KEY` rotation + Owner live walk |
 | 2026-12-03 | MVP Sprint 06 complete after 06E audit PASS; public trainer read shipped; Sprint 07 remains blocked | sandbox/mvp + engine_v2/website | `7775a39` + this wrap | done |
@@ -429,6 +439,5 @@ continues through the horse-intake work above.**
 
 ## Blocked
 
-- **None blocking launch.** Live Stripe secrets, webhook destination (`we_1TsXDLJ2fl0Q0SxYipaLCLIR` → `engine-curious-dew-5954.fly.dev/api/stripe/webhook`), Google sign-in, Stripe Identity, `$33` live payment, `public.sales` (`ES-DSL-2026-900020`), and MyStable PDF download all passed on 2026-12-07.
-- **Operator follow-up on pilot sale `ES-DSL-2026-900020` (non-blocking):** Run R2 archive (`engine/scripts/archive-executed-pack.ts`) and record manual email / proof-of-address per `LAUNCH-DOD.md` (`900020` stays immutable at pack `1.0.4`; next checkout allocates `900021` at `1.0.5` with `Contract ID` in PDS/SA headers).
+- **None.** Pilot sale `ES-DSL-2026-900020` (`1.0.4`) is archived in R2 and delivered via Resend (`01a25251-23f6-7860-b8cf-13fd7f28c798`), Fly `v31` runs live transactional emails + GitHub `expire-checkouts.yml` cron sweeps expired holds (`4.9%` remaining at `0.1%` increments), and synthetic prod accounts are removed.
 - **Post-launch polish (non-blocking, optional Sprint 10 later):** 390px Step 5 contract wrap + duplicate MyStable CTA, raw markdown pipe tables in `.legal-doc`, `Step1Terms` `upfront` sub-caption branch, and `/mystable/page.tsx:73` legacy `bg-gold` download button.

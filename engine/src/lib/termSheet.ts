@@ -41,7 +41,13 @@ function pct(value: number | null): string {
 }
 
 function money(value: number | null): string {
-  return value === null ? BLANK : `$${value.toFixed(2)}`
+  if (value === null) return BLANK
+  return new Intl.NumberFormat('en-NZ', {
+    style: 'currency',
+    currency: 'NZD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.ceil(value))
 }
 
 const MONTHS = [

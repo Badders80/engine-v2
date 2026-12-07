@@ -81,11 +81,11 @@ const PREVIEW_QUOTES: StakeQuote[] = Array.from(
   { length: Math.round((PREVIEW_MAX_STAKE - PREVIEW_MIN_STAKE) / PREVIEW_STEP) + 1 },
   (_, index) => {
     const stake = Number((PREVIEW_MIN_STAKE + index * PREVIEW_STEP).toFixed(1))
-    const monthlyNzd = Math.ceil(PREVIEW_RATE_PER_PERCENT * stake)
+    const stakeBps = Math.round(stake * 100)
     return {
       stake,
-      monthlyNzd,
-      initialNzd: monthlyNzd * 5,
+      monthlyNzd: Math.ceil((PREVIEW_RATE_PER_PERCENT * stakeBps) / 100),
+      initialNzd: Math.ceil((5 * PREVIEW_RATE_PER_PERCENT * stakeBps) / 100),
     }
   },
 )
@@ -162,13 +162,14 @@ export function formatStake(value: number): string {
   return `${String(value)}%`
 }
 
-/** Formats an NZD amount for the purchase surfaces. */
+/** Formats an NZD amount in whole dollars with zero decimals (`R-DISP-01`). */
 export function formatMoney(value: number): string {
   return new Intl.NumberFormat('en-NZ', {
     style: 'currency',
     currency: 'NZD',
+    minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(value)
+  }).format(Math.ceil(value))
 }
 
 /** Stake equality with the engine's two-decimal tolerance. */

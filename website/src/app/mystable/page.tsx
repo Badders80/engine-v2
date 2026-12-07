@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { PageContainer, PageIntro, PageShell } from '../../components/PagePrimitives'
 import { readMyStable, type SaleRecord } from '../../lib/mystable'
+import { formatMoney } from '../../lib/purchasePreview'
 import { createSupabaseServerClient } from '../../utils/supabase/server'
 
 /**
@@ -52,7 +53,7 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
         <div>
           <dt className="label-spec text-muted-foreground">Initial amount paid (NZD)</dt>
           <dd className="mt-2 font-mono text-card-heading font-medium text-heading">
-            ${sale.amount.toFixed(2)}
+            {formatMoney(sale.amount)}
           </dd>
         </div>
         <div>

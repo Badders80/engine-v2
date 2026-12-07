@@ -114,7 +114,12 @@ function numberText(value: number | null | undefined): string {
 }
 
 function money(amount: number): string {
-  return `$${amount.toFixed(2)}`
+  return new Intl.NumberFormat('en-NZ', {
+    style: 'currency',
+    currency: 'NZD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.ceil(amount))
 }
 
 /**

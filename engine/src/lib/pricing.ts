@@ -85,25 +85,34 @@ export function wholesaleFromRetail(retailMonthlyPerPercent: number): number | n
   return null
 }
 
-/** Monthly amount for a stake: the per-1% rate times the stake percent. */
+function stakeBasisPoints(stake: number): number {
+  return Math.round(stake * 100)
+}
+
+/**
+ * Monthly amount for a stake, rounded up to the next whole dollar only on the
+ * final figure (`R-DISP-01`).
+ */
 export function totalForStake(retailPerPercent: number, stake: number): number {
-  return retailPerPercent * stake
+  return Math.ceil((retailPerPercent * stakeBasisPoints(stake)) / 100)
 }
 
 /**
  * Initial payment collected at checkout on the float model: strictly 5 months
- * (3 deposit reserve + 2 prepaid) times the stake amount.
+ * (3 deposit reserve + 2 prepaid) times the unrounded per-month stake rate,
+ * rounded up to the next whole dollar only on the final figure.
  */
 export function floatTotal(retailPerPercent: number, stake: number): number {
-  return FLOAT_TOTAL_MONTHS * totalForStake(retailPerPercent, stake)
+  return Math.ceil((FLOAT_TOTAL_MONTHS * retailPerPercent * stakeBasisPoints(stake)) / 100)
 }
 
 /**
  * Initial payment on the upfront model, for a lease term of 5 months or less:
- * the whole lease term collected at checkout, with zero charges after.
+ * the whole lease term times the unrounded per-month stake rate, rounded up to
+ * the next whole dollar only on the final figure.
  */
 export function upfrontTotal(termMonths: number, retailPerPercent: number, stake: number): number {
-  return termMonths * totalForStake(retailPerPercent, stake)
+  return Math.ceil((termMonths * retailPerPercent * stakeBasisPoints(stake)) / 100)
 }
 
 /** True when the split sits in the 50 to 85 range, inclusive. */

@@ -11,7 +11,7 @@
  * or a fixed label the law already states.
  */
 
-import { floatTotal, upfrontTotal } from '../pricing'
+import { floatTotal, totalForStake, upfrontTotal } from '../pricing'
 import { paymentModelAllowed, termMonthsBetween } from '../term'
 
 import type { CloseStyle, PaymentModel } from '../dslStore'
@@ -132,9 +132,14 @@ const MONTH_LABELS = [
   'Dec',
 ] as const
 
-/** `$71.00`, `$1,775.00`. One formatter, one locale, no browser dependency. */
+/** `$71`, `$1,775`. Whole NZD with zero decimals (`R-DISP-01`). */
 export function money(amount: number): string {
-  return new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' }).format(amount)
+  return new Intl.NumberFormat('en-NZ', {
+    style: 'currency',
+    currency: 'NZD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.ceil(amount))
 }
 
 /** `2.5`, `2`, `0.1`: two decimals maximum, trailing zeros trimmed. */
@@ -247,7 +252,7 @@ export const RESOLVERS: Record<ScalarKey, (input: LegalPackInput) => string> = {
         : floatTotal(input.dsl.retailMonthlyPerPercent, input.sale.stake),
     ),
   'sale.monthly_payment_nzd': (input) =>
-    money(input.dsl.retailMonthlyPerPercent * input.sale.stake),
+    money(totalForStake(input.dsl.retailMonthlyPerPercent, input.sale.stake)),
   'sale.stake_pct': (input) => pct(input.sale.stake),
 
   'syndicate.name': (input) =>

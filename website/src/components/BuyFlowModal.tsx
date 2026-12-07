@@ -17,6 +17,7 @@ import {
   type EngineIdentityOutcome,
   type EnginePurchaseQuote,
 } from '../lib/engineClient'
+import { formatMoney } from '../lib/purchasePreview'
 import { SITE_URL } from '../lib/site'
 
 /**
@@ -313,7 +314,7 @@ export default function BuyFlowModal({
                   <div className="py-4">
                     <dt className="label-spec text-muted-foreground">Initial payment</dt>
                     <dd className="mt-1 font-mono text-card-heading font-medium text-heading">
-                      ${quote.initialPaymentNzd.toFixed(2)} NZD
+                      {formatMoney(quote.initialPaymentNzd)} NZD
                     </dd>
                     <p className="label-spec mt-1 text-muted-foreground">
                       {quote.paymentModel === 'upfront'
@@ -325,7 +326,7 @@ export default function BuyFlowModal({
                   <div className="py-4">
                     <dt className="label-spec text-muted-foreground">Monthly thereafter</dt>
                     <dd className="mt-1 font-mono text-card-heading font-medium text-heading">
-                      ${quote.monthlyPaymentNzd.toFixed(2)} NZD
+                      {formatMoney(quote.monthlyPaymentNzd)} NZD
                     </dd>
                     <p className="label-spec mt-1 text-muted-foreground">
                       {quote.paymentModel === 'upfront'
@@ -544,13 +545,13 @@ export default function BuyFlowModal({
                   <div className="py-4">
                     <dt className="label-spec text-muted-foreground">Initial payment due today</dt>
                     <dd className="mt-1 font-mono text-card-heading font-medium text-heading">
-                      ${quote.initialPaymentNzd.toFixed(2)} NZD
+                      {formatMoney(quote.initialPaymentNzd)} NZD
                     </dd>
                   </div>
                   <div className="py-4">
                     <dt className="label-spec text-muted-foreground">Monthly amount</dt>
                     <dd className="mt-1 font-mono text-card-heading font-medium text-heading">
-                      ${quote.monthlyPaymentNzd.toFixed(2)} NZD
+                      {formatMoney(quote.monthlyPaymentNzd)} NZD
                     </dd>
                   </div>
                   <div className="py-4">

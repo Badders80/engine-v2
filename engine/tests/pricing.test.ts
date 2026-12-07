@@ -42,6 +42,11 @@ describe('totalForStake', () => {
     expect(totalForStake(71, 5)).toBe(355)
     expect(totalForStake(76, 5)).toBe(380)
   })
+
+  it('rounds up a fractional monthly amount to the next whole dollar', () => {
+    expect(totalForStake(65, 0.1)).toBe(7)
+    expect(totalForStake(71, 0.3)).toBe(22)
+  })
 })
 
 describe('floatTotal', () => {
@@ -60,6 +65,11 @@ describe('floatTotal', () => {
     expect(floatTotal(71, 5)).toBe(1775)
     expect(floatTotal(76, 5)).toBe(1900)
   })
+
+  it('rounds up only the final product for fractional stakes ($6.50 x 5 = $33, not $7 x 5 = $35)', () => {
+    expect(floatTotal(65, 0.1)).toBe(33)
+    expect(floatTotal(71, 0.3)).toBe(107)
+  })
 })
 
 describe('upfrontTotal', () => {
@@ -69,6 +79,11 @@ describe('upfrontTotal', () => {
 
   it('matches the float at the 5 month boundary', () => {
     expect(upfrontTotal(5, 71, 5)).toBe(floatTotal(71, 5))
+  })
+
+  it('rounds up only the final product ($6.50 x 6 = $39, $6.50 x 3 = $20)', () => {
+    expect(upfrontTotal(6, 65, 0.1)).toBe(39)
+    expect(upfrontTotal(3, 65, 0.1)).toBe(20)
   })
 })
 

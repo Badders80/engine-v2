@@ -127,13 +127,13 @@ describe('the term sheet has the five sections, in order', () => {
   it('carries the commercials and the derived retail rate', () => {
     expect(row(sheets, '2.', 'Syndicated stake in the horse')).toBe('10%')
     expect(row(sheets, '2.', 'Remaining')).toBe('10%')
-    expect(row(sheets, '2.', 'Retail monthly rate')).toBe('$71.00 / month per 1%')
+    expect(row(sheets, '2.', 'Retail monthly rate')).toBe('$71 / month per 1%')
     expect(row(sheets, '2.', 'Lease term')).toBe('21 months (1 January 2026 → 30 September 2027)')
   })
 
   it('quotes the float in per-1% terms and never the buyer figures', () => {
-    expect(row(sheets, '3.', 'Initial payment, per 1% stake')).toBe('$355.00')
-    expect(row(sheets, '3.', 'Monthly thereafter, per 1% stake')).toBe('$71.00')
+    expect(row(sheets, '3.', 'Initial payment, per 1% stake')).toBe('$355')
+    expect(row(sheets, '3.', 'Monthly thereafter, per 1% stake')).toBe('$71')
   })
 
   it('shows the DSL lifecycle without a sale', () => {

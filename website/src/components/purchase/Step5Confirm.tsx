@@ -6,16 +6,16 @@ import { formatStake } from '../../lib/purchasePreview'
 import { AlertIcon, LockIcon } from './purchaseUi'
 
 /**
- * The ownership record is the receipt line: it shows the exact NZD amount that
- * was charged, so Step 5, MyStable and the operator ledger agree to the cent.
+ * The ownership record is the receipt line: it shows the whole-NZD amount that
+ * was charged, matching the PDS/SA, MyStable, and the operator ledger.
  */
 function formatAmount(value: number): string {
   return new Intl.NumberFormat('en-NZ', {
     style: 'currency',
     currency: 'NZD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.ceil(value))
 }
 
 export type OwnershipRecord = {

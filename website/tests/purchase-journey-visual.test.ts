@@ -304,9 +304,10 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
     expect(step5).toContain('font-mono')
   })
 
-  it('shows the exact amount paid so Step 5 matches MyStable and the ledger', () => {
+  it('shows the whole-dollar amount paid so Step 5 matches MyStable and the ledger', () => {
     expect(step5).toContain('function formatAmount')
-    expect(step5).toContain('minimumFractionDigits: 2')
+    expect(step5).toContain('minimumFractionDigits: 0')
+    expect(step5).toContain('maximumFractionDigits: 0')
   })
 
   it('never claims ownership while the sale row is missing', () => {

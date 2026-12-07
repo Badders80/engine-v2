@@ -21,7 +21,12 @@ function first(value: string | string[] | undefined): string | null {
 }
 
 function money(amount: number): string {
-  return `$${amount.toFixed(2)}`
+  return new Intl.NumberFormat('en-NZ', {
+    style: 'currency',
+    currency: 'NZD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.ceil(amount))
 }
 
 function shortHash(hash: string): string {

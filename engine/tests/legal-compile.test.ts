@@ -96,9 +96,9 @@ describe('a 21-month float pack renders', () => {
 
   it('selects the float costs block', () => {
     expect(pack.pds.markdown).toContain(
-      'A one-time upfront payment of $355.00 per 1% stake covers the deposit and initial payment.',
+      'A one-time upfront payment of $355 per 1% stake covers the deposit and initial payment.',
     )
-    expect(pack.pds.markdown).toContain('$71.00 per month per 1% stake')
+    expect(pack.pds.markdown).toContain('$71 per month per 1% stake')
   })
 
   it('selects the fourteen-day close paragraph', () => {
@@ -148,8 +148,8 @@ describe('the payment-model rule is enforced in the compiler', () => {
     const pack = compileLegalPack(
       input({ dsl: { ...EIGHTEEN_MONTHS, paymentModel: 'upfront' } }),
     )
-    // 18 months x $71.00 per 1% = $1,278.00.
-    expect(pack.pds.markdown).toContain('**Lease fee:** $1,278.00 per 1% stake')
+    // 18 months x $71 per 1% = $1,278.
+    expect(pack.pds.markdown).toContain('**Lease fee:** $1,278 per 1% stake')
   })
 })
 
@@ -308,6 +308,21 @@ describe('the output is deterministic', () => {
 
   it('renders a whole percent without decimals', () => {
     expect(first.sa.markdown).toContain('| Investor Return | 75% |')
+  })
+
+  it('prints whole dollars with no decimals for fractional stakes ($6.50 x 5 = $33)', () => {
+    const pack = compileLegalPack(
+      input({
+        dsl: { retailMonthlyPerPercent: 65, minStake: 0.1, step: 0.1 },
+        sale: { stake: 0.1, executedDate: '2026-06-15' },
+      }),
+    )
+    expect(pack.pds.markdown).toContain('**Initial Float Payment:** $33')
+    expect(pack.pds.markdown).toContain('**Monthly Commitment:** $7')
+    expect(pack.sa.markdown).toContain('| Initial Spend | $33 |')
+    expect(pack.sa.markdown).toContain('| Monthly Payment | $7 |')
+    expect(pack.pds.markdown).not.toContain('$32.50')
+    expect(pack.sa.markdown).not.toContain('$6.50')
   })
 
   it('produces identical Markdown and hashes on a second compile', () => {

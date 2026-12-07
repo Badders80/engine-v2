@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ARCHIVE_MANIFEST_KEYS,
+  PINNED_HISTORICAL_PACK_FILES,
   archiveConfigFromEnv,
   archiveKeysFor,
+  assertAcceptedArchiveSourceUrl,
   buildArchiveManifest,
   parseTemplateChecksums,
   projectRefFromSupabaseUrl,
   storeExactObject,
+  templateFilesForPack,
   type ArchiveObjectStore,
 } from '../../src/lib/legal/archive'
 
@@ -191,6 +194,15 @@ describe('source database guard', () => {
     expect(projectRefFromSupabaseUrl('https://bnxytinikttypaxixemw.supabase.co')).toBe(
       'bnxytinikttypaxixemw',
     )
+    expect(assertAcceptedArchiveSourceUrl('https://bnxytinikttypaxixemw.supabase.co')).toBe(
+      'bnxytinikttypaxixemw',
+    )
+    expect(assertAcceptedArchiveSourceUrl('https://sjzhbssggonojtodcuzb.supabase.co')).toBe(
+      'sjzhbssggonojtodcuzb',
+    )
+    expect(() =>
+      assertAcceptedArchiveSourceUrl('https://ejdenhlpvtldiljxawtd.supabase.co'),
+    ).toThrow(/not an accepted project/i)
     expect(() => projectRefFromSupabaseUrl('http://bnxytinikttypaxixemw.supabase.co')).toThrow(
       /supabase project url/i,
     )
@@ -198,5 +210,18 @@ describe('source database guard', () => {
       /supabase project url/i,
     )
     expect(() => projectRefFromSupabaseUrl('https://example.test')).toThrow(/supabase project url/i)
+  })
+})
+
+describe('pack version template resolution', () => {
+  it('returns pinned historical checksums for 1.0.4 and live SHA256SUMS for 1.0.5', () => {
+    const text = [
+      `${FILES['PDS.template.md']}  PDS.template.md`,
+      `${FILES['SA.template.md']}  SA.template.md`,
+      '',
+    ].join('\n')
+    expect(templateFilesForPack('1.0.4', text)).toEqual(PINNED_HISTORICAL_PACK_FILES['1.0.4'])
+    expect(templateFilesForPack('1.0.5', text)).toEqual(FILES)
+    expect(() => templateFilesForPack('1.0.3', text)).toThrow(/unexpected legal pack version/i)
   })
 })

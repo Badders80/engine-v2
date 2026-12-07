@@ -929,7 +929,7 @@ export async function recordWebhookEvent(
 
   const emailWarnings: string[] = []
   try {
-    await sendEngineEmail(
+    const receipt = await sendEngineEmail(
       {
         kind: 'buyer_sale_written',
         sale,
@@ -937,6 +937,7 @@ export async function recordWebhookEvent(
       },
       emailSender,
     )
+    await store.markSaleFollowupSent(sale.id, 'confirmation_email', receipt.resendMessageId)
   } catch (error) {
     emailWarnings.push(error instanceof Error ? error.message : 'buyer sale email failed')
   }

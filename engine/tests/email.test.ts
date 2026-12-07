@@ -708,4 +708,60 @@ describe('Step 9 — replay outbox re-sends confirmation on send failure', () =>
     expect(followup!.status).toBe('sent')
     expect(followup!.resendMessageId).toBeDefined()
   })
+
+  it('marks confirmation_email sent on initial sale_written and does not duplicate on replay', async () => {
+    const { store, dslId, accountId } = await seedStore()
+    const sender = createInMemoryEmailSender('alex@evolutionstables.nz')
+
+    const checkout = await store.reserveCheckoutSession({
+      dslId,
+      accountId,
+      printedName: 'Aroha Williams',
+      email: 'aroha@example.co.nz',
+      horseLegalName: 'Lady Ketchikan',
+      stake: 20,
+      amountNzd: 7100,
+      executedDate: '2026-10-21',
+      pdsMarkdown: '# PDS',
+      saMarkdown: '# SA',
+      pdsHash: 'a'.repeat(64),
+      saHash: 'b'.repeat(64),
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    })
+    await store.attachStripeSession(checkout.id, 'cs_initial_outbox_1')
+    await store.attachExecutedPack({
+      checkoutId: checkout.id,
+      contractId: 'ES-DSL-2026-900021',
+      pdf: Buffer.from('executed pack'),
+      pdfHash: 'c'.repeat(64),
+    })
+
+    const event = {
+      id: 'evt_initial_outbox_1',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_initial_outbox_1',
+          payment_status: 'paid',
+          amount_total: 710_000,
+          currency: 'nzd',
+          metadata: { checkout_id: checkout.id, stripe_identity_id: 'vs_init_1' },
+        },
+      },
+    }
+
+    const first = await recordWebhookEvent(event, store, sender)
+    expect(first.ok).toBe(true)
+    if (!first.ok || first.value.action !== 'sale_written') {
+      throw new Error('expected sale_written')
+    }
+    const saleId = first.value.sale.id
+    const followup = await store.getSaleFollowup(saleId, 'confirmation_email')
+    expect(followup?.status).toBe('sent')
+    expect(followup?.resendMessageId).toBe('memory-1')
+
+    const replay = await recordWebhookEvent(event, store, sender)
+    expect(replay.ok).toBe(true)
+    expect(sender.sent.filter((e) => e.kind === 'buyer_sale_written')).toHaveLength(1)
+  })
 })

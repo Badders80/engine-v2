@@ -9,6 +9,35 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 
 import { CONTRACT_ID_PATTERN, type ArchiveManifest } from './package'
+import { LEGAL_PACK_VERSION } from './tokens'
+
+export const ACCEPTED_ARCHIVE_SOURCE_REFS = [
+  'bnxytinikttypaxixemw',
+  'sjzhbssggonojtodcuzb',
+] as const
+
+export const PINNED_HISTORICAL_PACK_FILES: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  '1.0.4': {
+    'engine/src/templates/PDS.template.md':
+      'a2c048c095870ce4fbdbbdc76b1851a57556b0485c6085aafbea83836cfd54ba',
+    'engine/src/templates/SA.template.md':
+      'c1a0b4512a407d744c3cdfffcbd033f8dc10ad58df5561f598edaa7aeacbc8e3',
+    'engine/src/templates/blocks/pds-close-style.fourteen-day.md':
+      '656774194868143562c457ad5c81096b38b8ad6b592339af00f38e40e072f1ed',
+    'engine/src/templates/blocks/pds-close-style.three-x-remaining.md':
+      '3742a66a9530772e4f43b9707c38c4d260b81e71a7ddf32d7cd1860ba0a1a111',
+    'engine/src/templates/blocks/pds-costs-summary.float.md':
+      'ac693a7b56e81b1a60deb8b0eec7881f1d1844b5fa9290182a71a1d38e92d05d',
+    'engine/src/templates/blocks/pds-costs-summary.upfront.md':
+      '7f9c562741f6b71295df375cff14772d9ffa385da1affa3a1cb131557f3e7997',
+    'engine/src/templates/blocks/sa-break-clause.fourteen-day.md':
+      '30ec55715ed533069dc32ef683035a24bdea5c0848fced579d9244d38dd91c47',
+    'engine/src/templates/blocks/sa-break-clause.three-x-remaining.md':
+      '4ac46573d0175b634d4e37a29ad0ae1ac08bde589ae68e94c9ab658ffa1480aa',
+  },
+}
 
 export const ARCHIVE_ENV_NAMES = [
   'ARCHIVE_R2_ACCOUNT_ID',
@@ -56,6 +85,33 @@ export function projectRefFromSupabaseUrl(value: string): string {
     throw new Error(`recovery source is not an https Supabase project URL: ${value}`)
   }
   return match[1]
+}
+
+export function assertAcceptedArchiveSourceUrl(value: string): string {
+  const sourceRef = projectRefFromSupabaseUrl(value)
+  if (!(ACCEPTED_ARCHIVE_SOURCE_REFS as readonly string[]).includes(sourceRef)) {
+    throw new Error(
+      `recovery source ref ${sourceRef} is not an accepted project (${ACCEPTED_ARCHIVE_SOURCE_REFS.join(', ')})`,
+    )
+  }
+  return sourceRef
+}
+
+export function templateFilesForPack(
+  legalPack: string,
+  currentChecksumText: string,
+): Record<string, string> {
+  if (legalPack === LEGAL_PACK_VERSION) {
+    return parseTemplateChecksums(currentChecksumText)
+  }
+  const pinned = PINNED_HISTORICAL_PACK_FILES[legalPack]
+  if (pinned) {
+    return { ...pinned }
+  }
+  const accepted = [...Object.keys(PINNED_HISTORICAL_PACK_FILES), LEGAL_PACK_VERSION]
+  throw new Error(
+    `unexpected legal pack version ${legalPack}; expected ${accepted.join(' or ')}`,
+  )
 }
 
 export type ArchiveObjectStore = {

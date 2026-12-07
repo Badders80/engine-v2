@@ -21,11 +21,11 @@ import { createClient } from '@supabase/supabase-js'
 import {
   archiveConfigFromEnv,
   archiveKeysFor,
+  assertAcceptedArchiveSourceUrl,
   buildArchiveManifest,
   createR2ArchiveStore,
-  parseTemplateChecksums,
-  projectRefFromSupabaseUrl,
   storeExactObject,
+  templateFilesForPack,
 } from '../src/lib/legal/archive'
 
 const ENGINE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -43,10 +43,18 @@ function loadLocalEnv(): void {
   }
 }
 
-function arg(name: string): string {
+function optionalArg(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`)
   const value = index >= 0 ? process.argv[index + 1] : undefined
-  if (!value || value.startsWith('--')) throw new Error(`--${name} is required`)
+  if (index >= 0 && (!value || value.startsWith('--'))) {
+    throw new Error(`--${name} requires a value`)
+  }
+  return value
+}
+
+function arg(name: string): string {
+  const value = optionalArg(name)
+  if (!value) throw new Error(`--${name} is required`)
   return value
 }
 
@@ -74,7 +82,11 @@ function pdfText(bytes: Uint8Array): string {
 
 async function main(): Promise<void> {
   loadLocalEnv()
-  const saleId = arg('sale-id')
+  const saleId = optionalArg('sale-id')
+  const contractId = optionalArg('contract-id')
+  if (!saleId && !contractId) {
+    throw new Error('--sale-id or --contract-id is required')
+  }
   const evidenceDir = arg('evidence-dir')
 
   const url = process.env.RECOVERY_SOURCE_URL
@@ -82,20 +94,18 @@ async function main(): Promise<void> {
   if (!url || !key) {
     throw new Error('RECOVERY_SOURCE_URL and RECOVERY_SOURCE_SERVICE_ROLE_KEY are required')
   }
-  const sourceRef = projectRefFromSupabaseUrl(url)
-  const expectedRef = 'bnxytinikttypaxixemw'
-  if (sourceRef !== expectedRef) {
-    throw new Error(`recovery source ref ${sourceRef} is not the accepted test project ${expectedRef}`)
-  }
+  assertAcceptedArchiveSourceUrl(url)
 
   const supabase = createClient(url, key)
-  const { data: sale, error } = await supabase
+  const query = supabase
     .from('sales')
     .select('id, contract_id, created_at, executed_pack_pdf, executed_pack_pdf_hash')
-    .eq('id', saleId)
-    .maybeSingle()
+  const { data: sale, error } = await (saleId
+    ? query.eq('id', saleId)
+    : query.eq('contract_id', contractId!)
+  ).maybeSingle()
   if (error) throw new Error(`sales read failed: ${error.message}`)
-  if (!sale) throw new Error(`no sale for ${saleId}`)
+  if (!sale) throw new Error(`no sale for ${saleId ?? contractId}`)
   if (typeof sale.contract_id !== 'string' || sale.contract_id.trim() === '') {
     throw new Error('sale has no contract id')
   }
@@ -115,13 +125,9 @@ async function main(): Promise<void> {
   const text = pdfText(pdf)
   const legalPack = /Legal pack\s+([0-9]+\.[0-9]+\.[0-9]+)/i.exec(text)?.[1]
   if (!legalPack) throw new Error('executed pack does not state its legal pack version')
-  const ACCEPTED_PACK_VERSIONS = new Set(['1.0.4', '1.0.5'])
-  if (!ACCEPTED_PACK_VERSIONS.has(legalPack)) {
-    throw new Error(`unexpected legal pack version ${legalPack}; expected 1.0.4 or 1.0.5`)
-  }
 
   const checksumText = await readFile(join(ENGINE_ROOT, 'src/templates/SHA256SUMS'), 'utf8')
-  const templateFiles = parseTemplateChecksums(checksumText)
+  const templateFiles = templateFilesForPack(legalPack, checksumText)
   const manifest = buildArchiveManifest({
     contractId: sale.contract_id,
     saleId: sale.id,

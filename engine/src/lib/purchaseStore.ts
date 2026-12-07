@@ -554,6 +554,42 @@ const saleFollowups: SaleFollowup[] = []
       createdAt: nowIso(),
     }
     sales.push(sale)
+    const requestedAt = sale.createdAt
+    saleFollowups.push(
+      {
+        saleId: sale.id,
+        kind: 'confirmation_email',
+        attachmentSha256: null,
+        status: 'pending',
+        requestedAt,
+        sentAt: null,
+        resendMessageId: null,
+        operator: null,
+        evidencePath: null,
+      },
+      {
+        saleId: sale.id,
+        kind: 'investor_pack_delivery',
+        attachmentSha256: executedPackPdfHash,
+        status: 'pending',
+        requestedAt,
+        sentAt: null,
+        resendMessageId: null,
+        operator: null,
+        evidencePath: null,
+      },
+      {
+        saleId: sale.id,
+        kind: 'proof_of_address',
+        attachmentSha256: null,
+        status: 'requested-pending-manual',
+        requestedAt,
+        sentAt: null,
+        resendMessageId: null,
+        operator: null,
+        evidencePath: null,
+      },
+    )
 
     transition(checkout.id, 'completed')
 
@@ -884,6 +920,18 @@ const saleFollowups: SaleFollowup[] = []
     },
 
     async __testCreatePendingFollowup(saleId: string, kind: SaleFollowupKind): Promise<void> {
+      const existing = saleFollowups.find(
+        (candidate) => candidate.saleId === saleId && candidate.kind === kind,
+      )
+      if (existing) {
+        existing.status = 'pending'
+        existing.requestedAt = nowIso()
+        existing.sentAt = null
+        existing.resendMessageId = null
+        existing.operator = null
+        existing.evidencePath = null
+        return
+      }
       saleFollowups.push({
         saleId,
         kind,

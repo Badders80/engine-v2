@@ -197,6 +197,8 @@ export function createStripeGatewayFromEnv(
         ['metadata[email]', input.email],
         ['options[document][allowed_types][0]', 'driving_license'],
         ['options[document][allowed_types][1]', 'passport'],
+        ['options[document][require_live_capture]', 'true'],
+        ['options[document][require_matching_selfie]', 'true'],
       ])
       return {
         id: String(data.id ?? ''),

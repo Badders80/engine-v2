@@ -50,8 +50,8 @@ export function Step3Kyc({
       </div>
 
       <p className="mt-3 text-body-small font-light leading-body text-ink">
-        Stripe Identity verifies your driver licence or passport before payment. Nothing is charged,
-        and your signed acceptance stays attached.
+        Stripe Identity verifies your live driver licence or passport photo and biometric selfie
+        before payment. Nothing is charged, and your signed acceptance stays attached.
       </p>
 
       {verified ? (

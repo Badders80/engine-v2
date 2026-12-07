@@ -17,7 +17,11 @@ import { approvedDraft, seedStore as seedDslRecords } from './helpers/dsl-fixtur
 import { createInMemoryEmailSender } from '../src/lib/email'
 import { openCheckoutSession, recordWebhookEvent, SA_DECLARATIONS } from '../src/lib/purchase'
 import { createInMemoryPurchaseStore } from '../src/lib/purchaseStore'
-import { verifyStripeSignature, type StripeGateway } from '../src/lib/stripe'
+import {
+  createStripeGatewayFromEnv,
+  verifyStripeSignature,
+  type StripeGateway,
+} from '../src/lib/stripe'
 
 const SECRET = 'whsec_test_secret_for_v2_engine'
 
@@ -58,6 +62,38 @@ describe('Step 8a — verifyStripeSignature', () => {
     expect(() => verifyStripeSignature(payload, expiredHeader, SECRET, now)).toThrow(
       /outside tolerance/,
     )
+  })
+})
+
+describe('Step 8a — createIdentitySession biometric options', () => {
+  it('requests live capture and matching selfie for passport and driver licence', async () => {
+    let capturedBody = ''
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async (_url, init) => {
+      capturedBody = typeof init?.body === 'string' ? init.body : ''
+      return new Response(
+        JSON.stringify({ id: 'vs_bio_1', url: 'https://verify.stripe.com/vs_bio_1', status: 'requires_input' }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    }) as typeof fetch
+
+    try {
+      const gateway = createStripeGatewayFromEnv({ STRIPE_SECRET_KEY: 'unit-test-key' })
+      const session = await gateway.createIdentitySession({
+        accountId: 'acc-1',
+        email: 'investor@example.co.nz',
+        returnUrl: 'https://www.evolutionstables.nz/marketplace/mulan-the-brave?buy=1&view=kyc',
+      })
+      expect(session.id).toBe('vs_bio_1')
+      const params = new URLSearchParams(capturedBody)
+      expect(params.get('type')).toBe('document')
+      expect(params.get('options[document][allowed_types][0]')).toBe('driving_license')
+      expect(params.get('options[document][allowed_types][1]')).toBe('passport')
+      expect(params.get('options[document][require_live_capture]')).toBe('true')
+      expect(params.get('options[document][require_matching_selfie]')).toBe('true')
+    } finally {
+      globalThis.fetch = originalFetch
+    }
   })
 })
 

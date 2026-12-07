@@ -122,11 +122,13 @@ function acceptanceStorageKey(dslId: string): string {
 
 function saveAcceptanceSnapshot(snapshot: AcceptanceSnapshot | null, dslId: string) {
   try {
+    const key = acceptanceStorageKey(dslId)
     if (snapshot === null) {
-      window.sessionStorage.removeItem(acceptanceStorageKey(dslId))
+      window.localStorage.removeItem(key)
+      window.sessionStorage.removeItem(key)
       return
     }
-    window.sessionStorage.setItem(acceptanceStorageKey(dslId), JSON.stringify(snapshot))
+    window.localStorage.setItem(key, JSON.stringify(snapshot))
   } catch {
     // Storage unavailable (private mode); acceptance stays in memory only.
   }
@@ -137,7 +139,8 @@ function readAcceptanceSnapshot(
   matching: { stake: number; pdsHash: string; saHash: string },
 ): AcceptanceSnapshot | null {
   try {
-    const raw = window.sessionStorage.getItem(acceptanceStorageKey(dslId))
+    const key = acceptanceStorageKey(dslId)
+    const raw = window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key)
     if (raw === null) return null
     const parsed = JSON.parse(raw) as Partial<AcceptanceSnapshot>
     if (
@@ -148,7 +151,8 @@ function readAcceptanceSnapshot(
       parsed.saHash !== matching.saHash
     ) {
       // Stale snapshot: a different stake or recompiled documents remove it.
-      window.sessionStorage.removeItem(acceptanceStorageKey(dslId))
+      window.localStorage.removeItem(key)
+      window.sessionStorage.removeItem(key)
       return null
     }
     return {
@@ -1127,8 +1131,16 @@ export function PurchaseJourney({
       }
     }
     if (stage === 'kyc') {
-      if (!nameReady || !legalComplete) {
-        return { label: 'Complete legal review', onClick: null, href: null, disabled: true }
+      if (!nameReady) {
+        return { label: 'Confirm your legal name', onClick: null, href: null, disabled: true }
+      }
+      if (!legalComplete) {
+        return {
+          label: 'Complete legal review',
+          onClick: () => setView('accept'),
+          href: null,
+          disabled: false,
+        }
       }
       if (kycState === 'required') {
         return { label: 'Start identity verification', onClick: startIdentity, href: null, disabled: identityBusy }
@@ -1327,6 +1339,25 @@ export function PurchaseJourney({
 
         <div className="mt-6 space-y-6">
           <StageProgress stage={stage} />
+
+          {stage === 'accept' || stage === 'kyc' || stage === 'pay' ? (
+            <div>
+              <button
+                type="button"
+                onClick={() =>
+                  setView(stage === 'accept' ? 'terms' : stage === 'kyc' ? 'accept' : 'kyc')
+                }
+                className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+              >
+                <span aria-hidden="true">←</span>
+                {stage === 'accept'
+                  ? 'Back to terms'
+                  : stage === 'kyc'
+                    ? 'Back to legal documents'
+                    : 'Back to identity'}
+              </button>
+            </div>
+          ) : null}
 
           {stage !== 'terms' ? (
             <PurchaseSummary

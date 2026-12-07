@@ -247,6 +247,10 @@ describe('purchase journey 09E — Step 3 identity gate', () => {
 
   it('hydrates the signed acceptance on the accept, kyc and pay steps', () => {
     expect(journey).toContain("stage !== 'accept' && stage !== 'kyc' && stage !== 'pay'")
+    expect(journey).toContain('window.localStorage.setItem(key')
+    expect(journey).toContain("label: 'Complete legal review'")
+    expect(journey).toContain("onClick: () => setView('accept')")
+    expect(journey).toContain('Back to legal documents')
   })
 })
 

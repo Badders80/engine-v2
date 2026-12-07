@@ -115,8 +115,9 @@ async function main(): Promise<void> {
   const text = pdfText(pdf)
   const legalPack = /Legal pack\s+([0-9]+\.[0-9]+\.[0-9]+)/i.exec(text)?.[1]
   if (!legalPack) throw new Error('executed pack does not state its legal pack version')
-  if (legalPack !== '1.0.4') {
-    throw new Error(`unexpected legal pack version ${legalPack}; expected 1.0.4`)
+  const ACCEPTED_PACK_VERSIONS = new Set(['1.0.4', '1.0.5'])
+  if (!ACCEPTED_PACK_VERSIONS.has(legalPack)) {
+    throw new Error(`unexpected legal pack version ${legalPack}; expected 1.0.4 or 1.0.5`)
   }
 
   const checksumText = await readFile(join(ENGINE_ROOT, 'src/templates/SHA256SUMS'), 'utf8')

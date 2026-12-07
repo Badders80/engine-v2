@@ -38,6 +38,7 @@ def register_fonts() -> tuple[str, str]:
     if regular.exists() and bold.exists():
         pdfmetrics.registerFont(TTFont("LegalSans", regular))
         pdfmetrics.registerFont(TTFont("LegalSans-Bold", bold))
+        pdfmetrics.registerFontFamily("LegalSans", normal="LegalSans", bold="LegalSans-Bold")
         return "LegalSans", "LegalSans-Bold"
     return "Helvetica", "Helvetica-Bold"
 
@@ -278,12 +279,19 @@ def table_flowable(lines: list[str]) -> Table:
 
 def markdown_flowables(markdown: str, section_number: int | None = None) -> list[object]:
     flowables: list[object] = []
-    paragraph: list[str] = []
+    paragraph: list[tuple[str, bool]] = []
     bullets: list[tuple[int, str]] = []
 
     def flush_paragraph() -> None:
         if paragraph:
-            flowables.append(Paragraph(inline(" ".join(paragraph)), STYLE["body"]))
+            parts: list[str] = []
+            for idx, (seg, hard_break) in enumerate(paragraph):
+                rendered = inline(seg)
+                if idx < len(paragraph) - 1:
+                    parts.append(f"{rendered}<br/>" if hard_break else f"{rendered} ")
+                else:
+                    parts.append(rendered)
+            flowables.append(Paragraph("".join(parts), STYLE["body"]))
             paragraph.clear()
 
     def flush_bullets() -> None:
@@ -400,7 +408,8 @@ def markdown_flowables(markdown: str, section_number: int | None = None) -> list
             index += 1
             continue
 
-        paragraph.append(stripped.removesuffix("  "))
+        has_hard_break = raw.rstrip("\r\n").endswith("  ")
+        paragraph.append((stripped, has_hard_break))
         index += 1
 
     flush_paragraph()

@@ -335,6 +335,7 @@ export async function compileBuyerDocuments(
     accountId: string
     stake: number
     executedDate?: string
+    contractId?: string
   },
   store: PurchaseStore,
   corpus?: LegalCorpus,
@@ -382,6 +383,7 @@ export async function compileBuyerDocuments(
     const pack = compileLegalPack(
       {
         account: { fullName: account.fullName },
+        contract: input.contractId ? { id: input.contractId } : undefined,
         // The documents print the sale's start and the model actually charged
         // (U21), never the listing's absent start.
         dsl: {
@@ -548,10 +550,29 @@ export async function openCheckoutSession(
   if (!quoteResult.ok) return quoteResult
 
   // Ruling 26: images never block. The checkout does not read the bucket.
-  // B5: compile and freeze the exact documents the buyer is about to accept,
-  // before Stripe is called. The webhook reads this row, never a fresh compile.
+  // B5 + R-DOC-04: allocate the durable contract id first, then compile and
+  // freeze the exact PDS and SA with that contract id before Stripe is called.
+  let contractId: string
+  try {
+    contractId = await allocateContractId(store)
+  } catch (error) {
+    const reason =
+      error instanceof Error ? error.message : 'failed to allocate contract id'
+    await sendEngineEmail(
+      { kind: 'founder_our_fault_failure', stage: 'checkout', reason },
+      emailSender,
+    )
+    return { ok: false, reason }
+  }
+
   const compiled = await compileBuyerDocuments(
-    { dslId: input.dslId, accountId: account.id, stake: quoteResult.value.stake, executedDate },
+    {
+      dslId: input.dslId,
+      accountId: account.id,
+      stake: quoteResult.value.stake,
+      executedDate,
+      contractId,
+    },
     store,
   )
   if (!compiled.ok) return compiled
@@ -599,12 +620,10 @@ export async function openCheckoutSession(
     return { ok: false, reason }
   }
 
-  // Sprint 02: allocate the durable contract id and compile the executed
-  // Investor Pack from the frozen, accepted documents. The pack bytes freeze
-  // with the checkout row BEFORE money moves, and `record_sale_atomically`
-  // re-hashes them inside the sale transaction — a sale without its exact
-  // pack is unrepresentable.
-  const contractId = await allocateContractId(store)
+  // Sprint 02: render the executed Investor Pack from the frozen, accepted
+  // documents carrying `contractId`. The pack bytes freeze with the checkout
+  // row BEFORE money moves, and `record_sale_atomically` re-hashes them inside
+  // the sale transaction — a sale without its exact pack is unrepresentable.
   const executedDir = await mkdtemp(join(tmpdir(), 'evolution-executed-pack-'))
   const executedPdf = join(executedDir, 'contract.pdf')
   try {

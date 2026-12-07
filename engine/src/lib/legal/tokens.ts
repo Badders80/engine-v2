@@ -17,7 +17,7 @@ import { paymentModelAllowed, termMonthsBetween } from '../term'
 import type { CloseStyle, PaymentModel } from '../dslStore'
 
 /** The pack version printed on every document. One constant, bumped by hand. */
-export const LEGAL_PACK_VERSION = '1.0.4'
+export const LEGAL_PACK_VERSION = '1.0.5'
 
 export type LegalPackInput = {
   account: { fullName: string }

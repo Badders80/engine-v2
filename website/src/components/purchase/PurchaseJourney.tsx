@@ -103,6 +103,7 @@ type CompiledDocs = {
 
 type AcceptanceSnapshot = {
   dslId: string
+  accountId: string
   stake: number
   pdsHash: string
   saHash: string
@@ -112,17 +113,34 @@ type AcceptanceSnapshot = {
   saAccepted: boolean
   declarations: string[]
   signature: string
+  savedAt: number
 }
 
 const ACCEPTANCE_STORAGE_PREFIX = 'purchase-acceptance'
+const ACCEPTANCE_TTL_MS = 2 * 60 * 60 * 1000
 
-function acceptanceStorageKey(dslId: string): string {
-  return `${ACCEPTANCE_STORAGE_PREFIX}:${dslId}`
+function acceptanceStorageKey(dslId: string, accountId: string): string {
+  return `${ACCEPTANCE_STORAGE_PREFIX}:${dslId}:${accountId}`
 }
 
-function saveAcceptanceSnapshot(snapshot: AcceptanceSnapshot | null, dslId: string) {
+function allDeclarationsMatched(
+  compiled: readonly string[],
+  accepted: readonly string[],
+): boolean {
+  return (
+    compiled.length > 0 &&
+    accepted.length === compiled.length &&
+    compiled.every((item) => accepted.includes(item))
+  )
+}
+
+function saveAcceptanceSnapshot(
+  snapshot: AcceptanceSnapshot | null,
+  dslId: string,
+  accountId: string,
+) {
   try {
-    const key = acceptanceStorageKey(dslId)
+    const key = acceptanceStorageKey(dslId, accountId)
     if (snapshot === null) {
       window.localStorage.removeItem(key)
       window.sessionStorage.removeItem(key)
@@ -136,27 +154,45 @@ function saveAcceptanceSnapshot(snapshot: AcceptanceSnapshot | null, dslId: stri
 
 function readAcceptanceSnapshot(
   dslId: string,
-  matching: { stake: number; pdsHash: string; saHash: string },
+  matching: {
+    accountId: string
+    stake: number
+    pdsHash: string
+    saHash: string
+    declarations: readonly string[]
+  },
 ): AcceptanceSnapshot | null {
   try {
-    const key = acceptanceStorageKey(dslId)
+    const key = acceptanceStorageKey(dslId, matching.accountId)
     const raw = window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key)
     if (raw === null) return null
     const parsed = JSON.parse(raw) as Partial<AcceptanceSnapshot>
+    const expired =
+      !Number.isFinite(parsed.savedAt) ||
+      Date.now() - (parsed.savedAt ?? 0) > ACCEPTANCE_TTL_MS
     if (
+      expired ||
       parsed.dslId !== dslId ||
+      parsed.accountId !== matching.accountId ||
       !Number.isFinite(parsed.stake) ||
       Math.abs((parsed.stake ?? Number.NaN) - matching.stake) >= 0.005 ||
       parsed.pdsHash !== matching.pdsHash ||
       parsed.saHash !== matching.saHash
     ) {
-      // Stale snapshot: a different stake or recompiled documents remove it.
+      // Stale, expired, or different-account snapshot: remove it cleanly.
       window.localStorage.removeItem(key)
       window.sessionStorage.removeItem(key)
       return null
     }
+    const rawDeclarations = Array.isArray(parsed.declarations)
+      ? parsed.declarations.filter((item): item is string => typeof item === 'string')
+      : []
+    const matchedDeclarations = matching.declarations.filter((item) =>
+      rawDeclarations.includes(item),
+    )
     return {
       dslId: parsed.dslId as string,
+      accountId: parsed.accountId as string,
       stake: parsed.stake as number,
       pdsHash: parsed.pdsHash as string,
       saHash: parsed.saHash as string,
@@ -164,10 +200,9 @@ function readAcceptanceSnapshot(
       saRead: parsed.saRead === true,
       pdsAccepted: parsed.pdsAccepted === true,
       saAccepted: parsed.saAccepted === true,
-      declarations: Array.isArray(parsed.declarations)
-        ? parsed.declarations.filter((item): item is string => typeof item === 'string')
-        : [],
+      declarations: [...matchedDeclarations],
       signature: typeof parsed.signature === 'string' ? parsed.signature : '',
+      savedAt: parsed.savedAt as number,
     }
   } catch {
     return null
@@ -948,9 +983,11 @@ export function PurchaseJourney({
       setDocuments(compiled)
       setDocumentsState('ready')
       const snapshot = readAcceptanceSnapshot(preview.dslId, {
+        accountId: account.id,
         stake,
         pdsHash: compiled.pack.pds.hash,
         saHash: compiled.pack.sa.hash,
+        declarations: compiled.declarations,
       })
       if (snapshot && signaturesMatch(snapshot.signature, account.fullName)) {
         setPdsRead(snapshot.pdsRead)
@@ -964,7 +1001,7 @@ export function PurchaseJourney({
         setSaRead(false)
         setSaAccepted(false)
         setDeclarationsAccepted([])
-        saveAcceptanceSnapshot(null, preview.dslId)
+        saveAcceptanceSnapshot(null, preview.dslId, account.id)
       }
     } catch {
       if (seq !== documentsRequestSeq.current) return
@@ -992,10 +1029,11 @@ export function PurchaseJourney({
 
   // Persist the acceptance snapshot whenever it changes and the pack is live.
   useEffect(() => {
-    if (!documents || documentsState !== 'ready') return
+    if (!documents || documentsState !== 'ready' || !account) return
     saveAcceptanceSnapshot(
       {
         dslId: preview.dslId,
+        accountId: account.id,
         stake: documents.stake,
         pdsHash: documents.pack.pds.hash,
         saHash: documents.pack.sa.hash,
@@ -1005,10 +1043,12 @@ export function PurchaseJourney({
         saAccepted,
         declarations: declarationsAccepted,
         signature: confirmedFullName,
+        savedAt: Date.now(),
       },
       preview.dslId,
+      account.id,
     )
-  }, [confirmedFullName, declarationsAccepted, documents, documentsState, pdsAccepted, pdsRead, preview.dslId, saAccepted, saRead])
+  }, [account, confirmedFullName, declarationsAccepted, documents, documentsState, pdsAccepted, pdsRead, preview.dslId, saAccepted, saRead])
 
   // A missing/mismatched name invalidates any previously compiled signature state.
   useEffect(() => {
@@ -1094,8 +1134,7 @@ export function PurchaseJourney({
     return (
       pdsAccepted &&
       saAccepted &&
-      compiledDeclarations.length > 0 &&
-      declarationsAccepted.length === compiledDeclarations.length &&
+      allDeclarationsMatched(compiledDeclarations, declarationsAccepted) &&
       signatureReady
     )
   }
@@ -1111,8 +1150,7 @@ export function PurchaseJourney({
     pdsAccepted &&
     saRead &&
     saAccepted &&
-    compiledDeclarations.length > 0 &&
-    declarationsAccepted.length === compiledDeclarations.length &&
+    allDeclarationsMatched(compiledDeclarations, declarationsAccepted) &&
     signatureReady
 
   const action = (() => {

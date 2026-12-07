@@ -17,6 +17,11 @@
  *   `sales` row's markdown or hashes.
  */
 
+import { execFile } from 'node:child_process'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
 import { saveDsl, updateDsl, type SaveDslInput } from '../src/lib/dsl'
@@ -408,6 +413,13 @@ describe('Step 8a — Identity and Checkout gates', () => {
     expect(mismatch.ok).toBe(false)
     expect(stripe.checkoutCalls).toBe(0)
 
+    let capturedPdfBytes: Buffer | null = null
+    const originalAttach = store.attachExecutedPack.bind(store)
+    store.attachExecutedPack = async (packInput) => {
+      capturedPdfBytes = packInput.pdf
+      return originalAttach(packInput)
+    }
+
     await store.updateAccountKycStatus(account.id, 'verified', null)
     const opened = await openCheckoutSession(
       {
@@ -437,6 +449,31 @@ describe('Step 8a — Identity and Checkout gates', () => {
     expect(checkout?.acceptance?.pdsAcceptedAt).toMatch(/T/)
     expect(checkout?.acceptance?.saAcceptedAt).toMatch(/T/)
     expect(checkout?.acceptance?.acceptanceRecordedAt).toMatch(/T/)
+
+    // R-DOC-04 regression: the allocated contract ID must appear in both stored
+    // markdown documents and the rendered PDF headers, never DRAFT.
+    const contractId = checkout?.contractId ?? ''
+    expect(contractId).toMatch(/^ES-DSL-\d{4}-\d{6}$/)
+    expect(checkout?.pdsMarkdown).toContain(`**Contract ID:** ${contractId}`)
+    expect(checkout?.saMarkdown).toContain(`**Contract ID:** ${contractId}`)
+    expect(checkout?.pdsMarkdown).toContain('**Version:** 1.0.5')
+    expect(checkout?.saMarkdown).toContain('**Version:** 1.0.5')
+    expect(checkout?.pdsMarkdown).not.toContain('DRAFT')
+    expect(checkout?.saMarkdown).not.toContain('DRAFT')
+
+    expect(capturedPdfBytes).toBeInstanceOf(Buffer)
+    const dir = await mkdtemp(join(tmpdir(), 'evolution-contract-id-check-'))
+    const pdfPath = join(dir, 'contract.pdf')
+    try {
+      await writeFile(pdfPath, capturedPdfBytes as unknown as Buffer)
+      const { stdout: pdfText } = await promisify(execFile)('pdftotext', [pdfPath, '-'])
+      expect(pdfText).not.toContain('DRAFT')
+      expect(pdfText).not.toContain('NOT ASSIGNED')
+      expect(pdfText).toContain(`Contract ID: ${contractId}`)
+      expect(pdfText).toContain('Version: 1.0.5')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })
 

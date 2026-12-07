@@ -345,5 +345,6 @@ describe('the output is deterministic', () => {
 
   it('returns a hash for each of the eight prose files', () => {
     expect(Object.keys(first.templateHashes)).toHaveLength(8)
+    expect(first.version).toBe('1.0.5')
   })
 })

@@ -111,9 +111,9 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
     retailPerPercentMonth: PREVIEW_RATE_PER_PERCENT,
   },
   legal: {
-    packVersion: '1.0.4',
-    pdsVersion: '1.0.4',
-    saVersion: '1.0.4',
+    packVersion: '1.0.5',
+    pdsVersion: '1.0.5',
+    saVersion: '1.0.5',
   },
   quotes: PREVIEW_QUOTES,
   refundSentence:

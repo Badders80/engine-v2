@@ -132,14 +132,14 @@ const MONTH_LABELS = [
   'Dec',
 ] as const
 
-/** `$71`, `$1,775`. Whole NZD with zero decimals (`R-DISP-01`). */
+/** `$71`, `$1,775`. Whole NZD with zero decimals (`R-DISP-01`); display never rounds a stored figure. */
 export function money(amount: number): string {
   return new Intl.NumberFormat('en-NZ', {
     style: 'currency',
     currency: 'NZD',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(Math.ceil(amount))
+  }).format(amount)
 }
 
 /** `2.5`, `2`, `0.1`: two decimals maximum, trailing zeros trimmed. */

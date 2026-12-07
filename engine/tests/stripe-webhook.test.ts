@@ -412,4 +412,66 @@ describe('Step 8a — recordWebhookEvent', () => {
     expect(verifiedAccount?.kycVerifiedName).toBe('Nikau Henare')
     expect(emailSender.sent).toHaveLength(1)
   })
+
+  it('settles a 0.1% fractional stake using final-figure whole-dollar rounding ($65 x 0.1% x 5 = $33)', async () => {
+    const store = createInMemoryPurchaseStore()
+    const { horse, trainer, owner } = await seedDslRecords(store, {
+      horse: {
+        slug: 'mulan-the-brave',
+        legalName: 'Mulan The Brave',
+        foalingDate: '2022-10-02',
+        sex: 'Filly',
+        colour: 'Brown',
+        breeder: 'Waikato Stud',
+        sireName: 'Super Seth',
+        damName: 'Warrior Queen',
+      },
+    })
+    const saved = await saveDsl(
+      {
+        horseId: horse.id,
+        trainerId: trainer.id,
+        ownerId: owner.id,
+        dsl: approvedDraft({
+          termStart: '2026-11-01',
+          endDate: '2027-06-30',
+          paymentModel: 'subscription_float',
+          closeStyle: 'three_x_remaining',
+          status: 'available',
+          published: true,
+          wholesaleMonthlyPerPercent: 60, // retail = ceil(60 * 1.08) = 65
+          investorSplit: 75,
+          listedStake: 5,
+          minStake: 0.1,
+          step: 0.1,
+          distributionSchedule: 'Monthly within 14 days of NZTR settlement',
+        }),
+      },
+      store,
+    )
+    if (!saved.ok) throw new Error(saved.reason)
+
+    const account = await store.insertAccount({
+      id: 'acc-webhook-fractional',
+      fullName: 'Nikau Henare',
+      email: 'nikau@example.co.nz',
+      kycStatus: 'verified',
+    })
+
+    const checkout = await openCheckout(store, saved.value.dsl.id, account.id, 0.1)
+    expect(checkout.quote.initialPaymentNzd).toBe(33)
+    expect(checkout.quote.monthlyPaymentNzd).toBe(7)
+    expect(checkout.amountTotalCents).toBe(3300)
+
+    const settled = await recordWebhookEvent(
+      completedEvent(checkout.stripeSessionId, checkout.checkoutId, 3300),
+      store,
+    )
+    expect(settled.ok).toBe(true)
+    if (!settled.ok || settled.value.action !== 'sale_written') return
+    expect(settled.value.sale.amount).toBe(33)
+    expect(settled.value.sale.stake).toBe(0.1)
+    expect(settled.value.sale.pdsMarkdown).toContain('**Initial Float Payment:** $33')
+    expect(settled.value.sale.saMarkdown).toContain('| Initial Spend | $33 |')
+  })
 })

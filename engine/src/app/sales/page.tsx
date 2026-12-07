@@ -26,7 +26,7 @@ function money(amount: number): string {
     currency: 'NZD',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(Math.ceil(amount))
+  }).format(amount)
 }
 
 function shortHash(hash: string): string {
@@ -303,7 +303,7 @@ export default async function Page({
                     <input type="hidden" name="checkoutId" value={checkout.id} />
                     <input type="hidden" name="dslId" value={dsl.id} />
                     <p className="w-full font-figure text-caption text-muted">
-                      {checkout.email} · {checkout.stake}% · ${checkout.amountNzd} ·{' '}
+                      {checkout.email} · {checkout.stake}% · {money(checkout.amountNzd)} ·{' '}
                       {checkout.stakeReturnedAt === null ? 'stake held' : 'stake returned'}
                     </p>
                     <label className="text-caption uppercase tracking-caption text-muted">

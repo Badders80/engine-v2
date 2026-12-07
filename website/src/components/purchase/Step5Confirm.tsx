@@ -15,7 +15,7 @@ function formatAmount(value: number): string {
     currency: 'NZD',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(Math.ceil(value))
+  }).format(value)
 }
 
 export type OwnershipRecord = {

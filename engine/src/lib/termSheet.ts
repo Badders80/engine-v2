@@ -47,7 +47,7 @@ function money(value: number | null): string {
     currency: 'NZD',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(Math.ceil(value))
+  }).format(value)
 }
 
 const MONTHS = [

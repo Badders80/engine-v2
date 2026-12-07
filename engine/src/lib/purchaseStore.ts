@@ -19,6 +19,7 @@ import {
   type PaymentModel,
   type StoreSnapshot,
 } from './dslStore'
+import { floatTotal, upfrontTotal } from './pricing'
 import { termMonthsBetween } from './term'
 
 export const KYC_STATUS_VALUES = ['unverified', 'pending', 'verified', 'failed'] as const
@@ -504,9 +505,9 @@ const saleFollowups: SaleFollowup[] = []
     }
 
     const expectedCents = cents(
-      dsl.retailMonthlyPerPercent *
-        checkout.stake *
-        (paymentModelAtSale === 'upfront' ? termMonths : 5),
+      paymentModelAtSale === 'upfront'
+        ? upfrontTotal(termMonths, dsl.retailMonthlyPerPercent, checkout.stake)
+        : floatTotal(dsl.retailMonthlyPerPercent, checkout.stake),
     )
     if (cents(checkout.amountNzd) !== expectedCents) {
       reason = `checkout ${checkout.id} binds $${checkout.amountNzd} but the executed terms price $${

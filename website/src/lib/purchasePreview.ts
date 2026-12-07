@@ -169,7 +169,7 @@ export function formatMoney(value: number): string {
     currency: 'NZD',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(Math.ceil(value))
+  }).format(value)
 }
 
 /** Stake equality with the engine's two-decimal tolerance. */

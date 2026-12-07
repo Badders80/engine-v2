@@ -119,7 +119,7 @@ function money(amount: number): string {
     currency: 'NZD',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(Math.ceil(amount))
+  }).format(amount)
 }
 
 /**

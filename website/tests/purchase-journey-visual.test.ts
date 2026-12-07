@@ -82,7 +82,7 @@ describe('purchase journey 09A foundation contract', () => {
       'Step2Documents',
       'Step3Kyc',
       'Step4Checkout',
-      'OutcomeStep',
+      'Step5Confirm',
       'PurchaseSummary',
       'NameConfirmation',
       'StageProgress',
@@ -270,10 +270,8 @@ describe('purchase journey 09F — Step 4 checkout gate', () => {
     expect(journey).toContain("purchaseStatePath('payment-cancelled'")
     expect(checkoutRoute).toContain('cancelPath')
     expect(checkoutRoute).toContain('resolvePurchaseReturnPath')
-    // The success URL belongs to Slice 09G and must not move here.
-    expect(checkoutRoute).toContain(
-      'successUrl: `${originBase}/mystable?session_id={CHECKOUT_SESSION_ID}`',
-    )
+    // The success URL belongs to Slice 09G; the cancel path stays as it was.
+    expect(checkoutRoute).toContain('cancelPath')
   })
 
   it('uses REDIRECT_GRACE_MS only as a stalled-navigation fallback', () => {
@@ -286,5 +284,53 @@ describe('purchase journey 09F — Step 4 checkout gate', () => {
 
   it('keeps the confirmed name card off Step 3', () => {
     expect(journey).toContain("stage === 'accept' || !nameReady")
+  })
+})
+
+describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
+  const step5 = read('src/components/purchase/Step5Confirm.tsx')
+  const journey = read('src/components/purchase/PurchaseJourney.tsx')
+  const statusRoute = read('src/app/api/purchase/status/route.ts')
+  const checkoutRoute = read('src/app/api/purchase/checkout/route.ts')
+
+  it('extracts the Step 5 confirmation with both exits', () => {
+    expect(journey).toMatch(/import \{ Step5Confirm[^}]*\} from '\.\/Step5Confirm'/)
+    expect(journey).toContain("from './Step5Confirm'")
+    expect(journey).not.toContain('function OutcomeStep')
+    expect(step5).toContain('export function Step5Confirm')
+    expect(step5).toContain('View MyStable')
+    expect(step5).toContain('Back to horse')
+    expect(step5).toContain('Refresh status')
+    expect(step5).toContain('font-mono')
+  })
+
+  it('shows the exact amount paid so Step 5 matches MyStable and the ledger', () => {
+    expect(step5).toContain('function formatAmount')
+    expect(step5).toContain('minimumFractionDigits: 2')
+  })
+
+  it('never claims ownership while the sale row is missing', () => {
+    expect(step5).toContain("state: 'confirming' | 'complete' | 'settling' | 'exception'")
+    expect(step5).toContain("if (state === 'complete' && sale !== null)")
+    expect(step5).toContain("if (state === 'settling')")
+    expect(journey).toContain("setSettlementState('settling')")
+    expect(journey).toContain("setSettlementState('complete')")
+  })
+
+  it('reads the live settlement only through readMyStable', () => {
+    expect(journey).toContain('/api/purchase/status?session_id=')
+    expect(statusRoute).toContain('readMyStable')
+    expect(statusRoute).not.toContain('.from(')
+    expect(statusRoute).toContain("state: sale === null ? 'settling' : 'complete'")
+  })
+
+  it('returns a successful payment into Step 5 with a server-appended session id', () => {
+    expect(journey).toContain("successPath: purchaseStatePath('confirming'")
+    expect(checkoutRoute).toContain('resolvePurchaseReturnPath(body.successPath, slug)')
+    expect(checkoutRoute).toContain('the success path must not carry a session id')
+    expect(checkoutRoute).toContain('session_id={CHECKOUT_SESSION_ID}')
+    // The placeholder must stay literal — Stripe will not substitute an
+    // encoded form.
+    expect(checkoutRoute).not.toContain('%7BCHECKOUT_SESSION_ID%7D')
   })
 })

@@ -19,12 +19,12 @@ import {
   type StakeQuote,
 } from '../../lib/purchasePreview'
 import { purchaseNameBlockReason } from '../../lib/nameConfirmation'
-import StatusBadge from '../StatusBadge'
 import NameConfirmation from './NameConfirmation'
 import { Step1Terms } from './Step1Terms'
 import { Step2Documents } from './Step2Documents'
 import { Step3Kyc } from './Step3Kyc'
 import { Step4Checkout } from './Step4Checkout'
+import { Step5Confirm, type OwnershipRecord } from './Step5Confirm'
 import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
 import { REDIRECT_GRACE_MS } from '../../lib/beatTiming'
 import { signOutAction } from '../../app/login/actions'
@@ -37,6 +37,23 @@ type QuoteState = {
   ladder: number[]
   message: string | null
   updating: boolean
+}
+
+/**
+ * The designer preview's Step 5 record. It is never a live holding: the
+ * preview route never reads a sale, and the live flow only reaches the
+ * complete state through the settlement read.
+ */
+const PREVIEW_OWNERSHIP: OwnershipRecord = {
+  id: 'preview-sale',
+  contractId: 'ES-DSL-2026-900018',
+  stake: 0.5,
+  amount: 500,
+  pdsHash: 'sha256:preview-pds-9d1c4b7a',
+  saHash: 'sha256:preview-sa-3f8a2c60',
+  executedPackPdfHash: 'sha256:preview-pack-5b7e1d94',
+  createdAt: '2026-12-07T00:00:00.000Z',
+  stripeSessionId: 'cs_preview',
 }
 
 function roundTwo(value: number): number {
@@ -236,13 +253,6 @@ function currentPayment(view: PurchasePreviewState): PurchasePaymentState {
   return 'ready'
 }
 
-function purchaseResult(view: PurchasePreviewState): 'confirming' | 'complete' | 'exception' | null {
-  if (view === 'confirming') return 'confirming'
-  if (view === 'complete') return 'complete'
-  if (view === 'exception') return 'exception'
-  return null
-}
-
 const PURCHASE_STAGE_LABELS = [
   'Invest',
   'Verify & sign',
@@ -357,72 +367,6 @@ function PurchaseSummary({
     </div>
   )
 }
-function OutcomeStep({
-  result,
-  sessionId,
-}: {
-  result: 'confirming' | 'complete' | 'exception'
-  sessionId?: string
-}) {
-  if (result === 'confirming') {
-    return (
-      <section className="rounded-lg border border-border bg-surface p-8 md:p-10" aria-live="polite">
-        <span className="label-badge inline-flex items-center gap-2 rounded-pill border border-border bg-surface px-3 py-1 uppercase text-heading"><span aria-hidden="true" className="block size-1.5 rounded-pill bg-edge" />Confirming</span>
-        <h2 className="mt-6 text-section-heading font-light leading-display tracking-display text-heading">Confirming your purchase</h2>
-        <p className="mt-5 max-w-xl text-body-small font-light leading-body text-ink">
-          Stripe has returned you to Evolution Stables. The sale appears here only after the signed payment event has written the holding record.
-        </p>
-        <div className="mt-7 flex items-center gap-3 text-body-small font-light text-muted-foreground">
-          <ClockIcon />
-          Checking for the payment record
-        </div>
-        {sessionId ? (
-          <p className="mt-4 font-mono text-micro text-muted-foreground">Session {sessionId}</p>
-        ) : null}
-      </section>
-    )
-  }
-
-  if (result === 'complete') {
-    return (
-      <section className="rounded-lg border border-border bg-surface p-8 md:p-10" aria-live="polite">
-        <StatusBadge status="completed" />
-        <h2 className="mt-6 text-section-heading font-light leading-display tracking-display text-heading">Your stake is recorded</h2>
-        <p className="mt-5 max-w-xl text-body-small font-light leading-body text-ink">
-          Your holding and executed Investor Pack are ready in MyStable. The same record is available to the operator ledger.
-        </p>
-        <dl className="mt-8 divide-y divide-border border-y border-border">
-          <div className="flex justify-between gap-6 py-4">
-            <dt className="label-spec text-muted-foreground">Contract reference</dt>
-            <dd className="font-mono text-body font-medium text-heading">ES-DSL-2026-900018</dd>
-          </div>
-          <div className="flex justify-between gap-6 py-4">
-            <dt className="label-spec text-muted-foreground">Investor Pack</dt>
-            <dd className="text-body font-medium text-heading">Ready</dd>
-          </div>
-          <div className="flex justify-between gap-6 py-4">
-            <dt className="label-spec text-muted-foreground">Proof of address</dt>
-            <dd className="text-body font-medium text-muted-foreground">Pending review</dd>
-          </div>
-        </dl>
-      </section>
-    )
-  }
-
-  return (
-    <section className="rounded-lg border border-border bg-surface p-8 md:p-10" role="alert">
-      <span className="inline-flex size-11 items-center justify-center rounded-pill border border-destructive/40 text-destructive">
-        <AlertIcon />
-      </span>
-      <h2 className="mt-6 text-section-heading font-light leading-display tracking-display text-heading">Your payment needs review</h2>
-      <p className="mt-5 max-w-xl text-body-small font-light leading-body text-ink">
-        We received a payment signal but could not finalise the holding record. Do not pay again. Evolution Stables has enough information to investigate.
-      </p>
-      <p className="mt-5 font-mono text-micro text-muted-foreground">Reference PAYMENT-REVIEW-PREVIEW</p>
-    </section>
-  )
-}
-
 export function PurchaseJourney({
   preview,
   heroUrl,
@@ -460,7 +404,71 @@ export function PurchaseJourney({
       : fallback
   })
   const [account, setAccount] = useState(accountSummary)
-  const [sessionId] = useState(initialSessionId)
+  const [sessionId] = useState<string | null>(initialSessionId ?? null)
+  // — Slice 09G: the settlement read. A checkout session with no sale row yet
+  // is pending and never owned.
+  const [settlementState, setSettlementState] = useState<
+    'confirming' | 'complete' | 'settling'
+  >('confirming')
+  const [ownership, setOwnership] = useState<OwnershipRecord | null>(null)
+  const [pendingNotice, setPendingNotice] = useState<string | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
+  const [statusBusy, setStatusBusy] = useState(false)
+  // — Slice 09G: the state Step 5 renders. The live flow follows the
+  // settlement read; the designer preview follows the state picker.
+  const step5State: 'confirming' | 'complete' | 'settling' | 'exception' =
+    view === 'exception'
+      ? 'exception'
+      : previewMode
+        ? view === 'complete'
+          ? 'complete'
+          : 'confirming'
+        : settlementState
+
+  const readSettlement = useCallback(async (checkoutSessionId: string) => {
+    setStatusBusy(true)
+    setStatusError(null)
+    try {
+      const response = await fetch(
+        `/api/purchase/status?session_id=${encodeURIComponent(checkoutSessionId)}`,
+        { cache: 'no-store' },
+      )
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean
+        reason?: string
+        pendingNotice?: string | null
+        sale?: OwnershipRecord | null
+      } | null
+      if (!response.ok || !data || data.ok !== true) {
+        setStatusError(
+          typeof data?.reason === 'string' && data.reason.trim() !== ''
+            ? data.reason
+            : 'the purchase status could not be read right now',
+        )
+        return
+      }
+      if (data.sale) {
+        setOwnership(data.sale)
+        setPendingNotice(null)
+        setSettlementState('complete')
+        return
+      }
+      setOwnership(null)
+      setPendingNotice(data.pendingNotice ?? null)
+      setSettlementState('settling')
+    } catch {
+      setStatusError('the purchase status could not be read right now')
+    } finally {
+      setStatusBusy(false)
+    }
+  }, [])
+
+  // — Slice 09G: the confirmation reads the live settlement for the session
+  // the buyer came back with.
+  useEffect(() => {
+    if (view === 'exception' || sessionId === null) return
+    void readSettlement(sessionId)
+  }, [readSettlement, sessionId, view])
   const isLiveFlow = !previewMode
   const nameBlockReason = account
     ? purchaseNameBlockReason({
@@ -702,6 +710,9 @@ export function PurchaseJourney({
           // it must land on this horse, with this stake, on the route the buyer
           // is already on.
           cancelPath: purchaseStatePath('payment-cancelled', quote.stake),
+          // A successful payment returns into Step 5; the server appends the
+          // session id itself.
+          successPath: purchaseStatePath('confirming', quote.stake),
           acceptance: {
             pdsAccepted: pdsAccepted,
             saAccepted: saAccepted,
@@ -1075,7 +1086,6 @@ export function PurchaseJourney({
               : 'required'
       })()
   const paymentState = currentPayment(view)
-  const result = purchaseResult(view)
   function documentSigned(): boolean {
     return (
       pdsAccepted &&
@@ -1136,11 +1146,27 @@ export function PurchaseJourney({
       // footer is not rendered on this step.
       return { label: 'Pay', onClick: null, href: null, disabled: true }
     }
-    if (result === 'complete') {
-      return { label: 'Open MyStable', onClick: null, href: '/mystable?session_id=preview', disabled: false }
-    }
-    if (result === 'confirming') {
-      return { label: 'Check purchase status', onClick: () => setView('complete'), href: null, disabled: false }
+    if (stage === 'confirm') {
+      // Step 5 owns the ownership record; the sticky footer only mirrors the
+      // live settlement. A payment that has not settled never claims ownership.
+      if (step5State === 'exception') {
+        return { label: 'Contact support', onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
+      }
+      if (step5State === 'complete') {
+        return { label: 'Open MyStable', onClick: null, href: '/mystable', disabled: false }
+      }
+      return {
+        label: 'Check purchase status',
+        onClick: () => {
+          if (sessionId !== null) {
+            void readSettlement(sessionId)
+            return
+          }
+          setView('complete')
+        },
+        href: null,
+        disabled: statusBusy,
+      }
     }
     return { label: 'Contact support', onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
   })()
@@ -1431,8 +1457,19 @@ export function PurchaseJourney({
               />
             ) : null}
 
-            {stage === 'confirm' && result ? (
-              <OutcomeStep result={result} sessionId={sessionId} />
+            {stage === 'confirm' ? (
+              <Step5Confirm
+                state={step5State}
+                sessionId={sessionId}
+                sale={previewMode && step5State === 'complete' ? PREVIEW_OWNERSHIP : ownership}
+                pendingNotice={pendingNotice}
+                errorMessage={statusError}
+                busy={statusBusy}
+                horseSlug={preview.horse.slug}
+                onRefresh={() => {
+                  if (sessionId !== null) void readSettlement(sessionId)
+                }}
+              />
             ) : null}
           </div>
         </div>

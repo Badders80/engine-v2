@@ -79,6 +79,7 @@ function checkoutRequest(body: Record<string, unknown> = {}): Request {
       dslId: 'ff316bf4-dce2-4160-b502-c89b58adf632',
       stake: 0.5,
       cancelPath: '/marketplace/mulan-the-brave?buy=1&view=payment-cancelled&stake=0.5',
+      successPath: '/marketplace/mulan-the-brave?buy=1&view=confirming&stake=0.5',
       acceptance: {
         pdsAccepted: true,
         saAccepted: true,
@@ -323,9 +324,28 @@ describe('purchase route refusals happen before the engine call', () => {
     expect(response.status).toBe(200)
     expect(mocks.postEngineCheckout).toHaveBeenCalledTimes(1)
     expect(mocks.postEngineCheckout.mock.calls[0][0]).toMatchObject({
-      successUrl: `${PREVIEW_ORIGIN}/mystable?session_id={CHECKOUT_SESSION_ID}`,
+      successUrl: `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave?buy=1&view=confirming&stake=0.5&session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave?buy=1&view=payment-cancelled&stake=0.5`,
     })
+  })
+
+  it('keeps the mobile success path on the full-screen route', async () => {
+    const response = await postCheckout(
+      checkoutRequest({
+        successPath: '/marketplace/mulan-the-brave/invest?view=confirming&stake=0.5',
+      }),
+    )
+    expect(response.status).toBe(200)
+    expect(mocks.postEngineCheckout.mock.calls[0][0]).toMatchObject({
+      successUrl: `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave/invest?view=confirming&stake=0.5&session_id={CHECKOUT_SESSION_ID}`,
+    })
+  })
+
+  it('appends the session id literally so Stripe can substitute it', async () => {
+    await postCheckout(checkoutRequest())
+    const successUrl = mocks.postEngineCheckout.mock.calls[0][0].successUrl as string
+    expect(successUrl).toContain('session_id={CHECKOUT_SESSION_ID}')
+    expect(successUrl).not.toContain('%7B')
   })
 
   it('keeps the mobile cancel path when the buyer is on the full-screen route', async () => {
@@ -347,6 +367,21 @@ describe('purchase route refusals happen before the engine call', () => {
   ])('refuses $label before the engine is called', async ({ cancelPath }) => {
     // `undefined` is dropped by JSON.stringify, so the key is genuinely absent.
     const body: Record<string, unknown> = { cancelPath }
+    const response = await postCheckout(checkoutRequest(body))
+    expect(response.status).toBe(400)
+    expect(mocks.postEngineCheckout).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { label: 'a missing success path', successPath: undefined },
+    { label: 'a success path for another horse', successPath: '/marketplace/other-horse/invest?view=confirming' },
+    { label: 'a success path that leaves the purchase flow', successPath: '/marketplace/mulan-the-brave?buy=1&view=somewhere-else' },
+    {
+      label: 'a browser-supplied session id',
+      successPath: '/marketplace/mulan-the-brave?buy=1&view=confirming&session_id=cs_attacker',
+    },
+  ])('refuses $label before the engine is called', async ({ successPath }) => {
+    const body: Record<string, unknown> = { successPath }
     const response = await postCheckout(checkoutRequest(body))
     expect(response.status).toBe(400)
     expect(mocks.postEngineCheckout).not.toHaveBeenCalled()

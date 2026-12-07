@@ -43,6 +43,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       dslId?: unknown
       stake?: unknown
       cancelPath?: unknown
+      successPath?: unknown
       acceptance?: {
         pdsAccepted?: unknown
         saAccepted?: unknown
@@ -84,6 +85,20 @@ export async function POST(request: Request): Promise<NextResponse> {
     const validatedCancelPath = resolvePurchaseReturnPath(body.cancelPath, slug)
     const cancelUrl = new URL(validatedCancelPath, originBase).toString()
 
+    // The buyer asks where a successful payment should land. The purchase
+    // return policy decides whether it is allowed, and the session id is
+    // appended here on the server — it is never accepted from the browser.
+    const validatedSuccessPath = resolvePurchaseReturnPath(body.successPath, slug)
+    if (
+      new URL(validatedSuccessPath, 'https://purchase-return.invalid').searchParams.has('session_id')
+    ) {
+      throw new PurchaseOriginError('the success path must not carry a session id')
+    }
+    // Stripe substitutes the literal placeholder, so it must not be encoded.
+    const successUrl = `${originBase}${validatedSuccessPath}${
+      validatedSuccessPath.includes('?') ? '&' : '?'
+    }session_id={CHECKOUT_SESSION_ID}`
+
     const result = await postEngineCheckout({
       dslId,
       accountId: account.id,
@@ -97,7 +112,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         typedSignature: typeof body.acceptance?.typedSignature === 'string' ? body.acceptance.typedSignature : '',
       },
       stripeIdentityId: null,
-      successUrl: `${originBase}/mystable?session_id={CHECKOUT_SESSION_ID}`,
+      successUrl,
       cancelUrl,
     })
 

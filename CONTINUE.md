@@ -2,29 +2,23 @@
 
 > Shape (LOCKED): **Next action · State · Ledger · Blocked**. Chat is not storage.
 
-**Next action:** open `/home/evo/sandbox/mvp/CONTINUE.md`, run
-`flyctl secrets set STRIPE_SECRET_KEY="sk_live_..." STRIPE_WEBHOOK_SECRET="whsec_..." -a engine-curious-dew-5954`
-(for `/api/stripe/webhook`), then verify Google sign-in and one live purchase
-walk on `https://www.evolutionstables.nz`.
+**Next action:** open `/home/evo/sandbox/mvp/CONTINUE.md` and archive pilot sale
+`ES-DSL-2026-900020` to R2 (`engine/scripts/archive-executed-pack.ts`) / record
+manual email delivery, or decide Mulan's public `min_stake` (`0.1%` vs `1%`).
 
 ## State — 2026-12-07
 
+- **Launch Phase F live walk PASSED (`ES-DSL-2026-900020`) and post-walk fixes are live (`4c4537b`).**
+  - Live Stripe secrets deployed on Fly (`v24`→`v30`) and Stripe webhook destination `we_1TsXDLJ2fl0Q0SxYipaLCLIR` repointed to `https://engine-curious-dew-5954.fly.dev/api/stripe/webhook` (`Active`).
+  - Whole-dollar final-figure ceiling rounding (`R-DISP-01`) shipped across `pricing.ts`, PDS/SA templates (`SHA256SUMS`), website UI, and prod Supabase `sjzhbssggonojtodcuzb` migration `00040_whole_dollar_rounding.sql` (`794826a`, `ce55197`, `31ce3bb`).
+  - Owner live Google sign-in, Stripe Identity (`evt_1Ujtf6J2fl0Q0SxYmLR7ceUv` → `kyc_updated`), and `$33` live card checkout (`evt_1UjxJ6J2fl0Q0SxYB9xg9gZq` → `sale_written`) wrote `ES-DSL-2026-900020` (`0.1%`, `$33`, hashes `PDS 03d0d477…`, `SA cb041a51…`, `PDF 3e65c3fe…` `107,365` bytes, 3 `sale_followups` rows) and served the 15-page PDF from MyStable.
+  - Post-walk hardening (`a534d76`, `4c4537b`): account-scoped 2h-TTL `localStorage` acceptance + exact declaration matching, Step 3 unblock + step-back nav, Stripe Identity live capture + biometric selfie (`require_live_capture=true`, `require_matching_selfie=true`), allocated `contractId` propagated into `compileBuyerDocuments` (`R-DOC-04`, zero `DRAFT` in executed headers), legal pack bumped to `1.0.5` (`900020` preserved at `1.0.4`), and ReportLab `LegalSans` bold family + Markdown `<br/>` breaks fixed.
+  - Live stack: `main` @ `4c4537b`, Fly Engine `engine-curious-dew-5954` **`v30`** (rollback `v29`), Vercel Production `https://www.evolutionstables.nz` **`evolution-3-0-d2x27q2i4`** (rollback `evolution-3-0-5z9sblmv5`), prod Supabase `sjzhbssggonojtodcuzb` @ schema `00040`. Gates: `pnpm verify` exit 0 (website `232`, engine `488` pass / `1` skip), `just verify-db` PASS.
 - **MVP Sprint 09 is COMPLETE and deployed to production.** Pre-09A legal
   lockstep (`a1c73aa`: SA Clauses 7.1/7.6/non-voting/8.2, PDS 6.2/19.5, 4
   canonical NZTR declarations) plus Slices `09A`–`09H` (`40f3007`) passed
   `pnpm verify`, `just verify-db`, desktop/mobile E2E walks, independent audit
   Round 1 PASS (`05c4b34`), and Owner acceptance (`de43996`).
-- **Live deployment (`039ef81` on `main` & `sprint-09-purchase-flow`):** Added
-  two post-deploy fixes (`HorseMobileBar` `shrink-0` so `$65` isn't crushed on
-  mobile, and `emailRedirectTo` in `signUpWithEmailAction`).
-  - Fly Engine `engine-curious-dew-5954`: **`v23`** live (rollback: `v22`).
-  - Vercel Production `https://www.evolutionstables.nz`: **`evolution-3-0-qz67ulhs5`**
-    live (rollback: `evolution-3-0-82fbot8xi`, `WEBSITE_BUY_ENABLED=true`).
-- **Verified live:** All core routes `200`, live `POST /api/purchase/quote`
-  `200` (`$32.50` / `$6.50` / `75%` across Vercel → CF Access → Fly `v23` →
-  Cloud DB), unauthenticated refusals `401`/`400`, `/api/auth/google` `307`,
-  and Playwright `1440×900` + `390×844` zero console errors / zero broken images
-  / zero overflow.
 
 ## State — 2026-12-03
 
@@ -380,6 +374,7 @@ continues through the horse-intake work above.**
 
 | date | what | repo | commit | state |
 |---|---|---|---|---|
+| 2026-12-07 | Launch Phase F live walk PASSED (`ES-DSL-2026-900020`, `0.1%`, `$33`, MyStable PDF verified); `00040` whole-dollar ceiling rounding, Stripe webhook repoint + live secrets, biometric KYC, Step 3 cross-tab persistence, contract-ID header propagation & legal pack `1.0.5` deployed to Fly `v30` + Vercel `evolution-3-0-d2x27q2i4` | engine_v2/website + sandbox/mvp | `794826a`, `ce55197`, `31ce3bb`, `a534d76`, `4c4537b` | done; live |
 | 2026-12-07 | MVP Sprint 09 COMPLETE (09A–09H + Round 1 audit PASS + Owner accepted); merged to `main`, deployed Fly `v23` + Vercel `www.evolutionstables.nz` (`039ef81` with mobile bar + `emailRedirectTo` fixes) | engine_v2/website + sandbox/mvp | `40f3007`, `039ef81`, `de43996` | live; blocked on Fly `STRIPE_SECRET_KEY` rotation + Owner live walk |
 | 2026-12-03 | MVP Sprint 06 complete after 06E audit PASS; public trainer read shipped; Sprint 07 remains blocked | sandbox/mvp + engine_v2/website | `7775a39` + this wrap | done |
 | 2026-12-02 | MVP Sprint 06 Slice 0 PASS; Slice A first/last name model | engine_v2/website | `04bdcd1`; this wrap | evidence ready; independent audit pending |
@@ -434,15 +429,6 @@ continues through the horse-intake work above.**
 
 ## Blocked
 
-- **Fly production `STRIPE_SECRET_KEY` malformed (Owner):** On
-  `engine-curious-dew-5954` (`v23`), `STRIPE_SECRET_KEY` currently holds an
-  `https://` URL (92 chars, no `sk_`/`rk_`), while `WEBSITE_BUY_ENABLED=true`
-  on Vercel Production. Replace with live `sk_live_…` + matching
-  `STRIPE_WEBHOOK_SECRET` (`/api/stripe/webhook`) before taking real payments.
-- **Owner live verification (Phase F):** Confirm one interactive Google sign-in
-  on `https://www.evolutionstables.nz` (`/api/auth/google/callback`) and run one
-  live card/Identity purchase walk through Step 5 + MyStable PDF download.
-- **Post-launch polish (non-blocking, optional Sprint 10 later):** Step 4 `Pay $33`
-  vs `$32.50` rounding, 390px Step 5 contract wrap + duplicate MyStable CTA, raw
-  markdown pipe tables in `.legal-doc`, `Step1Terms` `upfront` sub-caption branch,
-  and `/mystable/page.tsx:73` legacy `bg-gold` download button.
+- **None blocking launch.** Live Stripe secrets, webhook destination (`we_1TsXDLJ2fl0Q0SxYipaLCLIR` → `engine-curious-dew-5954.fly.dev/api/stripe/webhook`), Google sign-in, Stripe Identity, `$33` live payment, `public.sales` (`ES-DSL-2026-900020`), and MyStable PDF download all passed on 2026-12-07.
+- **Operator follow-up on pilot sale `ES-DSL-2026-900020` (non-blocking):** Run R2 archive (`engine/scripts/archive-executed-pack.ts`) and record manual email / proof-of-address per `LAUNCH-DOD.md` (`900020` stays immutable at pack `1.0.4`; next checkout allocates `900021` at `1.0.5` with `Contract ID` in PDS/SA headers).
+- **Post-launch polish (non-blocking, optional Sprint 10 later):** 390px Step 5 contract wrap + duplicate MyStable CTA, raw markdown pipe tables in `.legal-doc`, `Step1Terms` `upfront` sub-caption branch, and `/mystable/page.tsx:73` legacy `bg-gold` download button.

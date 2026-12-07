@@ -4,7 +4,7 @@
 
 **Next action:** Operate live Mulan offer (`4.9%` remaining at `0.1%` increments on
 `https://www.evolutionstables.nz`); archive + manually email executed Investor Packs
-for new `ES-DSL-2026-900021+` sales, or pick up optional Sprint 10 UI polish in
+for new `ES-DSL-2026-900021+` sales, or pick up Sprint 10 (operator walk) / Sprint 11 (visual alignment) in
 `/home/evo/sandbox/mvp/CONTINUE.md`.
 
 ## State — 2026-12-08
@@ -440,4 +440,4 @@ continues through the horse-intake work above.**
 ## Blocked
 
 - **None.** Pilot sale `ES-DSL-2026-900020` (`1.0.4`) is archived in R2 and delivered via Resend (`01a25251-23f6-7860-b8cf-13fd7f28c798`), Fly `v31` runs live transactional emails + GitHub `expire-checkouts.yml` cron sweeps expired holds (`4.9%` remaining at `0.1%` increments), and synthetic prod accounts are removed.
-- **Post-launch polish (non-blocking, optional Sprint 10 later):** 390px Step 5 contract wrap + duplicate MyStable CTA, raw markdown pipe tables in `.legal-doc`, `Step1Terms` `upfront` sub-caption branch, and `/mystable/page.tsx:73` legacy `bg-gold` download button.
+- **Post-launch polish (non-blocking, tracked as Sprint 11 visual alignment):** 390px Step 5 contract wrap + duplicate MyStable CTA, raw markdown pipe tables in `.legal-doc`, `Step1Terms` `upfront` sub-caption branch, and `/mystable/page.tsx:73` legacy `bg-gold` download button.

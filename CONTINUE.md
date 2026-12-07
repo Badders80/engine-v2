@@ -2,9 +2,29 @@
 
 > Shape (LOCKED): **Next action · State · Ledger · Blocked**. Chat is not storage.
 
-**Next action:** open
-`/home/evo/sandbox/mvp/sessions/sprints/07-security-cutover/PLAN.md`, review and
-accept v1.4, then activate Sprint 07 only when Cloudflare zone/Access is available.
+**Next action:** open `/home/evo/sandbox/mvp/CONTINUE.md`, run
+`flyctl secrets set STRIPE_SECRET_KEY="sk_live_..." STRIPE_WEBHOOK_SECRET="whsec_..." -a engine-curious-dew-5954`
+(for `/api/stripe/webhook`), then verify Google sign-in and one live purchase
+walk on `https://www.evolutionstables.nz`.
+
+## State — 2026-12-07
+
+- **MVP Sprint 09 is COMPLETE and deployed to production.** Pre-09A legal
+  lockstep (`a1c73aa`: SA Clauses 7.1/7.6/non-voting/8.2, PDS 6.2/19.5, 4
+  canonical NZTR declarations) plus Slices `09A`–`09H` (`40f3007`) passed
+  `pnpm verify`, `just verify-db`, desktop/mobile E2E walks, independent audit
+  Round 1 PASS (`05c4b34`), and Owner acceptance (`de43996`).
+- **Live deployment (`039ef81` on `main` & `sprint-09-purchase-flow`):** Added
+  two post-deploy fixes (`HorseMobileBar` `shrink-0` so `$65` isn't crushed on
+  mobile, and `emailRedirectTo` in `signUpWithEmailAction`).
+  - Fly Engine `engine-curious-dew-5954`: **`v23`** live (rollback: `v22`).
+  - Vercel Production `https://www.evolutionstables.nz`: **`evolution-3-0-qz67ulhs5`**
+    live (rollback: `evolution-3-0-82fbot8xi`, `WEBSITE_BUY_ENABLED=true`).
+- **Verified live:** All core routes `200`, live `POST /api/purchase/quote`
+  `200` (`$32.50` / `$6.50` / `75%` across Vercel → CF Access → Fly `v23` →
+  Cloud DB), unauthenticated refusals `401`/`400`, `/api/auth/google` `307`,
+  and Playwright `1440×900` + `390×844` zero console errors / zero broken images
+  / zero overflow.
 
 ## State — 2026-12-03
 
@@ -360,6 +380,7 @@ continues through the horse-intake work above.**
 
 | date | what | repo | commit | state |
 |---|---|---|---|---|
+| 2026-12-07 | MVP Sprint 09 COMPLETE (09A–09H + Round 1 audit PASS + Owner accepted); merged to `main`, deployed Fly `v23` + Vercel `www.evolutionstables.nz` (`039ef81` with mobile bar + `emailRedirectTo` fixes) | engine_v2/website + sandbox/mvp | `40f3007`, `039ef81`, `de43996` | live; blocked on Fly `STRIPE_SECRET_KEY` rotation + Owner live walk |
 | 2026-12-03 | MVP Sprint 06 complete after 06E audit PASS; public trainer read shipped; Sprint 07 remains blocked | sandbox/mvp + engine_v2/website | `7775a39` + this wrap | done |
 | 2026-12-02 | MVP Sprint 06 Slice 0 PASS; Slice A first/last name model | engine_v2/website | `04bdcd1`; this wrap | evidence ready; independent audit pending |
 | 2026-11-26 | V2 DSL Engine cloud SSOT handoff | engine_v2/website; Supabase cloud | this commit | Chunk 7 PASS with accepted warning; gates and rollback pass; website plumbing and engine hosting deferred |
@@ -413,7 +434,15 @@ continues through the horse-intake work above.**
 
 ## Blocked
 
-- **MVP Sprint 07** — Cloudflare zone/Access is unavailable and DNS remains at
-  Metaname; the Owner must review PLAN v1.4 and activate the sprint when ready.
-- **Hosted schema** — migration `00038` is local-only; no hosted migration is
-  authorised by this wrap.
+- **Fly production `STRIPE_SECRET_KEY` malformed (Owner):** On
+  `engine-curious-dew-5954` (`v23`), `STRIPE_SECRET_KEY` currently holds an
+  `https://` URL (92 chars, no `sk_`/`rk_`), while `WEBSITE_BUY_ENABLED=true`
+  on Vercel Production. Replace with live `sk_live_…` + matching
+  `STRIPE_WEBHOOK_SECRET` (`/api/stripe/webhook`) before taking real payments.
+- **Owner live verification (Phase F):** Confirm one interactive Google sign-in
+  on `https://www.evolutionstables.nz` (`/api/auth/google/callback`) and run one
+  live card/Identity purchase walk through Step 5 + MyStable PDF download.
+- **Post-launch polish (non-blocking, optional Sprint 10 later):** Step 4 `Pay $33`
+  vs `$32.50` rounding, 390px Step 5 contract wrap + duplicate MyStable CTA, raw
+  markdown pipe tables in `.legal-doc`, `Step1Terms` `upfront` sub-caption branch,
+  and `/mystable/page.tsx:73` legacy `bg-gold` download button.

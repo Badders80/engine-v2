@@ -89,11 +89,15 @@ export async function signUpWithEmailAction(
     return { status: 'error', message: checked.reason }
   }
 
+  const origin = await requestOrigin()
   const supabase = await createSupabaseServerClient()
   const { data, error } = await supabase.auth.signUp({
     email: checked.value.email,
     password: checked.value.password,
     options: {
+      ...(origin
+        ? { emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` }
+        : {}),
       data: {
         first_name: checked.value.firstName,
         last_name: checked.value.lastName,

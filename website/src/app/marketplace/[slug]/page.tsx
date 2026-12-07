@@ -116,7 +116,7 @@ export async function generateMetadata({
   }
 }
 
-function renderPurchaseControl(listing: Listing, signedIn: boolean) {
+function renderPurchaseControl(listing: Listing, signedIn: boolean, compact = false) {
   const buyEnabled = canRenderBuyNow(
     listing.status,
     process.env[WEBSITE_BUY_ENABLED_ENV],
@@ -131,7 +131,11 @@ function renderPurchaseControl(listing: Listing, signedIn: boolean) {
       label="Become an Owner"
       mobileHref={`/marketplace/${listing.horse.slug}/invest?view=terms`}
       signedIn={signedIn}
-      className="label-action flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-heading px-6 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+      className={
+        compact
+          ? 'label-action flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-heading px-5 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge'
+          : 'label-action flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-heading px-6 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge'
+      }
     />
   )
 }
@@ -239,7 +243,7 @@ export default async function HorsePage({
     ),
   }))
   const initialOpen = signedIn && search.buy === '1' && modalEntries.length > 0
-  const mobileBuyFlow = renderPurchaseControl(primary, signedIn)
+  const mobileBuyFlow = renderPurchaseControl(primary, signedIn, true)
 
   const structuredData = {
     '@context': 'https://schema.org',

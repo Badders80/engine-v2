@@ -323,6 +323,11 @@ describe('the output is deterministic', () => {
     expect(pack.sa.markdown).toContain('| Monthly Payment | $7 |')
     expect(pack.pds.markdown).not.toContain('$32.50')
     expect(pack.sa.markdown).not.toContain('$6.50')
+    for (const document of [pack.pds.markdown, pack.sa.markdown]) {
+      expect(document).toContain(
+        'only the final payable figure rounded up to the nearest whole New Zealand dollar',
+      )
+    }
   })
 
   it('produces identical Markdown and hashes on a second compile', () => {

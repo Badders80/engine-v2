@@ -105,6 +105,8 @@ All amounts stated in this document are inclusive of GST at 15%. No additional G
 
 Billing and refunds use whole calendar months only; part months are not apportioned.
 
+Each payable amount is calculated from the per-1% monthly rate multiplied by the stake and applicable months, with only the final payable figure rounded up to the nearest whole New Zealand dollar.
+
 ---
 
 ## 5. Investor Return & Stakes Allocation

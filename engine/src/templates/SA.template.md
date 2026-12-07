@@ -72,12 +72,14 @@ This is a fully managed syndicate. Investors hold no operational or governance v
 Members pay for the duration of their participation under one of two models specified in Schedule 1:
 
 - **Subscription Float Model:**
-  - **Initial payment:** 5 months of this stake's monthly payment, comprising 3 months security deposit reserve and 2 months prepaid (the current calendar month and 1 month in advance).
+  - **Initial payment:** 5 months of this stake's monthly rate, comprising 3 months security deposit reserve and 2 months prepaid (the current calendar month and 1 month in advance).
   - **Monthly payment:** {{pricing.monthly_lease_payment_unit_nzd}} per month per 1% stake, billed on the 1st of each calendar month, maintaining a 5-month float buffer, drawn down in the final months of the term.
   - **First recurring payment:** Billed on the 1st of the calendar month following join, paying for Month 3 in advance.
 - **Upfront Model:** A single payment covering 100% of the lease term collected at checkout with zero subsequent monthly charges.
 
 Billing and refunds use whole calendar months only; part months are not apportioned.
+
+Each payable amount is calculated from the per-1% monthly rate multiplied by the stake and applicable months, with only the final payable figure rounded up to the nearest whole New Zealand dollar.
 
 All amounts are stated inclusive of GST at 15%. No additional GST is charged and no GST item is added to a payment.
 

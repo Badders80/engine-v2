@@ -24,7 +24,9 @@ import NameConfirmation from './NameConfirmation'
 import { Step1Terms } from './Step1Terms'
 import { Step2Documents } from './Step2Documents'
 import { Step3Kyc } from './Step3Kyc'
-import { ACTION_CLASS, SECONDARY_CLASS } from './purchaseStyles'
+import { Step4Checkout } from './Step4Checkout'
+import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
+import { REDIRECT_GRACE_MS } from '../../lib/beatTiming'
 import { signOutAction } from '../../app/login/actions'
 
 export type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
@@ -188,30 +190,11 @@ function ArrowIcon() {
   )
 }
 
-function LockIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
-      <rect x="4" y="8" width="12" height="9" rx="2" />
-      <path strokeLinecap="round" d="M7 8V6a3 3 0 0 1 6 0v2" />
-    </svg>
-  )
-}
-
 function ClockIcon() {
   return (
     <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
       <circle cx="10" cy="10" r="7" />
       <path strokeLinecap="round" strokeLinejoin="round" d="M10 6v4l3 2" />
-    </svg>
-  )
-}
-
-function AlertIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M10 3 18 17H2L10 3Z" />
-      <path strokeLinecap="round" d="M10 8v4" />
-      <circle cx="10" cy="14.5" r=".6" fill="currentColor" stroke="none" />
     </svg>
   )
 }
@@ -374,88 +357,6 @@ function PurchaseSummary({
     </div>
   )
 }
-function PayStep({
-  offer,
-  quote,
-  refundSentence,
-  paymentState,
-  checkoutMessage,
-}: {
-  offer: PurchasePreview['offer']
-  quote: StakeQuote
-  refundSentence: string
-  paymentState: 'ready' | 'declined' | 'cancelled'
-  checkoutMessage?: string | null
-}) {
-  return (
-    <section className="rounded-lg border border-border bg-surface p-6 md:p-8" aria-labelledby="payment-heading">
-      <h2 id="payment-heading" className="text-section-heading font-light leading-display tracking-display text-heading">
-        Pay the initial amount
-      </h2>
-      <p className="mt-5 max-w-2xl text-body-small font-light leading-body text-ink">
-        Payment opens in Stripe&apos;s hosted checkout. Your selected stake is reserved while the session is open.
-      </p>
-
-      {checkoutMessage !== null && checkoutMessage !== '' ? (
-        <div className="mt-7 rounded-sm border border-destructive/40 bg-destructive/10 p-4" role="alert">
-          <p className="text-body font-medium text-destructive">
-            <span className="inline-flex items-center gap-2"><AlertIcon />Checkout could not open</span>
-          </p>
-          <p className="mt-2 text-body-small font-light leading-body text-ink">{checkoutMessage}</p>
-        </div>
-      ) : null}
-
-      {paymentState !== 'ready' ? (
-        <div className="mt-7 rounded-sm border border-destructive/40 bg-destructive/10 p-4" role="alert">
-          <p className="flex items-center gap-2 text-body font-medium text-destructive">
-            <AlertIcon />
-            {paymentState === 'declined' ? 'Payment was declined' : 'Checkout was cancelled'}
-          </p>
-          <p className="mt-2 text-body-small font-light leading-body text-ink">
-            {paymentState === 'declined'
-              ? 'Your card provider did not approve the payment. Try another payment method when you are ready.'
-              : 'No payment was taken. Your stake reservation returns when the checkout session expires.'}
-          </p>
-        </div>
-      ) : null}
-
-      <dl className="mt-9 divide-y divide-border">
-        <div className="flex items-end justify-between gap-6 py-4 first:pt-0">
-          <dt className="label-spec text-muted-foreground">Stake</dt>
-          <dd className="font-mono text-body font-medium text-heading">{formatStake(quote.stake)}</dd>
-        </div>
-        <div className="flex items-end justify-between gap-6 py-4">
-          <dt className="label-spec text-muted-foreground">Initial payment</dt>
-          <dd className="font-mono text-section-heading font-light leading-none tracking-tight text-heading">
-            {formatMoney(quote.initialNzd)}
-          </dd>
-        </div>
-        <div className="flex items-end justify-between gap-6 py-4">
-          <dt className="label-spec text-muted-foreground">Monthly from month three</dt>
-          <dd className="font-mono text-body font-medium text-heading">{formatMoney(quote.monthlyNzd)}</dd>
-        </div>
-        <div className="flex items-end justify-between gap-6 py-4">
-          <dt className="label-spec text-muted-foreground">Campaign end</dt>
-          <dd className="font-mono text-body font-medium text-heading">{offer.campaignEnd}</dd>
-        </div>
-        <div className="flex items-end justify-between gap-6 py-4">
-          <dt className="label-spec text-muted-foreground">Investor split</dt>
-          <dd className="font-mono text-body font-medium text-heading">{offer.investorSplit}%</dd>
-        </div>
-      </dl>
-
-      <p className="mt-7 max-w-2xl text-body-small font-light leading-body text-ink">{refundSentence}</p>
-
-      <div className="mt-8 flex items-start gap-3 border-t border-border pt-6">
-        <span className="mt-0.5 text-muted-foreground"><LockIcon /></span>
-        <p className="max-w-2xl text-body-small font-light leading-body text-muted-foreground">
-          Card details are entered on Stripe&apos;s secure hosted page. Evolution Stables does not receive or store them.
-        </p>
-      </div>
-    </section>
-  )
-}
-
 function OutcomeStep({
   result,
   sessionId,
@@ -538,6 +439,12 @@ export function PurchaseJourney({
   useEffect(() => {
     document.body.classList.add('has-horse-conversion-bar')
     return () => document.body.classList.remove('has-horse-conversion-bar')
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (stallTimerRef.current !== null) window.clearTimeout(stallTimerRef.current)
+    }
   }, [])
 
 
@@ -750,11 +657,39 @@ export function PurchaseJourney({
 
   const [checkoutBusy, setCheckoutBusy] = useState(false)
   const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null)
+  // — Slice 09F: the Stripe redirect is immediate. REDIRECT_GRACE_MS is only a
+  // fallback for a browser that never leaves the page.
+  const [checkoutStalled, setCheckoutStalled] = useState(false)
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
+  const stallTimerRef = useRef<number | null>(null)
 
-  async function startCheckout() {
-    if (checkoutBusy || !documents || !signedIn || account === null || !nameReady || !signatureReady) return
+  function clearStallTimer() {
+    if (stallTimerRef.current === null) return
+    window.clearTimeout(stallTimerRef.current)
+    stallTimerRef.current = null
+  }
+
+  async function startCheckout(options?: { force?: boolean }) {
+    if (
+      (!options?.force && checkoutBusy) ||
+      !documents ||
+      !signedIn ||
+      account === null ||
+      !nameReady ||
+      !signatureReady
+    ) {
+      return
+    }
     setCheckoutBusy(true)
     setCheckoutMessage(null)
+    setCheckoutStalled(false)
+    clearStallTimer()
+    // — Slice 09F: the buyer has clicked Pay and has not left for Stripe within
+    // REDIRECT_GRACE_MS. The fallback surface appears then, and never before.
+    stallTimerRef.current = window.setTimeout(() => {
+      stallTimerRef.current = null
+      setCheckoutStalled(true)
+    }, REDIRECT_GRACE_MS)
     try {
       const response = await fetch('/api/purchase/checkout', {
         method: 'POST',
@@ -763,6 +698,10 @@ export function PurchaseJourney({
           slug: preview.horse.slug,
           dslId: preview.dslId,
           stake: quote.stake,
+          // The cancel destination is validated by the purchase return policy:
+          // it must land on this horse, with this stake, on the route the buyer
+          // is already on.
+          cancelPath: purchaseStatePath('payment-cancelled', quote.stake),
           acceptance: {
             pdsAccepted: pdsAccepted,
             saAccepted: saAccepted,
@@ -778,6 +717,7 @@ export function PurchaseJourney({
         checkout?: { checkoutUrl: string }
       } | null
       if (!response.ok || !data || data.ok !== true || data.checkout === undefined) {
+        clearStallTimer()
         setCheckoutMessage(
           typeof data?.reason === 'string' && data.reason.trim() !== ''
             ? data.reason
@@ -785,8 +725,12 @@ export function PurchaseJourney({
         )
         return
       }
+      setCheckoutUrl(data.checkout.checkoutUrl)
+      // The navigation is immediate. The grace timer stays armed: if the
+      // browser never leaves, it surfaces the retry surface instead.
       window.location.assign(data.checkout.checkoutUrl)
     } catch {
+      clearStallTimer()
       setCheckoutMessage('checkout could not open right now')
     } finally {
       setCheckoutBusy(false)
@@ -1188,20 +1132,9 @@ export function PurchaseJourney({
       return { label: 'Continue to payment', onClick: () => setView('pay'), href: null, disabled: false }
     }
     if (stage === 'pay') {
-      if (previewMode || !signedIn || account === null) {
-        return {
-          label: `Pay ${formatMoney(quote.initialNzd)}`,
-          onClick: () => setView('confirming'),
-          href: null,
-          disabled: false,
-        }
-      }
-      return {
-        label: checkoutBusy ? 'Opening checkout…' : `Pay ${formatMoney(quote.initialNzd)}`,
-        onClick: startCheckout,
-        href: null,
-        disabled: checkoutBusy || !signatureReady || !documentSigned(),
-      }
+      // Step 4 owns its own primary CTA inside Step4Checkout, so the sticky
+      // footer is not rendered on this step.
+      return { label: 'Pay', onClick: null, href: null, disabled: true }
     }
     if (result === 'complete') {
       return { label: 'Open MyStable', onClick: null, href: '/mystable?session_id=preview', disabled: false }
@@ -1394,7 +1327,7 @@ export function PurchaseJourney({
 
             {(stage === 'accept' || stage === 'kyc') ? (
               <div className="space-y-6">
-                {account ? (
+                {account && (stage === 'accept' || !nameReady) ? (
                   <NameConfirmation
                     account={account}
                     returnPath={verifyReturnPath()}
@@ -1480,12 +1413,21 @@ export function PurchaseJourney({
             ) : null}
 
             {stage === 'pay' ? (
-              <PayStep
+              <Step4Checkout
                 offer={resolvedOffer ?? preview.offer}
                 quote={quote}
                 refundSentence={resolvedRefundSentence}
                 paymentState={paymentState}
                 checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null}
+                checkoutBusy={checkoutBusy}
+                payReady={signatureReady && documentSigned()}
+                stalled={checkoutStalled}
+                checkoutUrl={checkoutUrl}
+                onPay={previewMode ? () => setView('confirming') : startCheckout}
+                onRetry={() => {
+                  setCheckoutStalled(false)
+                  void startCheckout({ force: true })
+                }}
               />
             ) : null}
 
@@ -1495,6 +1437,7 @@ export function PurchaseJourney({
           </div>
         </div>
 
+        {stage === 'pay' ? null : (
         <div
           data-purchase-footer=""
           className="sticky bottom-0 z-sticky -mx-4 mt-8 border-t border-border bg-canvas/95 px-4 pt-3 backdrop-blur-md"
@@ -1522,6 +1465,7 @@ export function PurchaseJourney({
               : ''}Your acceptance is recorded before payment.
           </p>
         </div>
+        )}
       </section>
     </Shell>
   )

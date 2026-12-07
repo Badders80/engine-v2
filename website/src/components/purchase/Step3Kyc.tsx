@@ -1,7 +1,7 @@
 'use client'
 
 import StatusBadge from '../StatusBadge'
-import { SECONDARY_CLASS } from './purchaseStyles'
+import { SECONDARY_CLASS } from './purchaseUi'
 import type { PurchaseKycState } from '../../lib/purchasePreview'
 
 export type Step3KycProps = {

@@ -81,7 +81,7 @@ describe('purchase journey 09A foundation contract', () => {
       'Step1Terms',
       'Step2Documents',
       'Step3Kyc',
-      'PayStep',
+      'Step4Checkout',
       'OutcomeStep',
       'PurchaseSummary',
       'NameConfirmation',
@@ -247,5 +247,44 @@ describe('purchase journey 09E — Step 3 identity gate', () => {
 
   it('hydrates the signed acceptance on the accept, kyc and pay steps', () => {
     expect(journey).toContain("stage !== 'accept' && stage !== 'kyc' && stage !== 'pay'")
+  })
+})
+
+describe('purchase journey 09F — Step 4 checkout gate', () => {
+  const step4 = read('src/components/purchase/Step4Checkout.tsx')
+  const journey = read('src/components/purchase/PurchaseJourney.tsx')
+  const checkoutRoute = read('src/app/api/purchase/checkout/route.ts')
+  const timing = read('src/lib/beatTiming.ts')
+
+  it('extracts the Step 4 checkout gate', () => {
+    expect(journey).toContain("import { Step4Checkout } from './Step4Checkout'")
+    expect(journey).not.toContain('function PayStep')
+    expect(step4).toContain('export function Step4Checkout')
+    expect(step4).toContain('Secure Checkout by Stripe')
+    expect(step4).toContain('font-mono')
+    expect(step4).toContain('Pay ')
+  })
+
+  it('starts hosted checkout only from the CTA with a validated cancel path', () => {
+    expect(journey).toContain("fetch('/api/purchase/checkout'")
+    expect(journey).toContain("purchaseStatePath('payment-cancelled'")
+    expect(checkoutRoute).toContain('cancelPath')
+    expect(checkoutRoute).toContain('resolvePurchaseReturnPath')
+    // The success URL belongs to Slice 09G and must not move here.
+    expect(checkoutRoute).toContain(
+      'successUrl: `${originBase}/mystable?session_id={CHECKOUT_SESSION_ID}`',
+    )
+  })
+
+  it('uses REDIRECT_GRACE_MS only as a stalled-navigation fallback', () => {
+    expect(journey).toContain('REDIRECT_GRACE_MS')
+    expect(journey).toContain('setCheckoutStalled(true)')
+    expect(timing).toContain('export const REDIRECT_GRACE_MS = 8000')
+    expect(timing).not.toContain('MIN_BEAT_MS')
+    expect(timing).not.toContain('holdBeat')
+  })
+
+  it('keeps the confirmed name card off Step 3', () => {
+    expect(journey).toContain("stage === 'accept' || !nameReady")
   })
 })

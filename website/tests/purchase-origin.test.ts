@@ -78,6 +78,7 @@ function checkoutRequest(body: Record<string, unknown> = {}): Request {
       slug: 'mulan-the-brave',
       dslId: 'ff316bf4-dce2-4160-b502-c89b58adf632',
       stake: 0.5,
+      cancelPath: '/marketplace/mulan-the-brave?buy=1&view=payment-cancelled&stake=0.5',
       acceptance: {
         pdsAccepted: true,
         saAccepted: true,
@@ -323,7 +324,31 @@ describe('purchase route refusals happen before the engine call', () => {
     expect(mocks.postEngineCheckout).toHaveBeenCalledTimes(1)
     expect(mocks.postEngineCheckout.mock.calls[0][0]).toMatchObject({
       successUrl: `${PREVIEW_ORIGIN}/mystable?session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave/invest?view=pay&stake=0.5`,
+      cancelUrl: `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave?buy=1&view=payment-cancelled&stake=0.5`,
     })
+  })
+
+  it('keeps the mobile cancel path when the buyer is on the full-screen route', async () => {
+    const response = await postCheckout(
+      checkoutRequest({
+        cancelPath: '/marketplace/mulan-the-brave/invest?view=payment-cancelled&stake=0.5',
+      }),
+    )
+    expect(response.status).toBe(200)
+    expect(mocks.postEngineCheckout.mock.calls[0][0]).toMatchObject({
+      cancelUrl: `${PREVIEW_ORIGIN}/marketplace/mulan-the-brave/invest?view=payment-cancelled&stake=0.5`,
+    })
+  })
+
+  it.each([
+    { label: 'a missing cancel path', cancelPath: undefined },
+    { label: 'a cancel path for another horse', cancelPath: '/marketplace/other-horse/invest?view=pay' },
+    { label: 'a desktop cancel path without the modal', cancelPath: '/marketplace/mulan-the-brave?view=payment-cancelled' },
+  ])('refuses $label before the engine is called', async ({ cancelPath }) => {
+    // `undefined` is dropped by JSON.stringify, so the key is genuinely absent.
+    const body: Record<string, unknown> = { cancelPath }
+    const response = await postCheckout(checkoutRequest(body))
+    expect(response.status).toBe(400)
+    expect(mocks.postEngineCheckout).not.toHaveBeenCalled()
   })
 })

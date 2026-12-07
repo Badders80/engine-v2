@@ -4,7 +4,11 @@ import { headers } from 'next/headers'
 import { EngineApiError, postEngineCheckout } from '@/lib/engineClient'
 import { purchaseNameBlockReason } from '@/lib/nameConfirmation'
 import { readAccountProfile } from '@/lib/mystable'
-import { PurchaseOriginError, resolvePurchaseOrigin } from '@/lib/purchaseOrigins'
+import {
+  PurchaseOriginError,
+  resolvePurchaseOrigin,
+  resolvePurchaseReturnPath,
+} from '@/lib/purchaseOrigins'
 import {
   isPurchaseEnabled,
   purchaseDisabledBody,
@@ -38,6 +42,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       slug?: unknown
       dslId?: unknown
       stake?: unknown
+      cancelPath?: unknown
       acceptance?: {
         pdsAccepted?: unknown
         saAccepted?: unknown
@@ -73,6 +78,12 @@ export async function POST(request: Request): Promise<NextResponse> {
       forwardedProto: headerList.get('x-forwarded-proto'),
     })
 
+    // The browser asks for the cancel destination; the purchase return policy
+    // decides whether it is allowed. A cancelled payment must come back to the
+    // same horse, the same stake and the same route it left.
+    const validatedCancelPath = resolvePurchaseReturnPath(body.cancelPath, slug)
+    const cancelUrl = new URL(validatedCancelPath, originBase).toString()
+
     const result = await postEngineCheckout({
       dslId,
       accountId: account.id,
@@ -87,7 +98,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       },
       stripeIdentityId: null,
       successUrl: `${originBase}/mystable?session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${originBase}/marketplace/${slug}/invest?view=pay&stake=${encodeURIComponent(String(stake))}`,
+      cancelUrl,
     })
 
     return NextResponse.json(

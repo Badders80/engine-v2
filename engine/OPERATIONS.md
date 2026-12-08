@@ -422,6 +422,23 @@ Local stack, REST at `127.0.0.1:54421`, as `anon`. The database held one fixture
 
 `published` is what puts a DSL on the site. An unpublished DSL is absent from the marketplace, absent from the sitemap, and rendered nowhere. And because the site reads `dsls` and joins outward, a horse with no DSL has no public page however complete it is.
 
+### Historical completed records
+
+A registered horse that raced and retired before the DSL catalogue existed may be imported as a completed historical record under migration `00041`. This is not a second publishing route for an active offer: the database function requires a non-empty provenance note and closer, inserts `status = completed`, `published = true` and `closed_at` in one transaction, and writes no commercial terms. The public site renders it as a completed record with no price or buy control.
+
+Recorded 2026-12-08 for `Prudentia (NZ)` and `First Gear (NZ)`:
+
+```bash
+cd engine
+SUPABASE_URL=<production-url> SUPABASE_SERVICE_ROLE_KEY=<service-role-key> \
+  pnpm exec tsx scripts/create-historical-completed-listing.ts \
+  --operator Owner \
+  --horse "Prudentia (NZ)" \
+  --horse "First Gear (NZ)"
+```
+
+The import refuses a horse that already has any DSL and refuses a direct completed insert without the historical note. Lady Ketchikan was deliberately excluded by the Owner and remains unpublished.
+
 ## The availability trigger, and the marketplace
 
 `00008_dsl_availability_trigger.sql` is a constraint trigger: a DSL may only sit at `available` when it is complete — published, priced, split assigned, and backed by a registered horse with at least three images. `image_count` and `registered` live on the horse, so it cannot be a CHECK constraint.

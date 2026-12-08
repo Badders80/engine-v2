@@ -9,6 +9,10 @@ for new `ES-DSL-2026-900021+` sales, or pick up Sprint 10 (operator walk) / Spri
 
 ## State — 2026-12-08
 
+- **Historical completed roster live (`3b2c72a`, Vercel `dpl_BPuodF5WhN3dcNjnNHhbCvh8hBRy`, Supabase schema `00041`).**
+  - `Prudentia (NZ)` and `First Gear (NZ)` are published `completed` historical records with explicit provenance notes, null commercial terms, no buy path and no sale row.
+  - Public routes `https://www.evolutionstables.nz/marketplace/prudentia` and `/marketplace/first-gear` return `200`; Lady Ketchikan remains unpublished (`404`); Mulan remains `available` at `4.90%` with the single pilot sale unchanged.
+  - Gates: `pnpm verify` exit 0 (website `234`, engine `490` pass / `1` skip), `just verify-db` PASS, live Marketplace returns Mulan `AVAILABLE` plus the two `COMPLETED` cards.
 - **Post-cutover ops closeout COMPLETE (`c9d5fc1`, Fly `v31`).**
   - Archived `ES-DSL-2026-900020` (`107,365` bytes, `1.0.4`, `3e65c3fe…`) + manifest to private R2 (`evolution-v2-legal-archive/legal/ES-DSL-2026-900020/...`) after adding prod `sjzhbssggonojtodcuzb` and pinned `1.0.4` template checksums to `archive.ts` / `archive-executed-pack.ts`.
   - Sent `ES-DSL-2026-900020` executed Investor Pack via Resend (`01a25251-23f6-7860-b8cf-13fd7f28c798`), verified arrival in `baddeley0@gmail.com` (`1a252512d1237df9`), and recorded `investor_pack_delivery = sent` + `confirmation_email = sent` on prod `public.sale_followups`.

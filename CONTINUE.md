@@ -2,13 +2,16 @@
 
 > Shape (LOCKED): **Next action · State · Ledger · Blocked**. Chat is not storage.
 
-**Next action:** Operate live Mulan offer (`4.9%` remaining at `0.1%` increments on
-`https://www.evolutionstables.nz`); archive + manually email executed Investor Packs
-for new `ES-DSL-2026-900021+` sales, or pick up Sprint 10 (operator walk) / Sprint 11 (visual alignment) in
-`/home/evo/sandbox/mvp/CONTINUE.md`.
+**Next action:** Open `/home/evo/sandbox/mvp/CONTINUE.md` and run one real Stripe
+Identity name-capture walk on `sprint-11/integration` at `bc5a0f6`.
 
 ## State — 2026-12-08
 
+- **Sprint 11 integration is EVIDENCE READY on `sprint-11/integration` at `bc5a0f6`.**
+  - `bcebcbb` merged approved Slice 1 (`08ee746`) with identity-first `e759296`; Step 1 keeps the pinned sheet/two-up card grid and flow order is Terms → KYC → Documents → Payment → Confirmation.
+  - `bc5a0f6` added recovery for verified accounts missing `kyc_verified_name`, corrected purchase sign-in to return to Terms, and removed confirm-name routing from active purchase entry.
+  - Gate: `pnpm verify` exit 0; website 243 tests passed; engine 492 passed / 1 skipped; design/purchase fences clean; both builds pass.
+  - Not merged to `main` and not deployed. Remaining provider gate: one real Stripe Identity walk confirming document `verified_outputs` yields the legal first/last name.
 - **Profile-only Coming Soon live (`4f84a95`, Vercel `dpl_5Y91DD8a5xoJ2LMnpHLKvMn3FjZe`, Supabase schema `00042`).**
   - Lady Ketchikan is published from her existing horse profile with no DSL, no commercial terms and no buy path. `/marketplace/lady-ketchikan` returns `200`, shows `COMING SOON`, blurred pricing/return placeholders and `KEEP ME POSTED`.
   - Marketplace now contains Mulan `AVAILABLE`, Lady `COMING SOON`, and Prudentia/First Gear `COMPLETED`; Mulan remains `4.90%` remaining with the single pilot sale unchanged.
@@ -391,6 +394,7 @@ continues through the horse-intake work above.**
 
 | date | what | repo | commit | state |
 |---|---|---|---|---|
+| 2026-12-08 | Sprint 11 integration: approved Slice 1 + identity-first flow, verified-name recovery, auth return fix; full gate PASS; production untouched | engine_v2/website (`sprint-11/integration`) + sandbox/mvp | `bcebcbb`, `bc5a0f6` | evidence ready; real Stripe KYC walk + Owner acceptance pending; not merged/deployed |
 | 2026-12-08 | Post-cutover ops closeout: `ES-DSL-2026-900020` archived to R2 + delivered via Resend (`01a25251-23f6-7860-b8cf-13fd7f28c798`), `confirmation_email` outbox fix + Fly `v31` live `ENGINE_EMAIL_*` secrets, GitHub `expire-checkouts.yml` hold sweep (`4.8% → 4.9%`), synthetic `@example.com` prod accounts purged, Mulan kept at `0.1%` increments | engine_v2/website + sandbox/mvp | `c9d5fc1` | done; live |
 | 2026-12-07 | Launch Phase F live walk PASSED (`ES-DSL-2026-900020`, `0.1%`, `$33`, MyStable PDF verified); `00040` whole-dollar ceiling rounding, Stripe webhook repoint + live secrets, biometric KYC, Step 3 cross-tab persistence, contract-ID header propagation & legal pack `1.0.5` deployed to Fly `v30` + Vercel `evolution-3-0-d2x27q2i4` | engine_v2/website + sandbox/mvp | `794826a`, `ce55197`, `31ce3bb`, `a534d76`, `4c4537b` | done; live |
 | 2026-12-07 | MVP Sprint 09 COMPLETE (09A–09H + Round 1 audit PASS + Owner accepted); merged to `main`, deployed Fly `v23` + Vercel `www.evolutionstables.nz` (`039ef81` with mobile bar + `emailRedirectTo` fixes) | engine_v2/website + sandbox/mvp | `40f3007`, `039ef81`, `de43996` | live; blocked on Fly `STRIPE_SECRET_KEY` rotation + Owner live walk |
@@ -447,5 +451,6 @@ continues through the horse-intake work above.**
 
 ## Blocked
 
-- **None.** Pilot sale `ES-DSL-2026-900020` (`1.0.4`) is archived in R2 and delivered via Resend (`01a25251-23f6-7860-b8cf-13fd7f28c798`), Fly `v31` runs live transactional emails + GitHub `expire-checkouts.yml` cron sweeps expired holds (`4.9%` remaining at `0.1%` increments), and synthetic prod accounts are removed.
+- **Sprint 11 production release:** one real Stripe Identity document walk must prove `verified_outputs` returns the legal first/last name; then Owner accepts `bc5a0f6` before merge, push and deploy.
+- **Operational:** archive + manually email executed Investor Packs for new `ES-DSL-2026-900021+` sales. Pilot sale `ES-DSL-2026-900020` remains archived and delivered.
 - **Post-launch polish (non-blocking, tracked as Sprint 11 visual alignment):** 390px Step 5 contract wrap + duplicate MyStable CTA, raw markdown pipe tables in `.legal-doc`, `Step1Terms` `upfront` sub-caption branch, and `/mystable/page.tsx:73` legacy `bg-gold` download button.

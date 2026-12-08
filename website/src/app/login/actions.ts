@@ -30,7 +30,7 @@ function stringParam(formData: FormData, name: string): string | null {
 }
 
 function investVerifyPath(slug: string, stake: number): string {
-  return `/marketplace/${slug}/invest?view=accept&stake=${encodeURIComponent(String(stake))}`
+  return `/marketplace/${slug}/invest?view=terms&stake=${encodeURIComponent(String(stake))}`
 }
 
 async function requestOrigin(): Promise<string | null> {
@@ -202,20 +202,11 @@ export async function enterVerifyAction(input: { slug: string; stake: number }):
 
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const account = user ? await readAccountProfile({ client: supabase }) : null
-
-  const decision = decideVerifyAccess({
-    signedIn: Boolean(user),
-    hasConfirmedLegalName: Boolean(account?.legalNameConfirmedAt),
-  })
-
+  const decision = decideVerifyAccess({ signedIn: Boolean(user) })
   const investPath = investVerifyPath(slug, stake)
 
   if (decision.kind === 'login') {
     redirect(`/login?next=${encodeURIComponent(investPath)}`)
-  }
-  if (decision.kind === 'confirm-name') {
-    redirect(`/login/confirm-name?next=${encodeURIComponent(investPath)}`)
   }
 
   redirect(investPath)

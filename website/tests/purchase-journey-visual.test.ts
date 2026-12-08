@@ -284,6 +284,12 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
   const step3 = read('src/components/purchase/Step2Kyc.tsx')
   const journey = read('src/components/purchase/PurchaseJourney.tsx')
 
+  it('re-runs Identity for legacy verified accounts without a legal name', () => {
+    expect(journey).toContain("label: 'Re-run identity verification'")
+    expect(journey).toContain('onClick: startIdentity')
+    expect(step3).toContain('Stripe verified your identity but did not return a legal name')
+  })
+
   it('extracts the Step 2 identity gate with its four states', () => {
     expect(journey).toContain("import { Step2Kyc } from './Step2Kyc'")
     expect(journey).not.toContain('function IdentityGate')

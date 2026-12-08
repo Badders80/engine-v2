@@ -72,7 +72,6 @@ export function validateLegalName(value: string): ValidationResult<string> {
 export type VerifyAccessDecision =
   | { kind: 'open' }
   | { kind: 'login' }
-  | { kind: 'confirm-name' }
 
 export type AuthFormState =
   | { status: 'idle' }
@@ -160,13 +159,8 @@ export function resolveAuthNotice(notice: string | null | undefined): AuthNotice
   return null
 }
 
-export function decideVerifyAccess(input: {
-  signedIn: boolean
-  hasConfirmedLegalName: boolean
-}): VerifyAccessDecision {
-  if (!input.signedIn) return { kind: 'login' }
-  if (!input.hasConfirmedLegalName) return { kind: 'confirm-name' }
-  return { kind: 'open' }
+export function decideVerifyAccess(input: { signedIn: boolean }): VerifyAccessDecision {
+  return input.signedIn ? { kind: 'open' } : { kind: 'login' }
 }
 
 /**

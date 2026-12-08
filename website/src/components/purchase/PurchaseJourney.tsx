@@ -1257,7 +1257,12 @@ export function PurchaseJourney({
         return { label: 'Check status', onClick: recheckIdentity, href: null, disabled: identityBusy }
       }
       if (!nameReady) {
-        return { label: 'Legal name unavailable', onClick: null, href: null, disabled: true }
+        return {
+          label: 'Re-run identity verification',
+          onClick: startIdentity,
+          href: null,
+          disabled: identityBusy,
+        }
       }
       return { label: 'Continue to legal documents', onClick: () => setView('accept'), href: null, disabled: false }
     }

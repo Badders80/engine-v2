@@ -60,12 +60,9 @@ describe('Slice A — return path and access decision', () => {
     expect(sanitizeReturnPath(null)).toBe('/mystable')
   })
 
-  it('gates Verify and Sign on session and confirmed legal name', () => {
-    expect(decideVerifyAccess({ signedIn: false, hasConfirmedLegalName: false }).kind).toBe('login')
-    expect(decideVerifyAccess({ signedIn: true, hasConfirmedLegalName: false }).kind).toBe(
-      'confirm-name',
-    )
-    expect(decideVerifyAccess({ signedIn: true, hasConfirmedLegalName: true }).kind).toBe('open')
+  it('gates purchase entry on session only; KYC owns the legal name', () => {
+    expect(decideVerifyAccess({ signedIn: false }).kind).toBe('login')
+    expect(decideVerifyAccess({ signedIn: true }).kind).toBe('open')
   })
 })
 
@@ -100,12 +97,11 @@ describe('Slice A — journey and guard wiring', () => {
   const investPage = read(join('src/app/marketplace/[slug]/invest/page.tsx'))
   const actions = read('src/app/login/actions.ts')
   const callback = read('src/app/auth/callback/route.ts')
-  const confirmName = read('src/app/login/confirm-name/page.tsx')
 
   it('keeps Verify and Sign session-controlled without a browser account id', () => {
     expect(actions).toContain("'use server'")
     expect(journey).toContain("setView('accept')")
-    expect(actions).toContain('view=accept')
+    expect(actions).toContain('view=terms')
     const retiredVerifyView = ['view', 'verify'].join('=')
     expect(journey).not.toContain(retiredVerifyView)
     expect(journey).toContain("open-entry-gate")
@@ -123,9 +119,10 @@ describe('Slice A — journey and guard wiring', () => {
     expect(callback).toContain('redirect(next)')
   })
 
-  it('keeps the step-2 guard while entry signup returns to the origin', () => {
-    expect(confirmName).toContain('legalNameConfirmedAt')
+  it('keeps purchase entry out of the retired confirm-name redirect', () => {
     expect(callback).not.toContain('/login/confirm-name')
+    expect(actions).not.toContain('/login/confirm-name')
+    expect(actions).toContain('view=terms')
     expect(actions).toContain('decideVerifyAccess')
   })
 

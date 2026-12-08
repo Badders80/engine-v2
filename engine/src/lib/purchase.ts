@@ -441,20 +441,19 @@ export async function beginOrConfirmIdentity(
 
   if (account.kycStatus === 'verified') {
     const legalName = verifiedLegalName(account)
-    if (legalName === null) {
+    if (legalName !== null) {
       return {
-        ok: false,
-        reason: 'identity verification did not return a legal name; contact support before continuing',
+        ok: true,
+        value: {
+          status: 'verified',
+          legalName,
+          stripeIdentityId: null,
+        },
       }
     }
-    return {
-      ok: true,
-      value: {
-        status: 'verified',
-        legalName,
-        stripeIdentityId: null,
-      },
-    }
+    // Legacy verified accounts may predate verified-name capture. Re-running
+    // Identity is the only in-product recovery path; document/checkout gates
+    // remain closed until Stripe returns a legal name.
   }
 
   const session = await stripe.createIdentitySession({

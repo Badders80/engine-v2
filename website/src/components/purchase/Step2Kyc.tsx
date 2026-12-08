@@ -65,7 +65,9 @@ export function Step2Kyc({
             Legal name from identity · {legalName ?? 'Unavailable'}
           </p>
           <p className="mt-2 text-body-small font-light leading-body text-ink">
-            Continue to the legal documents when you are ready.
+            {legalName === null
+              ? 'Stripe verified your identity but did not return a legal name. Re-run identity verification to continue.'
+              : 'Continue to the legal documents when you are ready.'}
           </p>
         </div>
       ) : null}

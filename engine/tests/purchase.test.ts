@@ -321,6 +321,21 @@ describe('Step 8a — Identity and Checkout gates', () => {
     }
     expect(stripe.identityCalls).toBe(1)
 
+    // 2b. Legacy verified account with no captured legal name can re-run Identity
+    await store.updateAccountKycStatus(account.id, 'verified', null)
+    const recovery = await beginOrConfirmIdentity(
+      {
+        accountId: account.id,
+        returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
+      },
+      store,
+      stripe,
+    )
+    expect(recovery.ok).toBe(true)
+    if (recovery.ok) expect(recovery.value.status).toBe('verification_required')
+    expect(stripe.identityCalls).toBe(2)
+    expect((await store.findAccountById(account.id))?.kycStatus).toBe('pending')
+
     // 3. Failed stops the sale
     await store.updateAccountKycStatus(account.id, 'failed')
     const failed = await beginOrConfirmIdentity(

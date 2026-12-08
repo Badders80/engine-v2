@@ -13,6 +13,7 @@ export type HorseOfferSummary = {
   priceUnit: string | null
   priceBasis: string | null
   investorReturn: string | null
+  campaignTerm: string | null
   ctaLabel: string
   ctaHref: string
 }
@@ -58,7 +59,7 @@ export function HorseOfferRail({
   return (
     <aside
       id="offer"
-      className="rounded-lg border border-border bg-surface p-6 shadow-panel md:p-7 lg:sticky lg:top-28 lg:w-[300px]"
+      className="rounded-lg border border-border bg-surface p-6 shadow-[var(--shadow-panel),var(--shadow-bevel)] md:p-7 lg:sticky lg:top-28 lg:w-[340px]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="label-eyebrow text-muted-foreground">Digital syndication</p>
@@ -68,6 +69,12 @@ export function HorseOfferRail({
       <h2 className="mt-4 text-2xl font-light leading-heading tracking-tight text-heading">
         {comingSoon ? offer.horseName : offer.price ? 'Own The Experience' : 'Campaign completed'}
       </h2>
+
+      {!comingSoon && offer.campaignTerm ? (
+        <p className="mt-3 label-spec text-muted-foreground">
+          Campaign term · {offer.campaignTerm}
+        </p>
+      ) : null}
 
       {comingSoon ? (
         <p className="mt-5 text-body-small font-light leading-body text-muted-foreground">

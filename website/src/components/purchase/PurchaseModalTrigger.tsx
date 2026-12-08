@@ -92,7 +92,9 @@ export function PurchaseModalTrigger({
             // Unsigned buyers authenticate inline, then come straight back to
             // Step 1 on the same horse with the view and stake intact.
             window.dispatchEvent(
-              new CustomEvent('open-entry-gate', { detail: { returnPath: mobileHref } }),
+              new CustomEvent('open-entry-gate', {
+                detail: { returnPath: mobileHref, mode: 'signin' },
+              }),
             )
             return
           }
@@ -149,7 +151,9 @@ export function PurchaseModalHost({
 
   const askForEntryGate = useCallback(() => {
     const next = `${window.location.pathname}${withPurchaseModal(window.location.search, true)}`
-    window.dispatchEvent(new CustomEvent('open-entry-gate', { detail: { returnPath: next } }))
+    window.dispatchEvent(
+      new CustomEvent('open-entry-gate', { detail: { returnPath: next, mode: 'signin' } }),
+    )
   }, [])
 
   const openPurchaseModal = useCallback(

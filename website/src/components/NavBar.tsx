@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { signOutAction } from '../app/login/actions'
-import EntryGateModal from './auth/EntryGateModal'
+import EntryGateModal, { type EntryGateView } from './auth/EntryGateModal'
 
 const NAV_LINKS = [
   { label: 'About', href: '/#about' },
@@ -26,6 +26,7 @@ export function NavBar({ signedIn, firstName }: NavBarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [entryGateOpen, setEntryGateOpen] = useState(false)
   const [entryReturnPath, setEntryReturnPath] = useState('/mystable')
+  const [entryGateMode, setEntryGateMode] = useState<Exclude<EntryGateView, 'forgot'>>('signin')
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
   const accountLabel = firstName ? `Hi, ${firstName}` : 'Hi'
@@ -33,10 +34,12 @@ export function NavBar({ signedIn, firstName }: NavBarProps) {
 
   useEffect(() => {
     function handleOpenEntryGate(event: Event) {
-      const returnPath = (event as CustomEvent<{ returnPath?: unknown }>).detail?.returnPath
+      const detail = (event as CustomEvent<{ returnPath?: unknown; mode?: unknown }>).detail
+      const returnPath = detail?.returnPath
       if (typeof returnPath === 'string' && returnPath.startsWith('/')) {
         setEntryReturnPath(returnPath)
       }
+      setEntryGateMode(detail?.mode === 'signup' ? 'signup' : 'signin')
       setMobileMenuOpen(false)
       setEntryGateOpen(true)
     }
@@ -62,6 +65,7 @@ export function NavBar({ signedIn, firstName }: NavBarProps) {
   const closeMenu = () => setMobileMenuOpen(false)
   const openEntryGate = useCallback(() => {
     setEntryReturnPath(`${window.location.pathname}${window.location.search}` || '/mystable')
+    setEntryGateMode('signup')
     setMobileMenuOpen(false)
     setEntryGateOpen(true)
   }, [])
@@ -223,7 +227,12 @@ export function NavBar({ signedIn, firstName }: NavBarProps) {
         </nav>
       </div>
 
-      <EntryGateModal open={entryGateOpen} onClose={closeEntryGate} returnPath={entryReturnPath} />
+      <EntryGateModal
+        open={entryGateOpen}
+        onClose={closeEntryGate}
+        returnPath={entryReturnPath}
+        initialView={entryGateMode}
+      />
     </>
   )
 }

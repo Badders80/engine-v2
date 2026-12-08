@@ -51,6 +51,8 @@ describe('Slice B — entry gate contract', () => {
     expect(nav.match(/onClick=\{openEntryGate\}/g)).toHaveLength(2)
     expect(nav.match(/Get Started/g)).toHaveLength(2)
     expect(nav).toContain('aria-haspopup="dialog"')
+    expect(nav).toContain("setEntryGateMode('signup')")
+    expect(nav).toContain('initialView={entryGateMode}')
   })
 
   it('defines the accessible responsive entry gate', () => {
@@ -66,6 +68,7 @@ describe('Slice B — entry gate contract', () => {
     expect(modal).toContain('ForgotPasswordForm')
     expect(modal).toContain('sm:max-w-md')
     expect(modal).toContain('h-dvh')
+    expect(modal).toContain("initialView = 'signin'")
   })
 
   it('sends first and last metadata without confirming a legal name', () => {

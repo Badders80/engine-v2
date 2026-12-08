@@ -94,6 +94,7 @@ function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSumma
     priceUnit: priced ? 'per month' : null,
     priceBasis: priced ? 'per 1.0%' : null,
     investorReturn: splitDisplay,
+    campaignTerm: formatMonthYear(listing.endDate),
     ctaLabel: ctaLabelForStatus(listing.status, listing.stakeRemaining),
     ctaHref:
       listing.status === 'completed'
@@ -325,7 +326,7 @@ export default async function HorsePage({
           </div>
 
           <div
-            className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-12"
+            className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12"
             data-reveal
             data-reveal-mode="fade"
           >

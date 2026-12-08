@@ -8,7 +8,7 @@ import GoogleButton from '../../app/login/GoogleButton'
 import LoginForm from '../../app/login/LoginForm'
 import { AUTH_TEXT_LINK_CLASS } from '../../app/login/authFormStyles'
 
-type EntryGateView = 'signin' | 'signup' | 'forgot'
+export type EntryGateView = 'signin' | 'signup' | 'forgot'
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -45,10 +45,12 @@ export default function EntryGateModal({
   open,
   onClose,
   returnPath,
+  initialView = 'signin',
 }: {
   open: boolean
   onClose: () => void
   returnPath: string
+  initialView?: Exclude<EntryGateView, 'forgot'>
 }) {
   const [view, setView] = useState<EntryGateView>('signin')
   const panelRef = useRef<HTMLDivElement>(null)
@@ -57,7 +59,7 @@ export default function EntryGateModal({
   useEffect(() => {
     if (!open) return
 
-    setView('signin')
+    setView(initialView)
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -97,7 +99,7 @@ export default function EntryGateModal({
         if (trigger?.isConnected) trigger.focus()
       })
     }
-  }, [onClose, open])
+  }, [initialView, onClose, open])
 
   useEffect(() => {
     if (!open) return

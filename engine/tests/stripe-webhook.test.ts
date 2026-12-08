@@ -19,6 +19,7 @@ import { openCheckoutSession, recordWebhookEvent, SA_DECLARATIONS } from '../src
 import { createInMemoryPurchaseStore } from '../src/lib/purchaseStore'
 import {
   createStripeGatewayFromEnv,
+  identityVerifiedName,
   verifyStripeSignature,
   type StripeGateway,
 } from '../src/lib/stripe'
@@ -108,7 +109,10 @@ describe('Step 8a — verified identity name retrieval', () => {
           id: 'vs_name_1',
           url: '',
           status: 'verified',
-          verified_outputs: { first_name: 'Alexander', last_name: 'Baddeley' },
+          verified_outputs: {
+            first_name: 'Alexander Richard',
+            last_name: 'Baddeley',
+          },
         }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       )
@@ -119,10 +123,27 @@ describe('Step 8a — verified identity name retrieval', () => {
       const session = await gateway.retrieveIdentitySession('vs name/1')
       expect(capturedUrl).toContain('/identity/verification_sessions/vs%20name%2F1')
       expect(capturedUrl).toContain('expand%5B%5D=verified_outputs')
-      expect(session.verifiedName).toBe('Alexander Baddeley')
+      expect(session.verifiedName).toBe('Alexander Richard Baddeley')
+      expect(session.preferredVerifiedName).toBe('Alexander Baddeley')
     } finally {
       globalThis.fetch = originalFetch
     }
+  })
+})
+
+describe('Step 8a — preferred KYC contract name', () => {
+  it('drops additional given names but retains the complete surname', () => {
+    expect(
+      identityVerifiedName({
+        verified_outputs: {
+          first_name: 'Ana Maria',
+          last_name: 'de la Cruz',
+        },
+      }),
+    ).toEqual({
+      fullName: 'Ana Maria de la Cruz',
+      preferredName: 'Ana de la Cruz',
+    })
   })
 })
 
@@ -466,7 +487,10 @@ describe('Step 8a — recordWebhookEvent', () => {
           object: {
             id: 'vs_1',
             metadata: { account_id: account.id },
-            verified_outputs: { first_name: 'Nikau', last_name: 'Henare' },
+            verified_outputs: {
+              first_name: 'Nikau Rangi',
+              last_name: 'Henare',
+            },
           },
         },
       },
@@ -477,6 +501,7 @@ describe('Step 8a — recordWebhookEvent', () => {
     const verifiedAccount = await store.findAccountById(account.id)
     expect(verifiedAccount?.kycStatus).toBe('verified')
     expect(verifiedAccount?.kycVerifiedName).toBe('Nikau Henare')
+    expect(verifiedAccount?.kycIdentityName).toBe('Nikau Rangi Henare')
     expect(emailSender.sent).toHaveLength(2)
   })
 
@@ -491,7 +516,8 @@ describe('Step 8a — recordWebhookEvent', () => {
           id: sessionId,
           url: '',
           status: 'verified' as const,
-          verifiedName: 'Alexander Baddeley',
+          verifiedName: 'Alexander Richard Baddeley',
+          preferredVerifiedName: 'Alexander Baddeley',
         }
       },
     }
@@ -516,6 +542,7 @@ describe('Step 8a — recordWebhookEvent', () => {
     const verifiedAccount = await store.findAccountById(account.id)
     expect(verifiedAccount?.kycStatus).toBe('verified')
     expect(verifiedAccount?.kycVerifiedName).toBe('Alexander Baddeley')
+    expect(verifiedAccount?.kycIdentityName).toBe('Alexander Richard Baddeley')
   })
 
   it('settles a 0.1% fractional stake using final-figure whole-dollar rounding ($65 x 0.1% x 5 = $33)', async () => {

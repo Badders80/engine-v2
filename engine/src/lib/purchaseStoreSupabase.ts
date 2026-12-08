@@ -92,6 +92,7 @@ function toAccount(value: unknown): AccountRow {
     email: str(row.email),
     kycStatus: kycStatus(row.kyc_status),
     kycVerifiedName: strOrNull(row.kyc_verified_name),
+    kycIdentityName: strOrNull(row.kyc_identity_name),
     stripeIdentitySessionId: strOrNull(row.stripe_identity_session_id),
     kycLastErrorCode: strOrNull(row.kyc_last_error_code),
     kycLastErrorReason: strOrNull(row.kyc_last_error_reason),
@@ -195,6 +196,9 @@ function accountColumns(row: NewAccount) {
     full_name: row.fullName,
     email: row.email,
     ...(row.kycStatus !== undefined ? { kyc_status: row.kycStatus } : {}),
+    ...(row.kycIdentityName !== undefined
+      ? { kyc_identity_name: row.kycIdentityName }
+      : {}),
     ...(row.stripeIdentitySessionId !== undefined
       ? { stripe_identity_session_id: row.stripeIdentitySessionId }
       : {}),
@@ -257,6 +261,9 @@ export function createSupabasePurchaseStore(
         ...(outcome.kycVerifiedName === undefined
           ? {}
           : { kyc_verified_name: outcome.kycVerifiedName }),
+        ...(outcome.kycIdentityName === undefined
+          ? {}
+          : { kyc_identity_name: outcome.kycIdentityName }),
         ...(outcome.stripeIdentitySessionId === undefined
           ? {}
           : { stripe_identity_session_id: outcome.stripeIdentitySessionId }),

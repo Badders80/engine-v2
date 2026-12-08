@@ -44,7 +44,7 @@ import {
   validateStake,
 } from './pricing'
 import type { AccountRow, CheckoutSessionRow, PurchaseStore, SaleRow } from './purchaseStore'
-import { identityLastError, type StripeGateway, type StripeWebhookEvent } from './stripe'
+import { identityLastError, identityVerifiedName, type StripeGateway, type StripeWebhookEvent } from './stripe'
 import { termMonthsBetween } from './term'
 
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: string }
@@ -97,17 +97,6 @@ function verifiedLegalName(account: AccountRow): string | null {
   if (account.kycStatus !== 'verified') return null
   const legalName = (account.kycVerifiedName ?? '').trim().replace(/\s+/g, ' ')
   return legalName === '' ? null : legalName
-}
-
-function verifiedIdentityName(object: Record<string, unknown>): string | null {
-  const outputs =
-    typeof object.verified_outputs === 'object' && object.verified_outputs !== null
-      ? (object.verified_outputs as Record<string, unknown>)
-      : null
-  if (outputs === null) return null
-  const first = typeof outputs.first_name === 'string' ? outputs.first_name.trim() : ''
-  const last = typeof outputs.last_name === 'string' ? outputs.last_name.trim() : ''
-  return first !== '' && last !== '' ? `${first} ${last}` : null
 }
 
 export type PurchaseQuote = {
@@ -460,10 +449,21 @@ export async function beginOrConfirmIdentity(
   ) {
     const session = await stripe.retrieveIdentitySession(account.stripeIdentitySessionId)
     if (session.status === 'verified') {
-      const legalName = session.verifiedName ?? null
+      const verifiedName =
+        session.verifiedName === null || session.verifiedName === undefined
+          ? null
+          : {
+              fullName: session.verifiedName,
+              preferredName: session.preferredVerifiedName ?? session.verifiedName,
+            }
       const updated = await store.recordAccountKycOutcome(account.id, {
         kycStatus: 'verified',
-        kycVerifiedName: legalName,
+        ...(verifiedName === null
+          ? {}
+          : {
+              kycVerifiedName: verifiedName.preferredName,
+              kycIdentityName: verifiedName.fullName,
+            }),
         stripeIdentitySessionId: session.id,
         kycLastErrorCode: null,
         kycLastErrorReason: null,
@@ -789,11 +789,19 @@ export async function recordWebhookEvent(
       return failWebhook('identity event is missing metadata.account_id')
     }
     try {
-      let verifiedName = verifiedIdentityName(obj)
+      let verifiedName = identityVerifiedName(obj)
       const sessionId = typeof obj.id === 'string' ? obj.id.trim() : ''
       if (verifiedName === null && sessionId !== '' && identityGateway !== undefined) {
         try {
-          verifiedName = (await identityGateway.retrieveIdentitySession(sessionId)).verifiedName ?? null
+          const retrieved = await identityGateway.retrieveIdentitySession(sessionId)
+          verifiedName =
+            retrieved.verifiedName === null || retrieved.verifiedName === undefined
+              ? null
+              : {
+                  fullName: retrieved.verifiedName,
+                  preferredName:
+                    retrieved.preferredVerifiedName ?? retrieved.verifiedName,
+                }
         } catch (error) {
           return failWebhook(
             error instanceof Error ? error.message : 'failed to retrieve verified identity name',
@@ -802,7 +810,12 @@ export async function recordWebhookEvent(
       }
       const updated = await store.recordAccountKycOutcome(accountId, {
         kycStatus: 'verified',
-        kycVerifiedName: verifiedName,
+        ...(verifiedName === null
+          ? {}
+          : {
+              kycVerifiedName: verifiedName.preferredName,
+              kycIdentityName: verifiedName.fullName,
+            }),
         ...(sessionId === '' ? {} : { stripeIdentitySessionId: sessionId }),
         kycLastErrorCode: null,
         kycLastErrorReason: null,

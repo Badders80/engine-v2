@@ -31,6 +31,7 @@ export type NewAccount = {
   email: string
   kycStatus?: KycStatus
   kycVerifiedName?: string | null
+  kycIdentityName?: string | null
   stripeIdentitySessionId?: string | null
   kycLastErrorCode?: string | null
   kycLastErrorReason?: string | null
@@ -43,6 +44,7 @@ export type AccountRow = {
   email: string
   kycStatus: KycStatus
   kycVerifiedName?: string | null
+  kycIdentityName: string | null
   stripeIdentitySessionId: string | null
   kycLastErrorCode: string | null
   kycLastErrorReason: string | null
@@ -53,6 +55,7 @@ export type AccountRow = {
 export type AccountKycOutcome = {
   kycStatus: KycStatus
   kycVerifiedName?: string | null
+  kycIdentityName?: string | null
   stripeIdentitySessionId?: string | null
   kycLastErrorCode?: string | null
   kycLastErrorReason?: string | null
@@ -656,6 +659,7 @@ const saleFollowups: SaleFollowup[] = []
         email: row.email,
         kycStatus: row.kycStatus ?? 'unverified',
         kycVerifiedName: row.kycVerifiedName ?? null,
+        kycIdentityName: row.kycIdentityName ?? null,
         stripeIdentitySessionId: row.stripeIdentitySessionId ?? null,
         kycLastErrorCode: row.kycLastErrorCode ?? null,
         kycLastErrorReason: row.kycLastErrorReason ?? null,
@@ -691,6 +695,9 @@ const saleFollowups: SaleFollowup[] = []
         ...(outcome.kycVerifiedName === undefined
           ? {}
           : { kycVerifiedName: outcome.kycVerifiedName }),
+        ...(outcome.kycIdentityName === undefined
+          ? {}
+          : { kycIdentityName: outcome.kycIdentityName }),
         ...(outcome.stripeIdentitySessionId === undefined
           ? {}
           : { stripeIdentitySessionId: outcome.stripeIdentitySessionId }),

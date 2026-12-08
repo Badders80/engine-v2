@@ -161,6 +161,7 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
       fullName: 'Aroha Williams',
       email: 'aroha@example.co.nz',
       kycStatus: 'failed' as const,
+      kycIdentityName: null,
       stripeIdentitySessionId: null,
       kycLastErrorCode: null,
       kycLastErrorReason: null,

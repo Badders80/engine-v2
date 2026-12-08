@@ -26,11 +26,19 @@ export type StripeIdentityLastError = {
   reason: string | null
 }
 
+export type StripeVerifiedName = {
+  fullName: string
+  preferredName: string
+}
+
 export type StripeIdentitySession = {
   id: string
   url: string
   status: 'requires_input' | 'processing' | 'verified' | 'canceled'
+  /** Complete Stripe verified name; retained for audit. */
   verifiedName?: string | null
+  /** First name plus the complete surname; used as the contract name. */
+  preferredVerifiedName?: string | null
   lastError?: StripeIdentityLastError | null
 }
 
@@ -46,15 +54,26 @@ export function identityLastError(data: Record<string, unknown>): StripeIdentity
   return code === null && reason === null ? null : { code, reason }
 }
 
-function identityVerifiedName(data: Record<string, unknown>): string | null {
+export function identityVerifiedName(data: Record<string, unknown>): StripeVerifiedName | null {
   const outputs =
     typeof data.verified_outputs === 'object' && data.verified_outputs !== null
       ? (data.verified_outputs as Record<string, unknown>)
       : null
   if (outputs === null) return null
-  const first = typeof outputs.first_name === 'string' ? outputs.first_name.trim() : ''
-  const last = typeof outputs.last_name === 'string' ? outputs.last_name.trim() : ''
-  return first !== '' && last !== '' ? `${first} ${last}` : null
+  const first =
+    typeof outputs.first_name === 'string'
+      ? outputs.first_name.trim().replace(/\s+/g, ' ')
+      : ''
+  const last =
+    typeof outputs.last_name === 'string'
+      ? outputs.last_name.trim().replace(/\s+/g, ' ')
+      : ''
+  if (first === '' || last === '') return null
+  const preferredFirst = first.split(' ')[0]
+  return {
+    fullName: `${first} ${last}`,
+    preferredName: `${preferredFirst} ${last}`,
+  }
 }
 
 export type StripeCheckoutSessionInput = {
@@ -243,6 +262,7 @@ export function createStripeGatewayFromEnv(
         url: String(data.url ?? ''),
         status: (data.status as StripeIdentitySession['status']) ?? 'requires_input',
         verifiedName: null,
+        preferredVerifiedName: null,
         lastError: identityLastError(data),
       }
     },
@@ -253,11 +273,13 @@ export function createStripeGatewayFromEnv(
       const data = await getResource(
         `/identity/verification_sessions/${encodeURIComponent(sessionId)}?${params.toString()}`,
       )
+      const verified = identityVerifiedName(data)
       return {
         id: String(data.id ?? ''),
         url: String(data.url ?? ''),
         status: (data.status as StripeIdentitySession['status']) ?? 'requires_input',
-        verifiedName: identityVerifiedName(data),
+        verifiedName: verified?.fullName ?? null,
+        preferredVerifiedName: verified?.preferredName ?? null,
         lastError: identityLastError(data),
       }
     },

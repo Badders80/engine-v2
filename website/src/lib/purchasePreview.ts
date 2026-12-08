@@ -72,9 +72,40 @@ export type PurchasePreview = {
   refundSentence: string
 }
 
-const PREVIEW_MIN_STAKE = 0.1
+/**
+ * Builds the complete min-to-remaining stake ladder in whole cents, so a
+ * temporary 0.01% test step cannot be truncated by a fixed list length.
+ */
+export function buildStakeLadder(
+  effectiveMinStake: number,
+  maxStake: number,
+  step: number,
+): number[] {
+  if (!Number.isFinite(effectiveMinStake) || effectiveMinStake <= 0) return []
+  if (!Number.isFinite(step) || step <= 0) return []
+
+  const minimumCents = Math.round(effectiveMinStake * 100)
+  const stepCents = Math.round(step * 100)
+  if (minimumCents <= 0 || stepCents <= 0) return []
+
+  const maximumCents =
+    Number.isFinite(maxStake) && Math.round(maxStake * 100) >= minimumCents
+      ? Math.round(maxStake * 100)
+      : minimumCents
+
+  const ladder: number[] = []
+  for (let stakeCents = minimumCents; stakeCents <= maximumCents; stakeCents += stepCents) {
+    ladder.push(stakeCents / 100)
+  }
+  return ladder
+}
+
+// TEMPORARY TEST CONFIG: restore to 1% minimum and 0.5% increments after the
+// low-value walk. Keeping this in the visual fixture makes preview and local
+// live testing use the same temporary purchase granularity.
+const PREVIEW_MIN_STAKE = 0.01
 const PREVIEW_MAX_STAKE = 4.5
-const PREVIEW_STEP = 0.1
+const PREVIEW_STEP = 0.01
 const PREVIEW_RATE_PER_PERCENT = 65
 
 const PREVIEW_QUOTES: StakeQuote[] = Array.from(

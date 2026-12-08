@@ -7,6 +7,7 @@ import { takePrewarmedPurchaseQuote, type PurchaseQuote } from '../../lib/purcha
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
   PURCHASE_STAGES,
+  buildStakeLadder,
   stakeEquals,
   type PurchaseKycState,
   type PurchasePaymentState,
@@ -50,24 +51,6 @@ const PREVIEW_OWNERSHIP: OwnershipRecord = {
   executedPackPdfHash: 'sha256:preview-pack-5b7e1d94',
   createdAt: '2026-12-07T00:00:00.000Z',
   stripeSessionId: 'cs_preview',
-}
-
-function roundTwo(value: number): number {
-  return Math.round(value * 100) / 100
-}
-
-/** Engine single source of truth: the stake ladder is min → remaining, by step. */
-function buildLadder(effectiveMinStake: number, maxStake: number, step: number): number[] {
-  if (!Number.isFinite(effectiveMinStake) || effectiveMinStake <= 0) return []
-  const ladder: number[] = []
-  const max = Number.isFinite(maxStake) && maxStake >= effectiveMinStake ? maxStake : effectiveMinStake
-  let value = roundTwo(effectiveMinStake)
-  for (let index = 0; index < 24; index += 1) {
-    ladder.push(roundTwo(value))
-    if (value >= max) break
-    value = roundTwo(value + step)
-  }
-  return ladder
 }
 
 function formatCampaignEnd(endDate: string): string {
@@ -656,7 +639,7 @@ export function PurchaseJourney({
         setQuoteState({ status: 'loading', quote: null, ladder: [], message: null, updating: false })
         const initial = await requestQuote(undefined)
         if (cancelled) return
-        const ladder = buildLadder(initial.effectiveMinStake, initial.maxStake, initial.step)
+        const ladder = buildStakeLadder(initial.effectiveMinStake, initial.maxStake, initial.step)
         const wantedStake =
           initialStakeValue !== undefined && ladder.some((value) => stakeEquals(value, initialStakeValue))
             ? initialStakeValue
@@ -938,7 +921,7 @@ export function PurchaseJourney({
         setQuoteState({
           status: 'ready',
           quote: initial,
-          ladder: buildLadder(initial.effectiveMinStake, initial.maxStake, initial.step),
+          ladder: buildStakeLadder(initial.effectiveMinStake, initial.maxStake, initial.step),
           message: null,
           updating: false,
         })

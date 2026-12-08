@@ -31,6 +31,10 @@ export type NewAccount = {
   email: string
   kycStatus?: KycStatus
   kycVerifiedName?: string | null
+  stripeIdentitySessionId?: string | null
+  kycLastErrorCode?: string | null
+  kycLastErrorReason?: string | null
+  kycFailureNotifiedAt?: string | null
 }
 
 export type AccountRow = {
@@ -39,7 +43,20 @@ export type AccountRow = {
   email: string
   kycStatus: KycStatus
   kycVerifiedName?: string | null
+  stripeIdentitySessionId: string | null
+  kycLastErrorCode: string | null
+  kycLastErrorReason: string | null
+  kycFailureNotifiedAt: string | null
   createdAt: string
+}
+
+export type AccountKycOutcome = {
+  kycStatus: KycStatus
+  kycVerifiedName?: string | null
+  stripeIdentitySessionId?: string | null
+  kycLastErrorCode?: string | null
+  kycLastErrorReason?: string | null
+  kycFailureNotifiedAt?: string | null
 }
 
 export const CHECKOUT_STATUS_VALUES = [
@@ -197,6 +214,7 @@ export interface PurchaseStore extends DslStore {
     kycStatus: KycStatus,
     kycVerifiedName?: string | null,
   ): Promise<AccountRow>
+  recordAccountKycOutcome(id: string, outcome: AccountKycOutcome): Promise<AccountRow>
   findSaleByStripeSessionId(stripeSessionId: string): Promise<SaleRow | null>
   /** True once the first completed investment has written a sale for this DSL. */
   hasExecutedSale(dslId: string): Promise<boolean>
@@ -638,6 +656,10 @@ const saleFollowups: SaleFollowup[] = []
         email: row.email,
         kycStatus: row.kycStatus ?? 'unverified',
         kycVerifiedName: row.kycVerifiedName ?? null,
+        stripeIdentitySessionId: row.stripeIdentitySessionId ?? null,
+        kycLastErrorCode: row.kycLastErrorCode ?? null,
+        kycLastErrorReason: row.kycLastErrorReason ?? null,
+        kycFailureNotifiedAt: row.kycFailureNotifiedAt ?? null,
         createdAt: nowIso(),
       }
       accounts.push(created)
@@ -653,6 +675,34 @@ const saleFollowups: SaleFollowup[] = []
         ...accounts[index],
         kycStatus,
         ...(kycVerifiedName === undefined ? {} : { kycVerifiedName }),
+      }
+      accounts[index] = updated
+      return { ...updated }
+    },
+
+    async recordAccountKycOutcome(id, outcome) {
+      const index = accounts.findIndex((row) => row.id === id)
+      if (index === -1) {
+        throw new Error(`account ${id} does not exist`)
+      }
+      const updated: AccountRow = {
+        ...accounts[index],
+        kycStatus: outcome.kycStatus,
+        ...(outcome.kycVerifiedName === undefined
+          ? {}
+          : { kycVerifiedName: outcome.kycVerifiedName }),
+        ...(outcome.stripeIdentitySessionId === undefined
+          ? {}
+          : { stripeIdentitySessionId: outcome.stripeIdentitySessionId }),
+        ...(outcome.kycLastErrorCode === undefined
+          ? {}
+          : { kycLastErrorCode: outcome.kycLastErrorCode }),
+        ...(outcome.kycLastErrorReason === undefined
+          ? {}
+          : { kycLastErrorReason: outcome.kycLastErrorReason }),
+        ...(outcome.kycFailureNotifiedAt === undefined
+          ? {}
+          : { kycFailureNotifiedAt: outcome.kycFailureNotifiedAt }),
       }
       accounts[index] = updated
       return { ...updated }

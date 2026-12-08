@@ -92,6 +92,10 @@ function toAccount(value: unknown): AccountRow {
     email: str(row.email),
     kycStatus: kycStatus(row.kyc_status),
     kycVerifiedName: strOrNull(row.kyc_verified_name),
+    stripeIdentitySessionId: strOrNull(row.stripe_identity_session_id),
+    kycLastErrorCode: strOrNull(row.kyc_last_error_code),
+    kycLastErrorReason: strOrNull(row.kyc_last_error_reason),
+    kycFailureNotifiedAt: strOrNull(row.kyc_failure_notified_at),
     createdAt: str(row.created_at),
   }
 }
@@ -191,6 +195,16 @@ function accountColumns(row: NewAccount) {
     full_name: row.fullName,
     email: row.email,
     ...(row.kycStatus !== undefined ? { kyc_status: row.kycStatus } : {}),
+    ...(row.stripeIdentitySessionId !== undefined
+      ? { stripe_identity_session_id: row.stripeIdentitySessionId }
+      : {}),
+    ...(row.kycLastErrorCode !== undefined ? { kyc_last_error_code: row.kycLastErrorCode } : {}),
+    ...(row.kycLastErrorReason !== undefined
+      ? { kyc_last_error_reason: row.kycLastErrorReason }
+      : {}),
+    ...(row.kycFailureNotifiedAt !== undefined
+      ? { kyc_failure_notified_at: row.kycFailureNotifiedAt }
+      : {}),
   }
 }
 
@@ -226,6 +240,35 @@ export function createSupabasePurchaseStore(
       const patch = {
         kyc_status: nextStatus,
         ...(verifiedName === undefined ? {} : { kyc_verified_name: verifiedName }),
+      }
+      const { data, error } = await client
+        .from('accounts')
+        .update(patch)
+        .eq('id', id)
+        .select('*')
+        .single()
+      if (error) fail('accounts', error.message)
+      return toAccount(data)
+    },
+
+    async recordAccountKycOutcome(id, outcome) {
+      const patch = {
+        kyc_status: outcome.kycStatus,
+        ...(outcome.kycVerifiedName === undefined
+          ? {}
+          : { kyc_verified_name: outcome.kycVerifiedName }),
+        ...(outcome.stripeIdentitySessionId === undefined
+          ? {}
+          : { stripe_identity_session_id: outcome.stripeIdentitySessionId }),
+        ...(outcome.kycLastErrorCode === undefined
+          ? {}
+          : { kyc_last_error_code: outcome.kycLastErrorCode }),
+        ...(outcome.kycLastErrorReason === undefined
+          ? {}
+          : { kyc_last_error_reason: outcome.kycLastErrorReason }),
+        ...(outcome.kycFailureNotifiedAt === undefined
+          ? {}
+          : { kyc_failure_notified_at: outcome.kycFailureNotifiedAt }),
       }
       const { data, error } = await client
         .from('accounts')

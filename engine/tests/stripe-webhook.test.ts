@@ -454,8 +454,9 @@ describe('Step 8a — recordWebhookEvent', () => {
     )
     expect(failed.ok).toBe(true)
     expect((await store.findAccountById(account.id))?.kycStatus).toBe('failed')
-    expect(emailSender.sent).toHaveLength(1)
-    expect(emailSender.sent[0].kind).toBe('buyer_kyc_failed')
+    expect(emailSender.sent).toHaveLength(2)
+    expect(emailSender.sent[0].kind).toBe('founder_kyc_failed')
+    expect(emailSender.sent[1].kind).toBe('buyer_kyc_failed')
 
     const verified = await recordWebhookEvent(
       {
@@ -476,7 +477,7 @@ describe('Step 8a — recordWebhookEvent', () => {
     const verifiedAccount = await store.findAccountById(account.id)
     expect(verifiedAccount?.kycStatus).toBe('verified')
     expect(verifiedAccount?.kycVerifiedName).toBe('Nikau Henare')
-    expect(emailSender.sent).toHaveLength(1)
+    expect(emailSender.sent).toHaveLength(2)
   })
 
   it('retrieves the verified name when the webhook payload omits verified_outputs', async () => {

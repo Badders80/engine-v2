@@ -10,15 +10,16 @@ export type Step2KycProps = {
   verificationSessionId: string | null
   documentsMessage: string | null
   legalName: string | null
+  failureNotified: boolean
+  identityConfirmed: boolean
+  onIdentityConfirmed: (confirmed: boolean) => void
 }
 
 /**
  * Step 2 — the identity gate.
  *
- * Four states: landing (nothing has left the page), the Stripe Identity
- * handoff, the returning investor whose identity is already verified, and a
- * failure an operator resolves. The single primary action for this step lives
- * in the journey's sticky footer, so this view never adds a second primary.
+ * The provider handoff, pending resume, verified legal-name confirmation and
+ * honest failure handoff all share the journey's one pinned footer action.
  */
 export function Step2Kyc({
   kycState,
@@ -26,6 +27,9 @@ export function Step2Kyc({
   verificationSessionId,
   documentsMessage,
   legalName,
+  failureNotified,
+  identityConfirmed,
+  onIdentityConfirmed,
 }: Step2KycProps) {
   const verified = kycState === 'verified'
   const failed = kycState === 'failed'
@@ -53,7 +57,7 @@ export function Step2Kyc({
 
       <p className="mt-3 text-body-small font-light leading-body text-ink">
         Stripe Identity verifies your live driver licence or passport photo and biometric selfie
-        before payment. Nothing is charged, and your signed acceptance stays attached.
+        before payment. Nothing is charged.
       </p>
 
       {verified ? (
@@ -64,22 +68,44 @@ export function Step2Kyc({
           <p className="mt-2 label-spec text-muted-foreground">
             Legal name from identity · {legalName ?? 'Unavailable'}
           </p>
-          <p className="mt-2 text-body-small font-light leading-body text-ink">
-            {legalName === null
-              ? 'Stripe verified your identity but did not return a legal name. Re-run identity verification to continue.'
-              : 'Continue to the legal documents when you are ready.'}
-          </p>
+          {legalName === null ? (
+            <p className="mt-2 text-body-small font-light leading-body text-ink">
+              Stripe verified your identity but did not return a legal name. Re-run identity
+              verification to continue.
+            </p>
+          ) : (
+            <>
+              <p className="mt-2 text-body-small font-light leading-body text-ink">
+                This verified name will appear on your documents.
+              </p>
+              <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={identityConfirmed}
+                  onChange={(event) => onIdentityConfirmed(event.target.checked)}
+                  className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+                />
+                <span className="text-body-small font-light leading-body text-ink">
+                  I confirm I am {legalName} and this verified identity belongs to this account.
+                </span>
+              </label>
+            </>
+          )}
         </div>
       ) : null}
 
       {failed ? (
-        <div className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 p-5">
-          <p className="text-body font-medium text-destructive">
-            We could not verify your identity automatically.
+        <div className="mt-5 rounded-lg border border-border bg-raised p-5">
+          <p className="text-body font-medium text-heading">
+            We couldn’t complete your identity check today.
           </p>
           <p className="mt-2 text-body-small font-light leading-body text-ink">
-            An operator resolves this manually. Use Check status after the review — your signed
-            acceptance is kept.
+            No payment has been taken.
+          </p>
+          <p className="mt-2 text-body-small font-light leading-body text-ink">
+            {failureNotified
+              ? 'Evolution Stables has been notified and will review what happened.'
+              : 'Evolution Stables could not record the notification yet. Please return to the Marketplace and contact support.'}
           </p>
         </div>
       ) : null}
@@ -114,8 +140,7 @@ export function Step2Kyc({
         <div className="mt-5 rounded-lg border border-border bg-raised p-5">
           <p className="text-body font-medium text-heading">Verification is in progress.</p>
           <p className="mt-2 text-body-small font-light leading-body text-ink">
-            You can leave this page and come back when Stripe has completed the check, then use Check
-            status. Your signed acceptance is kept.
+            Check the retained Stripe session to continue where you left off.
           </p>
         </div>
       ) : null}
@@ -137,9 +162,6 @@ export function Step2Kyc({
           <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
         </div>
       ) : null}
-
-      {/* The single action for this step lives in the journey's sticky footer,
-          so this view never adds a second control for the same state. */}
 
       <p className="mt-4 label-spec text-muted-foreground">
         Encrypted and handled under the NZ Privacy Act 2020.

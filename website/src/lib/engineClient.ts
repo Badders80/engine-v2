@@ -223,7 +223,7 @@ export async function fetchEngineDocuments(
 }
 
 export async function postEngineIdentity(
-  input: { accountId: string; returnUrl: string },
+  input: { accountId: string; returnUrl: string; horseLegalName?: string; stake?: number },
   baseUrl?: string,
 ): Promise<EngineIdentityOutcome> {
   return postEngineJson<EngineIdentityOutcome>(

@@ -235,6 +235,7 @@ export default async function HorsePage({
         fullName: account.fullName,
         legalNameConfirmedAt: account.legalNameConfirmedAt,
         kycVerifiedName: account.kycVerifiedName,
+        kycFailureNotifiedAt: account.kycFailureNotifiedAt,
         kycStatus: account.kycStatus,
       }
     : null

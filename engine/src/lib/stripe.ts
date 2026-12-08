@@ -17,6 +17,13 @@ export type StripeIdentitySessionInput = {
   accountId: string
   email: string
   returnUrl: string
+  horseLegalName?: string
+  stake?: number
+}
+
+export type StripeIdentityLastError = {
+  code: string | null
+  reason: string | null
 }
 
 export type StripeIdentitySession = {
@@ -24,6 +31,19 @@ export type StripeIdentitySession = {
   url: string
   status: 'requires_input' | 'processing' | 'verified' | 'canceled'
   verifiedName?: string | null
+  lastError?: StripeIdentityLastError | null
+}
+
+export function identityLastError(data: Record<string, unknown>): StripeIdentityLastError | null {
+  const error =
+    typeof data.last_error === 'object' && data.last_error !== null
+      ? (data.last_error as Record<string, unknown>)
+      : null
+  if (error === null) return null
+  const code = typeof error.code === 'string' && error.code.trim() !== '' ? error.code.trim() : null
+  const reason =
+    typeof error.reason === 'string' && error.reason.trim() !== '' ? error.reason.trim() : null
+  return code === null && reason === null ? null : { code, reason }
 }
 
 function identityVerifiedName(data: Record<string, unknown>): string | null {
@@ -207,6 +227,12 @@ export function createStripeGatewayFromEnv(
         ['return_url', input.returnUrl],
         ['metadata[account_id]', input.accountId],
         ['metadata[email]', input.email],
+        ...(input.horseLegalName === undefined
+          ? []
+          : ([['metadata[horse_legal_name]', input.horseLegalName]] as [string, string][])),
+        ...(input.stake === undefined
+          ? []
+          : ([['metadata[stake]', String(input.stake)]] as [string, string][])),
         ['options[document][allowed_types][0]', 'driving_license'],
         ['options[document][allowed_types][1]', 'passport'],
         ['options[document][require_live_capture]', 'true'],
@@ -217,6 +243,7 @@ export function createStripeGatewayFromEnv(
         url: String(data.url ?? ''),
         status: (data.status as StripeIdentitySession['status']) ?? 'requires_input',
         verifiedName: null,
+        lastError: identityLastError(data),
       }
     },
 
@@ -231,6 +258,7 @@ export function createStripeGatewayFromEnv(
         url: String(data.url ?? ''),
         status: (data.status as StripeIdentitySession['status']) ?? 'requires_input',
         verifiedName: identityVerifiedName(data),
+        lastError: identityLastError(data),
       }
     },
 

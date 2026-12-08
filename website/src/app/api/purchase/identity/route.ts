@@ -42,6 +42,7 @@ export async function GET(): Promise<NextResponse> {
         kycStatus: account.kycStatus,
         legalNameConfirmed: account.legalNameConfirmedAt !== null,
         kycVerifiedName: account.kycVerifiedName,
+        kycFailureNotifiedAt: account.kycFailureNotifiedAt,
       },
       { status: 200 },
     )
@@ -71,12 +72,22 @@ export async function POST(request: Request): Promise<NextResponse> {
       slug?: unknown
       returnPath?: unknown
       returnUrl?: unknown
+      horseLegalName?: unknown
+      stake?: unknown
     }
     if (body.returnUrl !== undefined) {
       return NextResponse.json({ ok: false, reason: 'returnUrl is no longer accepted' }, { status: 400 })
     }
 
     const slug = typeof body.slug === 'string' && /^[a-z0-9-]+$/.test(body.slug) ? body.slug : ''
+    const horseLegalName =
+      typeof body.horseLegalName === 'string'
+        ? body.horseLegalName.replace(/[\r\n]+/g, ' ').trim().slice(0, 180)
+        : ''
+    const stake =
+      typeof body.stake === 'number' && Number.isFinite(body.stake) && body.stake > 0
+        ? body.stake
+        : undefined
     if (slug === '') {
       return NextResponse.json({ ok: false, reason: 'slug is required' }, { status: 400 })
     }
@@ -93,6 +104,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     const outcome = await postEngineIdentity({
       accountId: account.id,
       returnUrl,
+      ...(horseLegalName === '' ? {} : { horseLegalName }),
+      ...(stake === undefined ? {} : { stake }),
     })
 
     return NextResponse.json({ ok: true, outcome }, { status: 200 })

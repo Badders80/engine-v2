@@ -14,10 +14,20 @@ export async function POST(request: Request): Promise<NextResponse> {
     const body = (await request.json()) as {
       accountId?: unknown
       returnUrl?: unknown
+      horseLegalName?: unknown
+      stake?: unknown
     }
 
     const accountId = typeof body.accountId === 'string' ? body.accountId.trim() : ''
     const returnUrl = typeof body.returnUrl === 'string' ? body.returnUrl.trim() : ''
+    const horseLegalName =
+      typeof body.horseLegalName === 'string'
+        ? body.horseLegalName.replace(/[\r\n]+/g, ' ').trim().slice(0, 180)
+        : ''
+    const stake =
+      typeof body.stake === 'number' && Number.isFinite(body.stake) && body.stake > 0
+        ? body.stake
+        : undefined
 
     if (accountId === '' || returnUrl === '') {
       return NextResponse.json(
@@ -29,7 +39,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     const store = createSupabasePurchaseStore()
     const stripe = createStripeGatewayFromEnv()
     const result = await beginOrConfirmIdentity(
-      { accountId, returnUrl },
+      {
+        accountId,
+        returnUrl,
+        ...(horseLegalName === '' ? {} : { horseLegalName }),
+        ...(stake === undefined ? {} : { stake }),
+      },
       store,
       stripe,
     )

@@ -289,6 +289,21 @@ describe('purchase route refusals happen before the engine call', () => {
     )
   })
 
+  it('forwards sanitized horse and stake context for the founder KYC alert', async () => {
+    const response = await postIdentity(
+      identityRequest({
+        returnPath: '/marketplace/mulan-the-brave?buy=1&view=kyc&stake=0.01',
+        horseLegalName: 'Mulan The Brave\r\nBcc: attacker@example.test',
+        stake: 0.01,
+      }),
+    )
+    expect(response.status).toBe(200)
+    expect(mocks.postEngineIdentity.mock.calls[0][0].horseLegalName).toBe(
+      'Mulan The Brave Bcc: attacker@example.test',
+    )
+    expect(mocks.postEngineIdentity.mock.calls[0][0].stake).toBe(0.01)
+  })
+
   it('builds Identity returnUrl from the exact request origin', async () => {
     const response = await postIdentity(
       identityRequest({ returnPath: '/marketplace/mulan-the-brave/invest?view=kyc&stake=0.5' }),

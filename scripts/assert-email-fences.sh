@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Step 9 email-fence enforcement.
 #
-# Verifies the architectural invariants for the four transactional emails:
-#   1. engine/src/lib/email.ts defines EMAIL_KINDS with the exact four members
-#      ('buyer_sale_written', 'buyer_kyc_failed', 'founder_sale_succeeded',
-#      'founder_our_fault_failure') and no fifth kind.
+# Verifies the architectural invariants for the transactional emails:
+#   1. engine/src/lib/email.ts defines EMAIL_KINDS with the exact five approved
+#      members and no unapproved kind.
 #   2. engine/src/lib/email.ts includes the canonical MyStable URL
 #      (https://www.evolutionstables.nz/mystable) and zero bare-apex URLs.
 #   3. Zero Gmail SMTP usage (smtp.gmail.com, nodemailer) in engine/src/ or website/src/.
@@ -25,20 +24,21 @@ no() { printf '  %sFAIL%s %s\n' "$RED" "$OFF" "$1"; fail=1; }
 
 printf '%semail fences — engine/ & website/%s\n' "$DIM" "$OFF"
 
-# 1. Exact four EMAIL_KINDS members in engine/src/lib/email.ts, and no fifth kind
+# 1. Exact five EMAIL_KINDS members in engine/src/lib/email.ts, and no sixth kind
 if [ ! -f "$EMAIL_LIB" ]; then
   no 'engine/src/lib/email.ts is missing'
 else
   kinds_block="$(awk '/export const EMAIL_KINDS = \[/,/\] as const/' "$EMAIL_LIB")"
   kind_count="$(printf '%s\n' "$kinds_block" | grep -cE "^[[:space:]]*'[a-z_]+',$" || true)"
-  if [ "$kind_count" -eq 4 ] \
+  if [ "$kind_count" -eq 5 ] \
     && printf '%s\n' "$kinds_block" | grep -q "'buyer_sale_written'" \
     && printf '%s\n' "$kinds_block" | grep -q "'buyer_kyc_failed'" \
     && printf '%s\n' "$kinds_block" | grep -q "'founder_sale_succeeded'" \
+    && printf '%s\n' "$kinds_block" | grep -q "'founder_kyc_failed'" \
     && printf '%s\n' "$kinds_block" | grep -q "'founder_our_fault_failure'"; then
-    ok 'EMAIL_KINDS contains the exact four email kinds and no fifth kind'
+    ok 'EMAIL_KINDS contains the exact five approved email kinds and no sixth kind'
   else
-    no "EMAIL_KINDS must contain the exact 4 kinds (found count=$kind_count)"
+    no "EMAIL_KINDS must contain the exact 5 approved kinds (found count=$kind_count)"
   fi
 fi
 

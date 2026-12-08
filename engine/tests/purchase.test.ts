@@ -80,13 +80,22 @@ async function baseSaveInput(
 
 function fakeStripe(): StripeGateway & {
   identityCalls: number
+  identityRetrievals: number
   checkoutCalls: number
+  lastIdentityInput: StripeGateway['createIdentitySession'] extends (
+    input: infer Input,
+  ) => unknown
+    ? Input | null
+    : null
 } {
   const gateway = {
     identityCalls: 0,
+    identityRetrievals: 0,
     checkoutCalls: 0,
-    async createIdentitySession(input: { accountId: string; email: string; returnUrl: string }) {
+    lastIdentityInput: null as Parameters<StripeGateway['createIdentitySession']>[0] | null,
+    async createIdentitySession(input: Parameters<StripeGateway['createIdentitySession']>[0]) {
       gateway.identityCalls += 1
+      gateway.lastIdentityInput = input
       return {
         id: `vs_test_${input.accountId}`,
         url: `https://verify.stripe.com/start/vs_test_${input.accountId}`,
@@ -94,10 +103,12 @@ function fakeStripe(): StripeGateway & {
       }
     },
     async retrieveIdentitySession(sessionId: string) {
+      gateway.identityRetrievals += 1
       return {
         id: sessionId,
         url: `https://verify.stripe.com/start/${sessionId}`,
-        status: 'verified' as const,
+        status: 'requires_input' as const,
+        verifiedName: null,
       }
     },
     async createCheckoutSession(input: { dslId: string; stake: number; amountNzd: number }) {
@@ -282,18 +293,22 @@ describe('Step 8a — Identity and Checkout gates', () => {
       {
         accountId: account.id,
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
+        horseLegalName: 'Lady Ketchikan',
+        stake: 0.01,
       },
       store,
       stripe,
     )
     expect(startRes.ok).toBe(true)
+    expect(stripe.lastIdentityInput?.horseLegalName).toBe('Lady Ketchikan')
+    expect(stripe.lastIdentityInput?.stake).toBe(0.01)
     if (startRes.ok) {
       expect(startRes.value.status).toBe('verification_required')
     }
     expect(stripe.identityCalls).toBe(1)
     expect((await store.findAccountById(account.id))?.kycStatus).toBe('pending')
 
-    // 1b. Pending blocks progression to Checkout without opening another Identity session
+    // 1b. Pending resumes the retained session without creating a second one.
     const pendingRes = await beginOrConfirmIdentity(
       {
         accountId: account.id,
@@ -302,8 +317,15 @@ describe('Step 8a — Identity and Checkout gates', () => {
       store,
       stripe,
     )
-    expect(pendingRes.ok).toBe(false)
+    expect(pendingRes.ok).toBe(true)
+    if (pendingRes.ok && pendingRes.value.status === 'verification_required') {
+      expect(pendingRes.value.verificationSessionId).toBe('vs_test_acc-kyc')
+    }
     expect(stripe.identityCalls).toBe(1)
+    expect(stripe.identityRetrievals).toBe(1)
+    expect((await store.findAccountById(account.id))?.stripeIdentitySessionId).toBe(
+      'vs_test_acc-kyc',
+    )
 
     // 2. Verified skips Stripe Identity and exposes the verified legal name
     await store.updateAccountKycStatus(account.id, 'verified', 'Wiremu Kingi')
@@ -336,7 +358,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
     expect(stripe.identityCalls).toBe(2)
     expect((await store.findAccountById(account.id))?.kycStatus).toBe('pending')
 
-    // 3. Failed stops the sale
+    // 3. A recoverable failure can retrieve a fresh URL from the retained session.
     await store.updateAccountKycStatus(account.id, 'failed')
     const failed = await beginOrConfirmIdentity(
       {
@@ -346,7 +368,9 @@ describe('Step 8a — Identity and Checkout gates', () => {
       store,
       stripe,
     )
-    expect(failed.ok).toBe(false)
+    expect(failed.ok).toBe(true)
+    if (failed.ok) expect(failed.value.status).toBe('verification_required')
+    expect(stripe.identityRetrievals).toBe(2)
   })
 
   it('blocks Checkout unless kycStatus is verified, and writes no sale row on session creation', async () => {

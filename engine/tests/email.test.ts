@@ -1,16 +1,16 @@
 /**
- * Hermetic tests for Step 9 — the four transactional emails (`engine/src/lib/email.ts`)
+ * Hermetic tests for Step 9 — the transactional emails (`engine/src/lib/email.ts`)
  * and their wiring in `openCheckoutSession` and `recordWebhookEvent` (`engine/src/lib/purchase.ts`).
  *
  * Covers the locked 29-item Step 9 checklist:
- *   - Closed four-kind union (`EMAIL_KINDS`) and runtime rejection of any fifth kind
+ *   - Closed five-kind union (`EMAIL_KINDS`) and runtime rejection of an unknown kind
  *   - `buildBuyerSaleWrittenEmail` recipient (`sale.email`), stake, amount, and canonical MyStable URL
  *   - `buildBuyerKycFailedEmail` recipient (`account.email`)
  *   - `buildFounderSaleSucceededEmail` recipient (`sender.founderEmail`) and full sale facts
  *   - `buildFounderOurFaultFailureEmail` recipient (`sender.founderEmail`), `stage`, and `reason`
  *   - New `checkout.session.completed` (`idempotentReplay === false`) sends `buyer_sale_written` + `founder_sale_succeeded`
  *   - Replayed `checkout.session.completed` (`idempotentReplay === true`) sends zero emails
- *   - `identity.verification_session.requires_input` and `canceled` flip KYC to `'failed'` and send `buyer_kyc_failed`
+ *   - `requires_input` stores the provider reason and alerts buyer + founder; `canceled` resets KYC without a failure alert
  *   - `payment_intent.payment_failed` and `checkout.session.expired` write no `sales` row and send zero emails
  *   - `stripe.createCheckoutSession` failure in `openCheckoutSession` sends `founder_our_fault_failure` (`stage: 'checkout'`) and writes no `sales` row
  *   - Buyer-fault validation rejections in `openCheckoutSession` send zero founder emails
@@ -23,6 +23,7 @@ import { saveDsl, type SaveDslInput } from '../src/lib/dsl'
 import {
   buildBuyerKycFailedEmail,
   buildBuyerSaleWrittenEmail,
+  buildFounderKycFailedEmail,
   buildFounderOurFaultFailureEmail,
   buildFounderSaleSucceededEmail,
   createEmailSenderFromEnv,
@@ -98,14 +99,15 @@ async function seedStore(): Promise<{
 
 
 describe('Step 9 — EMAIL_KINDS and pure builders', () => {
-  it('defines the exact four EMAIL_KINDS and rejects any fifth kind at runtime', async () => {
+  it('defines the exact EMAIL_KINDS and rejects any unknown kind at runtime', async () => {
     expect(EMAIL_KINDS).toEqual([
       'buyer_sale_written',
       'buyer_kyc_failed',
       'founder_sale_succeeded',
+      'founder_kyc_failed',
       'founder_our_fault_failure',
     ])
-    expect(EMAIL_KINDS).toHaveLength(4)
+    expect(EMAIL_KINDS).toHaveLength(5)
 
     const sender = createInMemoryEmailSender('alex@evolutionstables.nz')
     await expect(
@@ -117,7 +119,7 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
     expect(sender.sent).toHaveLength(0)
   })
 
-  it('builds all four messages with exact recipients and required fields', async () => {
+  it('builds all five messages with exact recipients and required fields', async () => {
     const sender = createInMemoryEmailSender('alex@evolutionstables.nz')
     const sale = {
       id: 'sale-1',
@@ -159,6 +161,10 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
       fullName: 'Aroha Williams',
       email: 'aroha@example.co.nz',
       kycStatus: 'failed' as const,
+      stripeIdentitySessionId: null,
+      kycLastErrorCode: null,
+      kycLastErrorReason: null,
+      kycFailureNotifiedAt: null,
       createdAt: '2026-10-21T00:00:00.000Z',
     }
 
@@ -177,6 +183,23 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
     expect(buyerKyc.kind).toBe('buyer_kyc_failed')
     expect(buyerKyc.to).toBe('aroha@example.co.nz')
     expect(buyerKyc.text).toContain('Aroha Williams')
+
+    const founderKyc = buildFounderKycFailedEmail(
+      {
+        account,
+        horseLegalName: 'Lady Ketchikan',
+        stake: '5',
+        identitySessionId: 'vs_kyc_email_1',
+        errorCode: 'document_expired',
+        errorReason: 'The document is expired.',
+      },
+      sender,
+    )
+    expect(founderKyc.kind).toBe('founder_kyc_failed')
+    expect(founderKyc.to).toBe('alex@evolutionstables.nz')
+    expect(founderKyc.text).toContain('Lady Ketchikan')
+    expect(founderKyc.text).toContain('vs_kyc_email_1')
+    expect(founderKyc.text).toContain('document_expired')
 
     const founderSale = buildFounderSaleSucceededEmail(
       { sale, horseLegalName: 'Lady Ketchikan' },
@@ -348,27 +371,62 @@ describe('Step 9 — webhook email triggers and silence guarantees', () => {
     expect(await store.findSaleByStripeSessionId('cs_step9_email_down')).not.toBeNull()
   })
 
-  it('updates account KYC status to failed and sends buyer_kyc_failed on requires_input and canceled', async () => {
+  it('records requires_input and alerts the founder, while canceled resets without a failure alert', async () => {
     const { store, accountId } = await seedStore()
     const sender = createInMemoryEmailSender('alex@evolutionstables.nz')
 
-    await store.updateAccountKycStatus(accountId, 'pending')
+    await store.recordAccountKycOutcome(accountId, {
+      kycStatus: 'pending',
+      stripeIdentitySessionId: 'vs_kyc_1',
+    })
     const requiresInput = await recordWebhookEvent(
       {
         id: 'evt_kyc_req_input',
         type: 'identity.verification_session.requires_input',
-        data: { object: { id: 'vs_kyc_1', metadata: { account_id: accountId } } },
+        data: {
+          object: {
+            id: 'vs_kyc_1',
+            metadata: {
+              account_id: accountId,
+              horse_legal_name: 'Lady Ketchikan',
+              stake: '5',
+            },
+            last_error: {
+              code: 'document_unverified_other',
+              reason: 'The document could not be verified.',
+            },
+          },
+        },
       },
       store,
       sender,
     )
     expect(requiresInput.ok).toBe(true)
-    expect((await store.findAccountById(accountId))?.kycStatus).toBe('failed')
-    expect(sender.sent).toHaveLength(1)
-    expect(sender.sent[0].kind).toBe('buyer_kyc_failed')
-    expect(sender.sent[0].to).toBe('aroha@example.co.nz')
+    const failed = await store.findAccountById(accountId)
+    expect(failed?.kycStatus).toBe('failed')
+    expect(failed?.stripeIdentitySessionId).toBe('vs_kyc_1')
+    expect(failed?.kycLastErrorCode).toBe('document_unverified_other')
+    expect(failed?.kycLastErrorReason).toBe('The document could not be verified.')
+    expect(failed?.kycFailureNotifiedAt).not.toBeNull()
+    expect(sender.sent).toHaveLength(2)
+    expect(sender.sent[0].kind).toBe('founder_kyc_failed')
+    expect(sender.sent[0].to).toBe('alex@evolutionstables.nz')
+    expect(sender.sent[1].kind).toBe('buyer_kyc_failed')
+    expect(sender.sent[1].to).toBe('aroha@example.co.nz')
+    expect(sender.sent[1].text).toContain('Evolution Stables has been notified')
+    expect(sender.sent[0].to).toBe('alex@evolutionstables.nz')
+    expect(sender.sent[0].text).toContain('Aroha Williams')
+    expect(sender.sent[0].text).toContain('aroha@example.co.nz')
+    expect(sender.sent[0].text).toContain('Lady Ketchikan')
+    expect(sender.sent[0].text).toContain('5%')
+    expect(sender.sent[0].text).toContain('vs_kyc_1')
+    expect(sender.sent[0].text).toContain('document_unverified_other')
+    expect(sender.sent[0].text).toContain('The document could not be verified.')
 
-    await store.updateAccountKycStatus(accountId, 'pending')
+    await store.recordAccountKycOutcome(accountId, {
+      kycStatus: 'pending',
+      stripeIdentitySessionId: 'vs_kyc_2',
+    })
     const canceled = await recordWebhookEvent(
       {
         id: 'evt_kyc_canceled',
@@ -379,10 +437,10 @@ describe('Step 9 — webhook email triggers and silence guarantees', () => {
       sender,
     )
     expect(canceled.ok).toBe(true)
-    expect((await store.findAccountById(accountId))?.kycStatus).toBe('failed')
+    const reset = await store.findAccountById(accountId)
+    expect(reset?.kycStatus).toBe('unverified')
+    expect(reset?.stripeIdentitySessionId).toBeNull()
     expect(sender.sent).toHaveLength(2)
-    expect(sender.sent[1].kind).toBe('buyer_kyc_failed')
-    expect(sender.sent[1].to).toBe('aroha@example.co.nz')
   })
 
   it('writes no sale row and sends zero emails on payment_intent.payment_failed and checkout.session.expired', async () => {

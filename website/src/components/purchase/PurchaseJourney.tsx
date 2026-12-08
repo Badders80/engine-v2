@@ -200,6 +200,7 @@ export type PurchaseAccountSummary = {
   fullName: string
   legalNameConfirmedAt: string | null
   kycVerifiedName: string | null
+  kycFailureNotifiedAt: string | null
   kycStatus: AccountKycSummary
 }
 
@@ -489,7 +490,12 @@ export function PurchaseJourney({
       : fallback
   })
   const [account, setAccount] = useState(accountSummary)
+  const [identityConfirmed, setIdentityConfirmed] = useState(false)
   const [sessionId] = useState<string | null>(initialSessionId ?? null)
+
+  useEffect(() => {
+    setIdentityConfirmed(false)
+  }, [account?.id, account?.kycVerifiedName, preview.horse.slug])
   // — Slice 09G: the settlement read. A checkout session with no sale row yet
   // is pending and never owned.
   const [settlementState, setSettlementState] = useState<
@@ -717,6 +723,8 @@ export function PurchaseJourney({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           slug: preview.horse.slug,
+          horseLegalName: preview.horse.legalName,
+          stake: quote.stake,
           // Identity precedes document acceptance. Stripe's verified legal name
           // becomes the authority used to compile and sign the pack.
           returnPath: purchaseStatePath('kyc', quote.stake),
@@ -846,38 +854,6 @@ export function PurchaseJourney({
       setCheckoutMessage('checkout could not open right now')
     } finally {
       setCheckoutBusy(false)
-    }
-  }
-
-  async function recheckIdentity() {
-    if (identityBusy) return
-    setIdentityBusy(true)
-    try {
-      const response = await fetch('/api/purchase/identity', { method: 'GET', cache: 'no-store' })
-      const data = (await response.json().catch(() => null)) as {
-        ok?: boolean
-        kycStatus?: AccountKycSummary
-        kycVerifiedName?: string | null
-      } | null
-      if (!response.ok || !data || data.ok !== true || typeof data.kycStatus !== 'string') return
-      setKycOverride(data.kycStatus as AccountKycSummary)
-      if (data.kycStatus === 'verified') setIdentitySession(null)
-      setAccount((previous) =>
-        previous === null
-          ? previous
-          : {
-              ...previous,
-              kycStatus: data.kycStatus as AccountKycSummary,
-              kycVerifiedName:
-                typeof data.kycVerifiedName === 'string' || data.kycVerifiedName === null
-                  ? data.kycVerifiedName
-                  : previous.kycVerifiedName,
-            },
-      )
-    } catch {
-      // The current display keeps the last known status; the buyer can retry.
-    } finally {
-      setIdentityBusy(false)
     }
   }
 
@@ -1236,8 +1212,21 @@ export function PurchaseJourney({
       if (kycState === 'required') {
         return { label: 'Start identity verification', onClick: startIdentity, href: null, disabled: identityBusy }
       }
-      if (kycState === 'verification-pending' || kycState === 'failed') {
-        return { label: 'Check status', onClick: recheckIdentity, href: null, disabled: identityBusy }
+      if (kycState === 'verification-pending') {
+        return {
+          label: 'Check status',
+          onClick: startIdentity,
+          href: null,
+          disabled: identityBusy,
+        }
+      }
+      if (kycState === 'failed') {
+        return {
+          label: 'Return to Marketplace',
+          onClick: null,
+          href: `/marketplace/${preview.horse.slug}`,
+          disabled: false,
+        }
       }
       if (!nameReady) {
         return {
@@ -1247,7 +1236,12 @@ export function PurchaseJourney({
           disabled: identityBusy,
         }
       }
-      return { label: 'Continue to legal documents', onClick: () => setView('accept'), href: null, disabled: false }
+      return {
+        label: `Continue as ${confirmedFullName}`,
+        onClick: () => setView('accept'),
+        href: null,
+        disabled: !identityConfirmed,
+      }
     }
     if (stage === 'accept') {
       if (!nameReady) {
@@ -1524,6 +1518,9 @@ export function PurchaseJourney({
                     verificationSessionId={identitySession?.sessionId ?? null}
                     documentsMessage={documentsMessage}
                     legalName={account?.kycVerifiedName ?? null}
+                    failureNotified={previewMode || Boolean(account?.kycFailureNotifiedAt)}
+                    identityConfirmed={identityConfirmed}
+                    onIdentityConfirmed={setIdentityConfirmed}
                   />
                 ) : null}
               </div>

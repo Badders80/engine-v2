@@ -1,5 +1,5 @@
 /**
- * The four transactional emails sent by the engine, and no others.
+ * The transactional emails sent by the engine, and no others.
  * PLAN.md step 9 (`OUTCOME.md:74`, `PLAN.md:234-238`, `:317`, `:343`,
  * `engine/OPERATIONS.md:195-204`).
  *
@@ -7,7 +7,9 @@
  *   1. `buyer_sale_written`        — to the buyer (`sale.email`), with stake, amount, and MyStable link
  *   2. `buyer_kyc_failed`          — to the buyer (`account.email`) when Stripe Identity fails/cancels
  *   3. `founder_sale_succeeded`    — to the founder (`sender.founderEmail`) when a new sale is written
- *   4. `founder_our_fault_failure` — to the founder (`sender.founderEmail`) when checkout or webhook
+ *   4. `founder_kyc_failed`        — to the founder (`sender.founderEmail`) with the KYC lead,
+ *                                    provider reference and failure reason
+ *   5. `founder_our_fault_failure` — to the founder (`sender.founderEmail`) when checkout or webhook
  *                                    fails for a reason that is ours (never on card decline,
  *                                    expired checkout, or buyer validation rejection)
  *
@@ -21,6 +23,7 @@ export const EMAIL_KINDS = [
   'buyer_sale_written',
   'buyer_kyc_failed',
   'founder_sale_succeeded',
+  'founder_kyc_failed',
   'founder_our_fault_failure',
 ] as const
 
@@ -63,6 +66,15 @@ export type EmailDispatchInput =
       kind: 'founder_sale_succeeded'
       sale: SaleRow
       horseLegalName: string
+    }
+  | {
+      kind: 'founder_kyc_failed'
+      account: AccountRow
+      horseLegalName: string
+      stake: string
+      identitySessionId: string
+      errorCode: string | null
+      errorReason: string | null
     }
   | {
       kind: 'founder_our_fault_failure'
@@ -110,6 +122,42 @@ export function buildBuyerKycFailedEmail(input: { account: AccountRow }): EmailM
       '',
       'We could not complete your identity verification with your New Zealand driver licence or passport.',
       'Your purchase has not proceeded to payment and no charge has been made.',
+      'Evolution Stables has been notified and will review what happened.',
+    ].join('\n'),
+  }
+}
+
+export function buildFounderKycFailedEmail(
+  input: {
+    account: AccountRow
+    horseLegalName: string
+    stake: string
+    identitySessionId: string
+    errorCode: string | null
+    errorReason: string | null
+  },
+  sender: EmailSender,
+): EmailMessage {
+  const to = requireEmailAddress(sender.founderEmail, 'sender.founderEmail')
+  const sessionUrl = input.identitySessionId
+    ? `https://dashboard.stripe.com/identity/verification-sessions/${encodeURIComponent(input.identitySessionId)}`
+    : 'not captured'
+  return {
+    kind: 'founder_kyc_failed',
+    to,
+    subject: `KYC review needed — ${input.account.fullName}`,
+    text: [
+      'Stage: KYC',
+      `Investor: ${input.account.fullName} <${input.account.email}>`,
+      `Account ID: ${input.account.id}`,
+      `Horse: ${input.horseLegalName || 'not captured'}`,
+      `Stake: ${input.stake ? (input.stake.endsWith('%') ? input.stake : `${input.stake}%`) : 'not captured'}`,
+      `Stripe Identity session: ${input.identitySessionId || 'not captured'}`,
+      `Stripe error code: ${input.errorCode ?? 'not provided'}`,
+      `Stripe reason: ${input.errorReason ?? 'not provided'}`,
+      `Stripe review: ${sessionUrl}`,
+      'No identity document, image or selfie data is included in this email.',
+      'Follow-up and any manual KYC decision are outside the product flow.',
     ].join('\n'),
   }
 }
@@ -157,7 +205,7 @@ export async function sendEngineEmail(
   const rawKind = (input as { kind: string }).kind
   if (!(EMAIL_KINDS as readonly string[]).includes(rawKind)) {
     throw new Error(
-      `Refusing to send unrecognised email kind '${rawKind}'; only the four EMAIL_KINDS are permitted`,
+      `Refusing to send unrecognised email kind '${rawKind}'; only the five EMAIL_KINDS are permitted`,
     )
   }
 
@@ -175,6 +223,19 @@ export async function sendEngineEmail(
     case 'founder_sale_succeeded':
       message = buildFounderSaleSucceededEmail(
         { sale: input.sale, horseLegalName: input.horseLegalName },
+        sender,
+      )
+      break
+    case 'founder_kyc_failed':
+      message = buildFounderKycFailedEmail(
+        {
+          account: input.account,
+          horseLegalName: input.horseLegalName,
+          stake: input.stake,
+          identitySessionId: input.identitySessionId,
+          errorCode: input.errorCode,
+          errorReason: input.errorReason,
+        },
         sender,
       )
       break

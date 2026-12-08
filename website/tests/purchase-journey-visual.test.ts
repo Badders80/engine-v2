@@ -308,6 +308,23 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
     expect(journey).not.toContain('window.location.assign(data.outcome.verificationUrl)')
   })
 
+  it('confirms a returning KYC legal name before documents unlock', () => {
+    expect(step3).toContain('I confirm I am {legalName}')
+    expect(step3).toContain('identityConfirmed')
+    expect(journey).toContain('const [identityConfirmed, setIdentityConfirmed]')
+    expect(journey).toContain("label: `Continue as ${confirmedFullName}`")
+    expect(journey).toContain('disabled: !identityConfirmed')
+  })
+
+  it('keeps the provider failure honest and returns the buyer to the marketplace', () => {
+    expect(step3).not.toContain('An operator resolves this manually')
+    expect(step3).toContain('Evolution Stables has been notified')
+    expect(journey).toContain("label: 'Return to Marketplace'")
+    expect(journey).toContain('href: `/marketplace/${preview.horse.slug}`')
+    expect(journey).toContain('horseLegalName: preview.horse.legalName')
+    expect(journey).toContain('stake: quote.stake')
+  })
+
   it('returns the identity to view=kyc with the stake and the modal context', () => {
     expect(journey).toContain("purchaseStatePath('kyc'")
     const retiredVerifyView = ['view', 'verify'].join('=')
@@ -320,7 +337,7 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
     expect(journey).toContain('ACCEPTANCE_TTL_MS')
     expect(journey).toContain('parsed.accountId !== matching.accountId')
     expect(journey).toContain('allDeclarationsMatched')
-    expect(journey).toContain("label: 'Continue to legal documents'")
+    expect(journey).toContain('label: `Continue as ${confirmedFullName}`')
     expect(journey).toContain("onClick: () => setView('accept')")
     // The step's own Back row is gone; the sheet header owns the way back.
     expect(journey).toContain('function goBack()')

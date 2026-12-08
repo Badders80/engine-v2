@@ -120,6 +120,7 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
     fullName: string
     legalNameConfirmedAt: string | null
     kycVerifiedName: string | null
+    kycFailureNotifiedAt: string | null
     kycStatus: KycStatus
   } | null = null
   if (signedIn) {
@@ -133,6 +134,7 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
         fullName: account.fullName,
         legalNameConfirmedAt: isLegalNameConfirmed ? account.legalNameConfirmedAt : null,
         kycVerifiedName: account.kycVerifiedName,
+        kycFailureNotifiedAt: account.kycFailureNotifiedAt,
         kycStatus: account.kycStatus as KycStatus,
       }
     }
@@ -144,6 +146,7 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
       fullName: 'Aroha Williams',
       legalNameConfirmedAt: '2026-12-03T00:00:00Z',
       kycVerifiedName: 'Aroha Williams',
+      kycFailureNotifiedAt: null,
       kycStatus: 'verified',
     }
   }

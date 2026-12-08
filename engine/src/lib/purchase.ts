@@ -44,7 +44,7 @@ import {
   validateStake,
 } from './pricing'
 import type { AccountRow, CheckoutSessionRow, PurchaseStore, SaleRow } from './purchaseStore'
-import type { StripeGateway, StripeWebhookEvent } from './stripe'
+import { identityLastError, type StripeGateway, type StripeWebhookEvent } from './stripe'
 import { termMonthsBetween } from './term'
 
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: string }
@@ -423,20 +423,18 @@ export type IdentityStepOutcome =
   | { status: 'verification_required'; verificationSessionId: string; verificationUrl: string }
 
 export async function beginOrConfirmIdentity(
-  input: { accountId: string; returnUrl: string },
+  input: {
+    accountId: string
+    returnUrl: string
+    horseLegalName?: string
+    stake?: number
+  },
   store: PurchaseStore,
   stripe: StripeGateway,
 ): Promise<Result<IdentityStepOutcome>> {
   const account = await store.findAccountById(input.accountId)
   if (account === null) {
     return { ok: false, reason: `account ${input.accountId} does not exist` }
-  }
-
-  if (account.kycStatus === 'failed' || account.kycStatus === 'pending') {
-    return {
-      ok: false,
-      reason: `identity verification is ${account.kycStatus}; this purchase cannot proceed`,
-    }
   }
 
   if (account.kycStatus === 'verified') {
@@ -447,7 +445,7 @@ export async function beginOrConfirmIdentity(
         value: {
           status: 'verified',
           legalName,
-          stripeIdentityId: null,
+          stripeIdentityId: account.stripeIdentitySessionId,
         },
       }
     }
@@ -456,13 +454,62 @@ export async function beginOrConfirmIdentity(
     // remain closed until Stripe returns a legal name.
   }
 
+  if (
+    (account.kycStatus === 'pending' || account.kycStatus === 'failed') &&
+    account.stripeIdentitySessionId !== null
+  ) {
+    const session = await stripe.retrieveIdentitySession(account.stripeIdentitySessionId)
+    if (session.status === 'verified') {
+      const legalName = session.verifiedName ?? null
+      const updated = await store.recordAccountKycOutcome(account.id, {
+        kycStatus: 'verified',
+        kycVerifiedName: legalName,
+        stripeIdentitySessionId: session.id,
+        kycLastErrorCode: null,
+        kycLastErrorReason: null,
+        kycFailureNotifiedAt: null,
+      })
+      return {
+        ok: true,
+        value: {
+          status: 'verified',
+          legalName: verifiedLegalName(updated),
+          stripeIdentityId: session.id,
+        },
+      }
+    }
+    if (session.status === 'requires_input' || session.status === 'processing') {
+      await store.recordAccountKycOutcome(account.id, {
+        kycStatus: 'pending',
+        stripeIdentitySessionId: session.id,
+      })
+      return {
+        ok: true,
+        value: {
+          status: 'verification_required',
+          verificationSessionId: session.id,
+          verificationUrl: session.url,
+        },
+      }
+    }
+    // A cancelled session cannot be resumed. Fall through to a fresh session.
+  }
+
   const session = await stripe.createIdentitySession({
     accountId: account.id,
     email: account.email,
     returnUrl: input.returnUrl,
+    horseLegalName: input.horseLegalName,
+    stake: input.stake,
   })
 
-  await store.updateAccountKycStatus(account.id, 'pending')
+  await store.recordAccountKycOutcome(account.id, {
+    kycStatus: 'pending',
+    stripeIdentitySessionId: session.id,
+    kycLastErrorCode: null,
+    kycLastErrorReason: null,
+    kycFailureNotifiedAt: null,
+  })
 
   return {
     ok: true,
@@ -753,11 +800,14 @@ export async function recordWebhookEvent(
           )
         }
       }
-      const updated = await store.updateAccountKycStatus(
-        accountId,
-        'verified',
-        verifiedName === null ? undefined : verifiedName,
-      )
+      const updated = await store.recordAccountKycOutcome(accountId, {
+        kycStatus: 'verified',
+        kycVerifiedName: verifiedName,
+        ...(sessionId === '' ? {} : { stripeIdentitySessionId: sessionId }),
+        kycLastErrorCode: null,
+        kycLastErrorReason: null,
+        kycFailureNotifiedAt: null,
+      })
       return {
         ok: true,
         value: { action: 'kyc_updated', accountId: updated.id, kycStatus: updated.kycStatus },
@@ -769,29 +819,100 @@ export async function recordWebhookEvent(
     }
   }
 
-  if (
-    event.type === 'identity.verification_session.requires_input' ||
-    event.type === 'identity.verification_session.canceled'
-  ) {
+  if (event.type === 'identity.verification_session.processing') {
     const accountId = metadataString(metadata, 'account_id')
     if (accountId === '') {
       return failWebhook('identity event is missing metadata.account_id')
     }
+    const sessionId = typeof obj.id === 'string' ? obj.id.trim() : ''
+    try {
+      const updated = await store.recordAccountKycOutcome(accountId, {
+        kycStatus: 'pending',
+        ...(sessionId === '' ? {} : { stripeIdentitySessionId: sessionId }),
+      })
+      return {
+        ok: true,
+        value: { action: 'kyc_updated', accountId: updated.id, kycStatus: updated.kycStatus },
+      }
+    } catch (error) {
+      return failWebhook(
+        error instanceof Error ? error.message : 'failed to update processing KYC status',
+      )
+    }
+  }
+
+  if (event.type === 'identity.verification_session.canceled') {
+    const accountId = metadataString(metadata, 'account_id')
+    if (accountId === '') {
+      return failWebhook('identity event is missing metadata.account_id')
+    }
+    try {
+      const updated = await store.recordAccountKycOutcome(accountId, {
+        kycStatus: 'unverified',
+        stripeIdentitySessionId: null,
+        kycLastErrorCode: null,
+        kycLastErrorReason: null,
+        kycFailureNotifiedAt: null,
+      })
+      return {
+        ok: true,
+        value: { action: 'kyc_updated', accountId: updated.id, kycStatus: updated.kycStatus },
+      }
+    } catch (error) {
+      return failWebhook(
+        error instanceof Error ? error.message : 'failed to reset canceled KYC status',
+      )
+    }
+  }
+
+  if (event.type === 'identity.verification_session.requires_input') {
+    const accountId = metadataString(metadata, 'account_id')
+    if (accountId === '') {
+      return failWebhook('identity event is missing metadata.account_id')
+    }
+    const sessionId = typeof obj.id === 'string' ? obj.id.trim() : ''
+    const lastError = identityLastError(obj)
     let updated: AccountRow
     try {
-      updated = await store.updateAccountKycStatus(accountId, 'failed')
+      updated = await store.recordAccountKycOutcome(accountId, {
+        kycStatus: 'failed',
+        ...(sessionId === '' ? {} : { stripeIdentitySessionId: sessionId }),
+        kycLastErrorCode: lastError?.code ?? null,
+        kycLastErrorReason: lastError?.reason ?? null,
+        kycFailureNotifiedAt: null,
+      })
     } catch (error) {
       return failWebhook(
         error instanceof Error ? error.message : 'failed to update failed KYC status',
       )
     }
-    await sendEngineEmail(
-      {
-        kind: 'buyer_kyc_failed',
-        account: updated,
-      },
-      emailSender,
-    )
+
+    if (updated.kycFailureNotifiedAt === null) {
+      try {
+        await sendEngineEmail(
+          {
+            kind: 'founder_kyc_failed',
+            account: updated,
+            horseLegalName: metadataString(metadata, 'horse_legal_name'),
+            stake: metadataString(metadata, 'stake'),
+            identitySessionId: sessionId,
+            errorCode: lastError?.code ?? null,
+            errorReason: lastError?.reason ?? null,
+          },
+          emailSender,
+        )
+        await sendEngineEmail({ kind: 'buyer_kyc_failed', account: updated }, emailSender)
+        updated = await store.recordAccountKycOutcome(accountId, {
+          kycStatus: 'failed',
+          kycFailureNotifiedAt: new Date().toISOString(),
+        })
+      } catch (error) {
+        return failWebhook(
+          error instanceof Error ? error.message : 'failed to send KYC failure notifications',
+        )
+      }
+    }
+
     return {
       ok: true,
       value: { action: 'kyc_updated', accountId: updated.id, kycStatus: updated.kycStatus },

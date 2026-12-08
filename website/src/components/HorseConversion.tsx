@@ -69,57 +69,48 @@ export function HorseOfferRail({
         {comingSoon ? offer.horseName : offer.price ? 'Own The Experience' : 'Campaign completed'}
       </h2>
 
-      <div className="mt-7 space-y-6">
-        {comingSoon ? (
-          <div aria-label="Pricing and return to be announced">
-            <p className="label-spec text-spot-mint">Price</p>
-            <div aria-hidden="true" className="mt-1 select-none opacity-60 blur-[1px]">
-              <p className="font-mono text-section-heading font-light leading-none tracking-tight text-heading">
-                TBC
-              </p>
-              <p className="mt-1.5 text-body-small font-light text-muted-foreground">per month</p>
-              <p className="mt-1.5 text-body-small font-light text-muted-foreground">per 1.0%</p>
-              <p className="mt-6 label-spec text-spot-mint">Return</p>
+      {comingSoon ? (
+        <p className="mt-5 text-body-small font-light leading-body text-muted-foreground">
+          This horse is on the stable list ahead of the offer. Leave your email and we will send
+          the campaign details when they open.
+        </p>
+      ) : (
+        <div className="mt-7 space-y-6">
+          {offer.price ? (
+            <div>
+              <p className="label-spec text-spot-mint">Price</p>
               <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
-                TBC
+                {offer.price}
+                <span className="ml-2 text-body-small font-light text-muted-foreground">
+                  {offer.priceUnit}
+                </span>
+              </p>
+              <p className="mt-1.5 text-body-small font-light text-muted-foreground">
+                {offer.priceBasis}
               </p>
             </div>
-            <p className="sr-only">Price TBC. Return TBC. Both will be announced when the offer opens.</p>
-          </div>
-        ) : offer.price ? (
-          <div>
-            <p className="label-spec text-spot-mint">Price</p>
-            <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
-              {offer.price}
-              <span className="ml-2 text-body-small font-light text-muted-foreground">
-                {offer.priceUnit}
-              </span>
-            </p>
-            <p className="mt-1.5 text-body-small font-light text-muted-foreground">
-              {offer.priceBasis}
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-md border border-border bg-canvas p-4">
-            <p className="text-body-small font-medium text-heading">Historical completed record</p>
-            <p className="mt-1.5 text-body-small font-light leading-body text-muted-foreground">
-              This campaign has concluded. No ownership stake is available.
-            </p>
-          </div>
-        )}
+          ) : (
+            <div className="rounded-md border border-border bg-canvas p-4">
+              <p className="text-body-small font-medium text-heading">Historical completed record</p>
+              <p className="mt-1.5 text-body-small font-light leading-body text-muted-foreground">
+                This campaign has concluded. No ownership stake is available.
+              </p>
+            </div>
+          )}
 
-        {!comingSoon && offer.price && offer.investorReturn ? (
-          <div>
-            <p className="label-spec text-spot-mint">Return</p>
-            <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
-              {offer.investorReturn}
-            </p>
-            <p className="mt-1.5 text-body-small font-light text-muted-foreground">
-              return on stake won*
-            </p>
-          </div>
-        ) : null}
-      </div>
+          {offer.price && offer.investorReturn ? (
+            <div>
+              <p className="label-spec text-spot-mint">Return</p>
+              <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
+                {offer.investorReturn}
+              </p>
+              <p className="mt-1.5 text-body-small font-light text-muted-foreground">
+                return on stake won*
+              </p>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {!comingSoon && offer.price ? <ul className="mt-7 space-y-5">
         <li className="flex items-start gap-3">
@@ -144,12 +135,7 @@ export function HorseOfferRail({
             </p>
           </div>
         </li>
-      </ul> : comingSoon ? (
-        <p className="mt-7 rounded-md border border-border bg-canvas p-4 text-body-small font-light leading-body text-muted-foreground">
-          This horse is on the stable list ahead of the offer. Leave your email and we will send
-          the campaign details when they open.
-        </p>
-      ) : null}
+      </ul> : null}
 
       {buyFlow ? (
         <div className="mt-7">{buyFlow}</div>

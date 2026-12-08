@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { type EnginePurchaseQuote } from '../../lib/engineClient'
+import { takePrewarmedPurchaseQuote, type PurchaseQuote } from '../../lib/purchaseQuote'
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
   PURCHASE_STAGES,
@@ -29,7 +29,7 @@ import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
 import { REDIRECT_GRACE_MS } from '../../lib/beatTiming'
 import { signOutAction } from '../../app/login/actions'
 
-export type ServerQuote = EnginePurchaseQuote & { refundSentence: string }
+export type ServerQuote = PurchaseQuote
 
 type QuoteState = {
   status: 'loading' | 'ready' | 'error'
@@ -548,28 +548,43 @@ export function PurchaseJourney({
 
   const requestQuote = useCallback(async (stake?: number): Promise<ServerQuote> => {
     const seq = ++quoteRequestSeq.current
-    const response = await fetch('/api/purchase/quote', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(
-        stake === undefined ? { dslId: preview.dslId } : { dslId: preview.dslId, stake },
-      ),
-      cache: 'no-store',
-    })
-    const data = (await response.json().catch(() => null)) as {
-      ok?: boolean
-      reason?: string
-      quote?: ServerQuote
-    } | null
-    if (!response.ok || !data || data.ok !== true || data.quote === undefined) {
-      const reason =
-        typeof data?.reason === 'string' && data.reason.trim() !== ''
-          ? data.reason
-          : `the quote could not be loaded right now (HTTP ${response.status})`
-      throw new EngineApiErrorWithStatus(reason, response.status)
+    const prefetched = stake === undefined ? takePrewarmedPurchaseQuote(preview.dslId) : null
+    let quote: ServerQuote | null = null
+
+    if (prefetched !== null) {
+      try {
+        quote = await prefetched
+      } catch {
+        // A prewarm failure is non-fatal; the ordinary quote request below owns the error surface.
+      }
     }
+
+    if (quote === null) {
+      const response = await fetch('/api/purchase/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          stake === undefined ? { dslId: preview.dslId } : { dslId: preview.dslId, stake },
+        ),
+        cache: 'no-store',
+      })
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean
+        reason?: string
+        quote?: ServerQuote
+      } | null
+      if (!response.ok || !data || data.ok !== true || data.quote === undefined) {
+        const reason =
+          typeof data?.reason === 'string' && data.reason.trim() !== ''
+            ? data.reason
+            : `the quote could not be loaded right now (HTTP ${response.status})`
+        throw new EngineApiErrorWithStatus(reason, response.status)
+      }
+      quote = data.quote
+    }
+
     if (seq !== quoteRequestSeq.current) throw new StaleQuoteRequest()
-    return data.quote
+    return quote
   }, [preview.dslId])
 
   useEffect(() => {

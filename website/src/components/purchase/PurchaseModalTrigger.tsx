@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 
 import { withPurchaseModal } from '../../lib/purchaseModal'
+import { prewarmPurchaseQuote } from '../../lib/purchaseQuote'
 import {
   viewFromSearch,
   type PurchasePreview,
@@ -81,11 +82,23 @@ export function PurchaseModalTrigger({
   className: string
 }) {
   const router = useRouter()
+  const prewarmQuote = useCallback(() => {
+    void prewarmPurchaseQuote(listingId).catch(() => {
+      // PurchaseJourney keeps its ordinary loading/error path if prewarming misses.
+    })
+  }, [listingId])
+
+  useEffect(() => {
+    prewarmQuote()
+  }, [prewarmQuote])
 
   return (
     <button
       type="button"
       data-purchase-trigger={listingId}
+      onPointerEnter={prewarmQuote}
+      onPointerDown={prewarmQuote}
+      onFocus={prewarmQuote}
       onClick={() => {
         if (mobileHref && window.matchMedia('(max-width: 1023px)').matches) {
           if (!signedIn) {

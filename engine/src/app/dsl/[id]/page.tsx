@@ -127,6 +127,16 @@ export default async function Page({
         </nav>
       </header>
 
+      {dsl.historicalNote ? (
+        <div
+          role="note"
+          className="rounded-sm border border-line-strong bg-panel px-4 py-3 text-body"
+        >
+          <p className="text-caption uppercase tracking-caption text-low">Historical listing note</p>
+          <p className="mt-2 text-body text-ink">{dsl.historicalNote}</p>
+        </div>
+      ) : null}
+
       {staleSlots.length > 0 ? (
         <div
           role="status"

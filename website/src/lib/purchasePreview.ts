@@ -132,6 +132,24 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
  * `requireInvestorSplit` refuses it rather than falling back to a fixture.
  */
 export function purchasePreviewForListing(listing: Listing): PurchasePreview {
+  const {
+    endDate,
+    listedStake,
+    stakeRemaining,
+    minStake,
+    step,
+    retailMonthlyPerPercent,
+  } = listing
+  if (
+    endDate === null ||
+    listedStake === null ||
+    stakeRemaining === null ||
+    minStake === null ||
+    step === null ||
+    retailMonthlyPerPercent === null
+  ) {
+    throw new Error('Listing is missing required commercial terms')
+  }
   return {
     dslId: listing.id,
     horse: {
@@ -143,16 +161,16 @@ export function purchasePreviewForListing(listing: Listing): PurchasePreview {
     offer: {
       horseName: listing.horse.legalName,
       slug: listing.horse.slug,
-      listedStake: listing.listedStake,
-      remainingStake: listing.stakeRemaining,
-      minimumStake: listing.minStake,
-      step: listing.step,
+      listedStake,
+      remainingStake: stakeRemaining,
+      minimumStake: minStake,
+      step,
       investorSplit: requireInvestorSplit(listing.investorSplit),
-      campaignEnd: formatMonthYear(listing.endDate) ?? listing.endDate,
-      retailPerPercentMonth: listing.retailMonthlyPerPercent,
+      campaignEnd: formatMonthYear(endDate) ?? endDate,
+      retailPerPercentMonth: retailMonthlyPerPercent,
     },
     legal: {},
-    quotes: [{ stake: listing.minStake, monthlyNzd: 0, initialNzd: 0 }],
+    quotes: [{ stake: minStake, monthlyNzd: 0, initialNzd: 0 }],
     refundSentence: BUY_FLOW_REFUND_SENTENCE,
   }
 }

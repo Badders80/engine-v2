@@ -14,6 +14,6 @@ describe('horse page CTA', () => {
   it('never presents unavailable statuses as an ownership CTA', () => {
     expect(ctaLabelForStatus('coming_soon', 5)).toBe('REGISTER INTEREST')
     expect(ctaLabelForStatus('fully_allocated', 0)).toBe('NOTIFY ME')
-    expect(ctaLabelForStatus('completed', 0)).toBe('NOTIFY ME')
+    expect(ctaLabelForStatus('completed', null)).toBe('BACK TO MARKETPLACE')
   })
 })

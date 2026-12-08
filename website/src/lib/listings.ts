@@ -101,16 +101,16 @@ type PublicPartyRow = {
 export type ListingRow = {
   id: string
   status: string
-  end_date: string
+  end_date: string | null
   term_start: string | null
-  payment_model: string
-  close_style: string
+  payment_model: string | null
+  close_style: string | null
   investor_split: number | null
-  listed_stake: number
-  min_stake: number
-  step: number
-  stake_remaining: number
-  retail_monthly_per_percent: number
+  listed_stake: number | null
+  min_stake: number | null
+  step: number | null
+  stake_remaining: number | null
+  retail_monthly_per_percent: number | null
   narrative_about_horse?: string | null
   narrative_racing_outlook?: string | null
   narrative_race_expectation?: string | null
@@ -140,16 +140,16 @@ export type ListingRow = {
 export type Listing = {
   id: string
   status: DslStatus
-  endDate: string
+  endDate: string | null
   termStart: string | null
-  paymentModel: string
-  closeStyle: string
+  paymentModel: string | null
+  closeStyle: string | null
   investorSplit: number | null
-  listedStake: number
-  minStake: number
-  step: number
-  stakeRemaining: number
-  retailMonthlyPerPercent: number
+  listedStake: number | null
+  minStake: number | null
+  step: number | null
+  stakeRemaining: number | null
+  retailMonthlyPerPercent: number | null
   narrative: {
     aboutHorse: string | null
     racingOutlook: string | null
@@ -360,7 +360,11 @@ export function sortForMarketplace(listings: Listing[]): Listing[] {
     const byRank = marketplaceRank(a.status) - marketplaceRank(b.status)
     if (byRank !== 0) return byRank
 
-    if (a.endDate !== b.endDate) return a.endDate < b.endDate ? -1 : 1
+    if (a.endDate !== b.endDate) {
+      if (a.endDate === null) return 1
+      if (b.endDate === null) return -1
+      return a.endDate < b.endDate ? -1 : 1
+    }
 
     const byName = a.horse.legalName.localeCompare(b.horse.legalName)
     if (byName !== 0) return byName

@@ -41,6 +41,6 @@ describe('name model migration', () => {
 
   it('keeps the schema gate in step with the migration', () => {
     const verifyDb = read('scripts/verify-db.sh')
-    expect(verifyDb).toContain('EXPECTED_SCHEMA="00040"')
+    expect(verifyDb).toContain('EXPECTED_SCHEMA="00041"')
   })
 })

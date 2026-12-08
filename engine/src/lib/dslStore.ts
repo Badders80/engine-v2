@@ -132,6 +132,8 @@ export type NewDsl = {
   closedAt?: string | null
   closedReason?: string | null
   closedBy?: string | null
+  /** Provenance for a completed listing imported before it had a DSL. */
+  historicalNote?: string | null
 }
 
 /** One overridden slot's two fingerprints. */

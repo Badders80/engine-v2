@@ -122,6 +122,26 @@ describe('the listing projection', () => {
     const listing = toListing(ROW)
     expect(listing.retailMonthlyPerPercent).toBe(ROW.retail_monthly_per_percent)
   })
+
+  it('keeps historical completed records free of invented commercial terms', () => {
+    const historical = toListing({
+      ...ROW,
+      status: 'completed',
+      end_date: null,
+      payment_model: null,
+      close_style: null,
+      investor_split: null,
+      listed_stake: null,
+      min_stake: null,
+      step: null,
+      stake_remaining: null,
+      retail_monthly_per_percent: null,
+    })
+
+    expect(historical.endDate).toBeNull()
+    expect(historical.retailMonthlyPerPercent).toBeNull()
+    expect(historical.listedStake).toBeNull()
+  })
 })
 
 type ListingOverrides = Omit<Partial<ListingRow>, 'horses'> & {
@@ -186,6 +206,15 @@ describe('the marketplace order', () => {
     ]
 
     expect(sortForMarketplace(unordered).map((item) => item.id)).toEqual(['a', 'd', 'c', 'b'])
+  })
+
+  it('orders undated completed records after dated completed records', () => {
+    const unordered = [
+      listing({ id: 'historical', status: 'completed', end_date: null }),
+      listing({ id: 'dated', status: 'completed', end_date: '2026-11-30' }),
+    ]
+
+    expect(sortForMarketplace(unordered).map((item) => item.id)).toEqual(['dated', 'historical'])
   })
 
   it('throws on a status outside the four members rather than placing it', () => {

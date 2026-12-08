@@ -6,7 +6,7 @@ export type MarketplaceFilter = 'all' | 'available' | 'coming_soon'
 export type MarketplaceCard = {
   id: string
   status: DslStatus
-  endDate: string
+  endDate: string | null
   horse: {
     slug: string
     legalName: string

@@ -86,12 +86,12 @@ export type EngineCheckoutSession = {
 export function canRenderBuyNow(
   status: string,
   buyEnabledEnv: string | undefined = process.env[WEBSITE_BUY_ENABLED_ENV],
-  stakeRemaining: number,
+  stakeRemaining: number | null,
 ): boolean {
   if (status !== 'available') {
     return false
   }
-  if (!(stakeRemaining > 0)) {
+  if (!(stakeRemaining !== null && stakeRemaining > 0)) {
     return false
   }
   return isPurchaseEnabled(buyEnabledEnv)

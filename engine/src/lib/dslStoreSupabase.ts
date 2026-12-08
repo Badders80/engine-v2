@@ -221,6 +221,7 @@ function toDsl(value: unknown): DslRow {
     closedAt: strOrNull(row.closed_at),
     closedReason: strOrNull(row.closed_reason),
     closedBy: strOrNull(row.closed_by),
+    historicalNote: strOrNull(row.historical_note),
   }
 }
 
@@ -302,6 +303,7 @@ function dslColumns(row: Partial<NewDsl>) {
     narrative_racing_outlook: row.narrativeRacingOutlook,
     narrative_race_expectation: row.narrativeRaceExpectation,
     narrative_override_meta: row.narrativeOverrideMeta,
+    historical_note: row.historicalNote,
   })
 }
 

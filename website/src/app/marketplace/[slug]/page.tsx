@@ -59,29 +59,47 @@ const readListings = cache(async (slug: string): Promise<Listing[]> => getListin
 function describe(listing: Listing): string {
   const { horse } = listing
   const { label } = viewForStatus(listing.status)
-  const endDisplay = formatMonthYear(listing.endDate) ?? listing.endDate
+  const endDisplay = formatMonthYear(listing.endDate)
   const startDisplay = formatMonthYear(listing.termStart)
-  const termClause = startDisplay
-    ? `term from ${startDisplay} to ${endDisplay}`
-    : `campaign through ${endDisplay}`
+  const details = [label]
 
-  return `${horse.legalName} — ${label} on the Evolution Stables marketplace. Listed stake ${String(listing.listedStake)}%, minimum ${String(listing.minStake)}%, ${termClause}.`
+  if (listing.listedStake !== null && listing.minStake !== null) {
+    details.push(
+      `listed stake ${String(listing.listedStake)}%`,
+      `minimum ${String(listing.minStake)}%`,
+    )
+  }
+  if (endDisplay !== null) {
+    details.push(
+      startDisplay
+        ? `term from ${startDisplay} to ${endDisplay}`
+        : `campaign through ${endDisplay}`,
+    )
+  } else if (listing.status === 'completed') {
+    details.push('historical completed record')
+  }
+
+  return `${horse.legalName} — ${details.join(', ')} on the Evolution Stables marketplace.`
 }
 
 function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSummary {
   const splitDisplay =
     listing.investorSplit !== null ? `${String(requireInvestorSplit(listing.investorSplit))}%` : null
 
+  const priced = listing.retailMonthlyPerPercent !== null
   return {
     status: listing.status,
-    price: `$${String(listing.retailMonthlyPerPercent)}`,
-    priceUnit: 'per month',
-    priceBasis: 'per 1.0%',
+    price: priced ? `$${String(listing.retailMonthlyPerPercent)}` : null,
+    priceUnit: priced ? 'per month' : null,
+    priceBasis: priced ? 'per 1.0%' : null,
     investorReturn: splitDisplay,
     ctaLabel: ctaLabelForStatus(listing.status, listing.stakeRemaining),
-    ctaHref: signedIn
-      ? `/marketplace/${listing.horse.slug}/invest?view=terms`
-      : `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`,
+    ctaHref:
+      listing.status === 'completed'
+        ? '/marketplace'
+        : signedIn
+          ? `/marketplace/${listing.horse.slug}/invest?view=terms`
+          : `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`,
   }
 }
 

@@ -8,9 +8,9 @@ import StatusBadge from './StatusBadge'
 
 export type HorseOfferSummary = {
   status: DslStatus
-  price: string
-  priceUnit: string
-  priceBasis: string
+  price: string | null
+  priceUnit: string | null
+  priceBasis: string | null
   investorReturn: string | null
   ctaLabel: string
   ctaHref: string
@@ -64,24 +64,33 @@ export function HorseOfferRail({
       </div>
 
       <h2 className="mt-4 text-2xl font-light leading-heading tracking-tight text-heading">
-        Own The Experience
+        {offer.price ? 'Own The Experience' : 'Campaign completed'}
       </h2>
 
       <div className="mt-7 space-y-6">
-        <div>
-          <p className="label-spec text-spot-mint">Price</p>
-          <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
-            {offer.price}
-            <span className="ml-2 text-body-small font-light text-muted-foreground">
-              {offer.priceUnit}
-            </span>
-          </p>
-          <p className="mt-1.5 text-body-small font-light text-muted-foreground">
-            {offer.priceBasis}
-          </p>
-        </div>
+        {offer.price ? (
+          <div>
+            <p className="label-spec text-spot-mint">Price</p>
+            <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
+              {offer.price}
+              <span className="ml-2 text-body-small font-light text-muted-foreground">
+                {offer.priceUnit}
+              </span>
+            </p>
+            <p className="mt-1.5 text-body-small font-light text-muted-foreground">
+              {offer.priceBasis}
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-md border border-border bg-canvas p-4">
+            <p className="text-body-small font-medium text-heading">Historical completed record</p>
+            <p className="mt-1.5 text-body-small font-light leading-body text-muted-foreground">
+              This campaign has concluded. No ownership stake is available.
+            </p>
+          </div>
+        )}
 
-        {offer.investorReturn ? (
+        {offer.price && offer.investorReturn ? (
           <div>
             <p className="label-spec text-spot-mint">Return</p>
             <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
@@ -94,7 +103,7 @@ export function HorseOfferRail({
         ) : null}
       </div>
 
-      <ul className="mt-7 space-y-5">
+      {offer.price ? <ul className="mt-7 space-y-5">
         <li className="flex items-start gap-3">
           <span className="mt-1">
             <StableAccessIcon />
@@ -117,7 +126,7 @@ export function HorseOfferRail({
             </p>
           </div>
         </li>
-      </ul>
+      </ul> : null}
 
       {buyFlow ? (
         <div className="mt-7">{buyFlow}</div>
@@ -131,9 +140,11 @@ export function HorseOfferRail({
         </Link>
       )}
 
-      <p className="mt-5 text-center text-micro leading-body text-muted-foreground">
-        * For full investment details, see the Product Disclosure Statement and Syndicate Agreement.
-      </p>
+      {offer.price ? (
+        <p className="mt-5 text-center text-micro leading-body text-muted-foreground">
+          * For full investment details, see the Product Disclosure Statement and Syndicate Agreement.
+        </p>
+      ) : null}
     </aside>
   )
 }
@@ -158,9 +169,11 @@ export function HorseMobileBar({
     >
       <div className="mx-auto flex max-w-6xl items-center gap-4">
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-body font-medium text-heading">{offer.price}</p>
+          <p className="font-mono text-body font-medium text-heading">
+            {offer.price ?? 'Completed record'}
+          </p>
           <p className="label-spec truncate text-muted-foreground">
-            {offer.priceUnit} {offer.priceBasis}
+            {offer.price ? `${offer.priceUnit} ${offer.priceBasis}` : 'No ownership stake available'}
           </p>
         </div>
         {buyFlow ?? (

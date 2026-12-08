@@ -97,9 +97,11 @@ function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSumma
     ctaHref:
       listing.status === 'completed'
         ? '/marketplace'
-        : signedIn
-          ? `/marketplace/${listing.horse.slug}/invest?view=terms`
-          : `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`,
+        : listing.status === 'coming_soon'
+          ? `mailto:support@evolutionstables.nz?subject=${encodeURIComponent(`Keep me posted about ${listing.horse.legalName}`)}`
+          : signedIn
+            ? `/marketplace/${listing.horse.slug}/invest?view=terms`
+            : `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`,
   }
 }
 

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-import { listPublishedListings } from '../lib/listings'
+import { listPublishedCatalogEntries } from '../lib/listings'
 import { sitemapUrls } from '../lib/site'
 
 /**
@@ -27,7 +27,7 @@ import { sitemapUrls } from '../lib/site'
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const listings = await listPublishedListings()
+  const listings = await listPublishedCatalogEntries()
 
   return sitemapUrls(listings.map((listing) => listing.horse.slug)).map((url) => ({ url }))
 }

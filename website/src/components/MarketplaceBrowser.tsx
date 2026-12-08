@@ -18,7 +18,7 @@ const FILTERS: readonly { key: MarketplaceFilter; label: string }[] = [
 ]
 
 function ListingCard({ card, priority }: { card: MarketplaceCard; priority: boolean }) {
-  const cta = card.status === 'coming_soon' ? 'Register interest' : 'View offering'
+  const cta = card.status === 'coming_soon' ? 'Keep me posted' : 'View offering'
 
   return (
     <article

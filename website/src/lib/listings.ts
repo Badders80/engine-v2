@@ -98,6 +98,13 @@ type PublicPartyRow = {
 }
 
 /** The shape PostgREST returns for the select below. Not exported: callers take a Listing. */
+export type HorseProfilePublicationRow = {
+  horse_id: string
+  status: string
+  published: boolean
+  horses: ListingRow['horses']
+}
+
 export type ListingRow = {
   id: string
   status: string
@@ -184,6 +191,9 @@ export type Listing = {
  * horse's slug also constrains the parent row rather than returning a DSL with
  * a null horse.
  */
+const HORSE_EMBED_SELECT =
+  'horses!inner(id, slug, legal_name, registered, image_count, image_order, foaling_date, sex, colour, breeder, sire_name, dam_name, loveracing_id, about_horse, racing_outlook_and_pedigree, race_expectation, race_record, pedigree)'
+
 const LISTING_SELECT = [
   'id',
   'status',
@@ -201,8 +211,10 @@ const LISTING_SELECT = [
   'narrative_racing_outlook',
   'narrative_race_expectation',
   'parties!dsls_trainer_id_fkey(display_name, company, location, website, bio, achievements, x_url, facebook_url, instagram_url, links)',
-  'horses!inner(id, slug, legal_name, registered, image_count, image_order, foaling_date, sex, colour, breeder, sire_name, dam_name, loveracing_id, about_horse, racing_outlook_and_pedigree, race_expectation, race_record, pedigree)',
+  HORSE_EMBED_SELECT,
 ].join(', ')
+
+const PROFILE_SELECT = ['horse_id', 'status', 'published', HORSE_EMBED_SELECT].join(', ')
 
 function textOrNull(value: unknown): string | null {
   if (typeof value !== 'string') return null
@@ -268,6 +280,29 @@ function toPublicTrainerProfile(party: PublicPartyRow | null | undefined): Publi
  * defaulting, no coercion, no status translation. A value outside the four
  * members is carried through as-is so the caller can fail loudly on it.
  */
+function toPublicHorse(horses: ListingRow['horses']): Listing['horse'] {
+  return {
+    id: horses.id,
+    slug: horses.slug,
+    legalName: horses.legal_name,
+    registered: horses.registered,
+    imageCount: horses.image_count,
+    imageOrder: horses.image_order,
+    foalingDate: horses.foaling_date ?? null,
+    sex: horses.sex ?? null,
+    colour: horses.colour ?? null,
+    breeder: horses.breeder ?? null,
+    sireName: horses.sire_name ?? null,
+    damName: horses.dam_name ?? null,
+    loveracingId: horses.loveracing_id ?? null,
+    aboutHorse: horses.about_horse ?? null,
+    racingOutlookAndPedigree: horses.racing_outlook_and_pedigree ?? null,
+    raceExpectation: horses.race_expectation ?? null,
+    raceRecord: horses.race_record ?? null,
+    pedigree: horses.pedigree ?? null,
+  }
+}
+
 export function toListing(row: ListingRow): Listing {
   return {
     id: row.id,
@@ -287,27 +322,36 @@ export function toListing(row: ListingRow): Listing {
       racingOutlook: row.narrative_racing_outlook ?? null,
       raceExpectation: row.narrative_race_expectation ?? null,
     },
-    horse: {
-      id: row.horses.id,
-      slug: row.horses.slug,
-      legalName: row.horses.legal_name,
-      registered: row.horses.registered,
-      imageCount: row.horses.image_count,
-      imageOrder: row.horses.image_order,
-      foalingDate: row.horses.foaling_date ?? null,
-      sex: row.horses.sex ?? null,
-      colour: row.horses.colour ?? null,
-      breeder: row.horses.breeder ?? null,
-      sireName: row.horses.sire_name ?? null,
-      damName: row.horses.dam_name ?? null,
-      loveracingId: row.horses.loveracing_id ?? null,
-      aboutHorse: row.horses.about_horse ?? null,
-      racingOutlookAndPedigree: row.horses.racing_outlook_and_pedigree ?? null,
-      raceExpectation: row.horses.race_expectation ?? null,
-      raceRecord: row.horses.race_record ?? null,
-      pedigree: row.horses.pedigree ?? null,
-    },
+    horse: toPublicHorse(row.horses),
     trainer: toPublicTrainerProfile(row.parties),
+  }
+}
+
+/**
+ * A profile-only Coming Soon horse has no DSL and therefore no commercial terms.
+ * The synthetic id is deliberately not a DSL id and can never seed checkout.
+ */
+export function toProfileListing(row: HorseProfilePublicationRow): Listing {
+  return {
+    id: `horse-profile:${row.horses.id}`,
+    status: 'coming_soon',
+    endDate: null,
+    termStart: null,
+    paymentModel: null,
+    closeStyle: null,
+    investorSplit: null,
+    listedStake: null,
+    minStake: null,
+    step: null,
+    stakeRemaining: null,
+    retailMonthlyPerPercent: null,
+    narrative: {
+      aboutHorse: null,
+      racingOutlook: null,
+      raceExpectation: null,
+    },
+    horse: toPublicHorse(row.horses),
+    trainer: null,
   }
 }
 
@@ -387,6 +431,33 @@ export async function listPublishedListings(): Promise<Listing[]> {
   return (data as unknown as ListingRow[]).map(toListing)
 }
 
+/** Published horse profiles that are Coming Soon without a DSL. */
+export async function listPublishedHorseProfiles(): Promise<Listing[]> {
+  const { data, error } = await createReadClient()
+    .from('horse_profile_publications')
+    .select(PROFILE_SELECT)
+    .eq('published', true)
+
+  if (error) {
+    throw new Error(`listPublishedHorseProfiles failed: ${error.message}`)
+  }
+
+  return (data as unknown as HorseProfilePublicationRow[]).map(toProfileListing)
+}
+
+/**
+ * The public catalogue: DSL listings first, then profile-only Coming Soon
+ * records whose horse does not already have a published DSL on the page.
+ */
+export async function listPublishedCatalogEntries(): Promise<Listing[]> {
+  const [dslListings, profileListings] = await Promise.all([
+    listPublishedListings(),
+    listPublishedHorseProfiles(),
+  ])
+  const dslHorseIds = new Set(dslListings.map((listing) => listing.horse.id))
+  return [...dslListings, ...profileListings.filter((listing) => !dslHorseIds.has(listing.horse.id))]
+}
+
 /**
  * Every published DSL on the horse named by `slug`.
  *
@@ -398,7 +469,8 @@ export async function listPublishedListings(): Promise<Listing[]> {
  * slug names nothing published, and the caller decides that is a 404.
  */
 export async function getListingsBySlug(slug: string): Promise<Listing[]> {
-  const { data, error } = await createReadClient()
+  const client = createReadClient()
+  const { data, error } = await client
     .from('dsls')
     .select(LISTING_SELECT)
     .eq('published', true)
@@ -408,5 +480,18 @@ export async function getListingsBySlug(slug: string): Promise<Listing[]> {
     throw new Error(`getListingsBySlug failed: ${error.message}`)
   }
 
-  return (data as unknown as ListingRow[]).map(toListing)
+  const dslListings = (data as unknown as ListingRow[]).map(toListing)
+  if (dslListings.length > 0) return dslListings
+
+  const { data: profiles, error: profileError } = await client
+    .from('horse_profile_publications')
+    .select(PROFILE_SELECT)
+    .eq('published', true)
+    .eq('horses.slug', slug)
+
+  if (profileError) {
+    throw new Error(`getListingsBySlug profile lookup failed: ${profileError.message}`)
+  }
+
+  return (profiles as unknown as HorseProfilePublicationRow[]).map(toProfileListing)
 }

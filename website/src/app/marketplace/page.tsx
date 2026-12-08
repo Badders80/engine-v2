@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { FaqAccordion, type FaqItem } from '../../components/FaqAccordion'
 import { MarketplaceBrowser } from '../../components/MarketplaceBrowser'
 import { PageContainer, PageIntro, PageSection, PageShell } from '../../components/PagePrimitives'
-import { listPublishedListings, sortForMarketplace } from '../../lib/listings'
+import { listPublishedCatalogEntries, sortForMarketplace } from '../../lib/listings'
 import {
   buildCardFromListing,
   PREVIEW_STACK_PLACEHOLDERS,
@@ -70,7 +70,7 @@ export const metadata: Metadata = {
 }
 
 export default async function MarketplacePage() {
-  const listings = sortForMarketplace(await listPublishedListings())
+  const listings = sortForMarketplace(await listPublishedCatalogEntries())
   const r2PublicUrl = process.env[R2_PUBLIC_URL_ENV]
   const liveCards: MarketplaceCard[] = listings.map((listing) =>
     buildCardFromListing(listing, r2PublicUrl),

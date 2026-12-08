@@ -7,8 +7,9 @@
 #   3. website/src/ holds no STRIPE_* or SERVICE_ROLE / service_role / sb_secret_ secret,
 #      and performs no pricing math (1.08 expense uplift) or legal template compilation.
 #   4. website/src/lib/mystable.ts is the only file in website/src/ that queries
-#      `accounts`, `sales` or `sale_followups` (each has a *_read_own policy);
-#      every other `.from(...)` in website/src/ targets `dsls`.
+#      `accounts`, `sales` or `sale_followups` (each has a *_read_own policy).
+#      website/src/lib/listings.ts may query `dsls` and published profile-only
+#      `horse_profile_publications`; every other `.from(...)` targets `dsls`.
 #   5. BuyFlowModal.tsx and engineClient.ts print the verbatim refund sentence,
 #      contain zero day-count expressions, and never claim "NZTR-verified member".
 #   6. /mystable renders per request (`export const dynamic = 'force-dynamic'`).
@@ -18,6 +19,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WEBSITE_SRC="$ROOT/website/src"
 MIGRATION_00012="$ROOT/supabase/migrations/00012_accounts_signup.sql"
 MYSTABLE_LIB="$WEBSITE_SRC/lib/mystable.ts"
+LISTINGS_LIB="$WEBSITE_SRC/lib/listings.ts"
 MYSTABLE_PAGE="$WEBSITE_SRC/app/mystable/page.tsx"
 MODAL="$WEBSITE_SRC/components/BuyFlowModal.tsx"
 ENGINE_CLIENT="$WEBSITE_SRC/lib/engineClient.ts"
@@ -73,16 +75,24 @@ while IFS=: read -r file line rest; do
         bad_from=1
         ;;
     esac
+  elif [ "$file" = "$LISTINGS_LIB" ]; then
+    case "$table" in
+      dsls|horse_profile_publications) ;;
+      *)
+        no "listings.ts queries disallowed table '$table' at line $line"
+        bad_from=1
+        ;;
+    esac
   else
     if [ "$table" != "dsls" ]; then
-      no "${file#"$ROOT"/}:$line queries '$table' (only 'dsls' allowed outside mystable.ts)"
+      no "${file#"$ROOT"/}:$line queries '$table' (only 'dsls' allowed outside the listing readers)"
       bad_from=1
     fi
   fi
 done < <(grep -rnE "\.from\([[:space:]]*['\"][a-z_]+['\"]" "$WEBSITE_SRC" || true)
 
 if [ "$bad_from" -eq 0 ]; then
-  ok 'only website/src/lib/mystable.ts queries accounts/sales/sale_followups; all other reads target dsls'
+  ok 'listing reads are limited to dsls/horse_profile_publications; mystable owns account reads'
 fi
 
 # 5. Refund sentence, zero day-count expressions in buy flow, no NZTR-verified member claim

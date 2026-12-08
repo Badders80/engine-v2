@@ -25,12 +25,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATIONS="$ROOT/supabase/migrations"
 POLICIES="$MIGRATIONS/00009_website_read_policies.sql"
 PUBLIC_TRAINER_POLICIES="$MIGRATIONS/00038_public_trainer_profile.sql"
+PROFILE_ONLY_POLICIES="$MIGRATIONS/00042_profile_only_coming_soon.sql"
 WEBSITE_SRC="$ROOT/website/src"
 
 RED=$'\033[31m'; GREEN=$'\033[32m'; DIM=$'\033[2m'; OFF=$'\033[0m'
 fail=0
 
-for path in "$POLICIES" "$PUBLIC_TRAINER_POLICIES"; do
+for path in "$POLICIES" "$PUBLIC_TRAINER_POLICIES" "$PROFILE_ONLY_POLICIES"; do
   if [ ! -f "$path" ]; then
     printf '%sFAIL%s migration missing: %s\n' "$RED" "$OFF" "${path#"$ROOT"/}"
     exit 1
@@ -41,6 +42,12 @@ done
 CODE="$({
   sed 's/--.*$//' "$POLICIES"
   sed 's/--.*$//' "$PUBLIC_TRAINER_POLICIES"
+  awk '
+    /^create policy horse_profile_publications_read_published/ { show = 1 }
+    show { print }
+    show && /;/ { show = 0 }
+    /^grant select on public[.]horse_profile_publications/ { print }
+  ' "$PROFILE_ONLY_POLICIES"
 } | tr '\n' ' ' | tr -s ' ')"
 
 # The seven policies the law rules: the original public/read-own set plus the
@@ -54,6 +61,7 @@ EXPECTED=(
   'create policy accounts_read_own on public.accounts for select using (auth.uid() = id);'
   'create policy sales_read_own on public.sales for select using (auth.uid() = user_id);'
   'create policy parties_read_public_trainer on public.parties for select to anon, authenticated using (public.is_public_trainer(id));'
+  'create policy horse_profile_publications_read_published on public.horse_profile_publications for select using (published = true);'
 )
 
 for want in "${EXPECTED[@]}"; do
@@ -78,6 +86,7 @@ GRANTS=(
   'grant select on public.accounts to authenticated;'
   'grant select on public.sales to authenticated;'
   'grant select (id, display_name, company, location, website, bio, achievements, x_url, facebook_url, instagram_url, links) on public.parties to anon, authenticated;'
+  'grant select on public.horse_profile_publications to anon, authenticated;'
 )
 
 for want in "${GRANTS[@]}"; do

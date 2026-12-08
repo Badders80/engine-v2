@@ -86,10 +86,10 @@ fi
 
 # --- 4 · the sitemap's set comes from the read layer, and /horses/ is retired.
 if [ -f "$APP/sitemap.ts" ]; then
-  if grep -q 'listPublishedListings' "$APP/sitemap.ts" && grep -q 'sitemapUrls' "$APP/sitemap.ts"; then
+  if grep -Eq 'listPublished(Listings|CatalogEntries)' "$APP/sitemap.ts" && grep -q 'sitemapUrls' "$APP/sitemap.ts"; then
     ok 'the sitemap derives its set from the read layer'
   else
-    no "$(rel "$APP/sitemap.ts") does not build its set from listPublishedListings through sitemapUrls"
+    no "$(rel "$APP/sitemap.ts") does not build its set from the published listings read through sitemapUrls"
   fi
 fi
 

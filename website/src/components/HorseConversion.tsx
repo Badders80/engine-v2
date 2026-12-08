@@ -53,6 +53,7 @@ export function HorseOfferRail({
   offer: HorseOfferSummary
   buyFlow?: ReactNode
 }) {
+  const comingSoon = offer.status === 'coming_soon'
   return (
     <aside
       id="offer"
@@ -64,11 +65,37 @@ export function HorseOfferRail({
       </div>
 
       <h2 className="mt-4 text-2xl font-light leading-heading tracking-tight text-heading">
-        {offer.price ? 'Own The Experience' : 'Campaign completed'}
+        {comingSoon ? 'Coming soon' : offer.price ? 'Own The Experience' : 'Campaign completed'}
       </h2>
 
       <div className="mt-7 space-y-6">
-        {offer.price ? (
+        {comingSoon ? (
+          <div className="space-y-6" aria-label="Pricing and return to be announced">
+            <div>
+              <p className="label-spec text-spot-mint">Price</p>
+              <p
+                aria-hidden="true"
+                className="mt-1 select-none font-mono text-section-heading font-light leading-none tracking-tight text-heading blur-sm"
+              >
+                $••
+              </p>
+              <p className="mt-1.5 text-body-small font-light text-muted-foreground">per month</p>
+              <p className="mt-1.5 text-body-small font-light text-muted-foreground">per 1.0%</p>
+            </div>
+            <div>
+              <p className="label-spec text-spot-mint">Return</p>
+              <p
+                aria-hidden="true"
+                className="mt-1 select-none font-mono text-section-heading font-light leading-none tracking-tight text-heading blur-sm"
+              >
+                ••%
+              </p>
+            </div>
+            <p className="sr-only">
+              Pricing and return will be announced when the offer opens.
+            </p>
+          </div>
+        ) : offer.price ? (
           <div>
             <p className="label-spec text-spot-mint">Price</p>
             <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
@@ -90,7 +117,7 @@ export function HorseOfferRail({
           </div>
         )}
 
-        {offer.price && offer.investorReturn ? (
+        {!comingSoon && offer.price && offer.investorReturn ? (
           <div>
             <p className="label-spec text-spot-mint">Return</p>
             <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
@@ -103,7 +130,7 @@ export function HorseOfferRail({
         ) : null}
       </div>
 
-      {offer.price ? <ul className="mt-7 space-y-5">
+      {!comingSoon && offer.price ? <ul className="mt-7 space-y-5">
         <li className="flex items-start gap-3">
           <span className="mt-1">
             <StableAccessIcon />
@@ -126,7 +153,12 @@ export function HorseOfferRail({
             </p>
           </div>
         </li>
-      </ul> : null}
+      </ul> : comingSoon ? (
+        <p className="mt-7 rounded-md border border-border bg-canvas p-4 text-body-small font-light leading-body text-muted-foreground">
+          This horse is on the stable list ahead of the offer. Leave your email and we will send
+          the campaign details when they open.
+        </p>
+      ) : null}
 
       {buyFlow ? (
         <div className="mt-7">{buyFlow}</div>
@@ -170,10 +202,16 @@ export function HorseMobileBar({
       <div className="mx-auto flex max-w-6xl items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-body font-medium text-heading">
-            {offer.price ?? 'Completed record'}
+            {offer.status === 'coming_soon'
+              ? 'Coming soon'
+              : offer.price ?? 'Completed record'}
           </p>
           <p className="label-spec truncate text-muted-foreground">
-            {offer.price ? `${offer.priceUnit} ${offer.priceBasis}` : 'No ownership stake available'}
+            {offer.status === 'coming_soon'
+              ? 'Pricing to be announced'
+              : offer.price
+                ? `${offer.priceUnit} ${offer.priceBasis}`
+                : 'No ownership stake available'}
           </p>
         </div>
         {buyFlow ?? (

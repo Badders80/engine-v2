@@ -9,6 +9,8 @@ import {
   MARKETPLACE_STATUS_RANK,
   sortForMarketplace,
   toListing,
+  toProfileListing,
+  type HorseProfilePublicationRow,
   type Listing,
   type ListingRow,
 } from '../src/lib/listings'
@@ -121,6 +123,22 @@ describe('the listing projection', () => {
     // read and never recomputed. Wholesale never reaches the public payload.
     const listing = toListing(ROW)
     expect(listing.retailMonthlyPerPercent).toBe(ROW.retail_monthly_per_percent)
+  })
+
+  it('maps a profile-only horse to Coming Soon without inventing a DSL', () => {
+    const profile: HorseProfilePublicationRow = {
+      horse_id: ROW.horses.id,
+      status: 'coming_soon',
+      published: true,
+      horses: { ...ROW.horses, slug: 'lady-ketchikan' },
+    }
+    const listing = toProfileListing(profile)
+
+    expect(listing.id).toBe('horse-profile:horse-1')
+    expect(listing.status).toBe('coming_soon')
+    expect(listing.horse.slug).toBe('lady-ketchikan')
+    expect(listing.retailMonthlyPerPercent).toBeNull()
+    expect(listing.investorSplit).toBeNull()
   })
 
   it('keeps historical completed records free of invented commercial terms', () => {
@@ -259,6 +277,11 @@ describe('the reads originate at dsls', () => {
       if (path === MYSTABLE) {
         expect(
           ['accounts', 'sales', 'sale_followups'],
+          `${path} reads disallowed table ${table}`,
+        ).toContain(table)
+      } else if (path === LISTINGS) {
+        expect(
+          ['dsls', 'horse_profile_publications'],
           `${path} reads disallowed table ${table}`,
         ).toContain(table)
       } else {

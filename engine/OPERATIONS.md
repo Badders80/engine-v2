@@ -437,7 +437,21 @@ SUPABASE_URL=<production-url> SUPABASE_SERVICE_ROLE_KEY=<service-role-key> \
   --horse "First Gear (NZ)"
 ```
 
-The import refuses a horse that already has any DSL and refuses a direct completed insert without the historical note. Lady Ketchikan was deliberately excluded by the Owner and remains unpublished.
+The import refuses a horse that already has any DSL and refuses a direct completed insert without the historical note.
+
+### Profile-only Coming Soon
+
+A registered horse with all three profile narrative sections but no DSL may be published as profile-only Coming Soon under migration `00042`. This is not an offer: the separate `horse_profile_publications` row creates no commercial terms, no DSL and no buy path. The public site reads only published profile rows and renders `COMING SOON`, blurred pricing/return placeholders and `KEEP ME POSTED`.
+
+```bash
+cd engine
+SUPABASE_URL=<production-url> SUPABASE_SERVICE_ROLE_KEY=<service-role-key> \
+  pnpm exec tsx scripts/publish-horse-profile-coming-soon.ts \
+  --horse "Lady Ketchikan (NZ)" \
+  --operator Owner
+```
+
+The publish function refuses an unregistered horse, a profile missing one of the three narrative sections, and any horse that already has a DSL. Published 2026-12-08 for Lady Ketchikan; no DSL exists.
 
 ## The availability trigger, and the marketplace
 

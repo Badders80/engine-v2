@@ -9,6 +9,10 @@ for new `ES-DSL-2026-900021+` sales, or pick up Sprint 10 (operator walk) / Spri
 
 ## State — 2026-12-08
 
+- **Profile-only Coming Soon live (`4f84a95`, Vercel `dpl_5Y91DD8a5xoJ2LMnpHLKvMn3FjZe`, Supabase schema `00042`).**
+  - Lady Ketchikan is published from her existing horse profile with no DSL, no commercial terms and no buy path. `/marketplace/lady-ketchikan` returns `200`, shows `COMING SOON`, blurred pricing/return placeholders and `KEEP ME POSTED`.
+  - Marketplace now contains Mulan `AVAILABLE`, Lady `COMING SOON`, and Prudentia/First Gear `COMPLETED`; Mulan remains `4.90%` remaining with the single pilot sale unchanged.
+  - Gates: `pnpm verify` exit 0 (website `235`, engine `490` pass / `1` skip), `just verify-db` PASS, read-policy/search/purchase fences PASS.
 - **Historical completed roster live (`3b2c72a`, Vercel `dpl_BPuodF5WhN3dcNjnNHhbCvh8hBRy`, Supabase schema `00041`).**
   - `Prudentia (NZ)` and `First Gear (NZ)` are published `completed` historical records with explicit provenance notes, null commercial terms, no buy path and no sale row.
   - Public routes `https://www.evolutionstables.nz/marketplace/prudentia` and `/marketplace/first-gear` return `200`; Lady Ketchikan remains unpublished (`404`); Mulan remains `available` at `4.90%` with the single pilot sale unchanged.

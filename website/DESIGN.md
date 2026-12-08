@@ -673,6 +673,30 @@ locked tokens above — never a second palette or prototype radius.
   single primary `SolidPill` CTA (`bg-heading text-on-light`) for Steps 1–4 and one-line micro fine
   print. Step 5 owns its ranked two-button exit pair without duplicating it in the footer.
 
+**Sheet contract — what every step inherits (locked 2026-12-08):**
+
+- **One title, one eyebrow.** The sheet title is the horse's legal name on every step; the step
+  itself is named by the micro eyebrow only — `Investment terms`, `Verify & sign`, `Identity check`,
+  `Payment`, `Ownership active`. A step never writes its own page-scale heading.
+- **One back control.** `← Back` is the only way back: Step 1 returns to the horse page, Steps 2–4
+  return to the previous step, Step 5 returns to the horse page. `✕` closes the sheet from any step.
+  A step never carries a second Back row.
+- **Sign out stays in the sheet.** The utility row keeps `Sign out` (signed-in buyers only) beside
+  `✕`, because on `/invest` the sheet is the whole page and the site chrome is not a reliable exit.
+- **The shell has a definite height.** A `max-height` alone cannot pin a footer: the flex column
+  needs `h-[calc(100dvh-3rem)]` on desktop and `h-dvh` on mobile, or the body pane grows and the
+  footer is clipped out of the sheet.
+- **The pane gutters are 24px on desktop and 16px on mobile** (`sm:px-6` / `px-4`), measured from
+  the sheet edge, not from a page container.
+- **The money rows carry their currency as a unit element.** The unit is never inside the value
+  string. In the sheet it sits inline with the value — the reference sheet's treatment — and the
+  return row takes the figure-row `money` variant: a `status-active` value on a muted label.
+- **No number roll.** A quote change is a text update on the micro duration token. Motion is
+  CSS-first and a keyframed counter is not in the vocabulary.
+- **Step 1's fine print points at the documents.** The Product Disclosure Statement and Syndicate
+  Agreement links open Step 2, because the compiled Investor Pack is the only place those documents
+  exist.
+
 **Step compositions:**
 
 - **Step 1 — Terms:** Two-up top card grid (`Price` and `Your stake`, `bg-raised border-border`) with

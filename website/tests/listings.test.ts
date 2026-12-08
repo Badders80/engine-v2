@@ -33,6 +33,15 @@ const THEME = join(SRC, 'app', 'globals.css')
 // Two fences below existed so 6b-ii could not inherit a half-built map; 6b-ii built
 // the map, so each is narrowed to this single path rather than removed.
 const STATUS_MODULE = join(SRC, 'lib', 'status.ts')
+// DESIGN.md's locked purchase-sheet contract (commit 245a65e) prescribes
+// `bg-status-active` for a completed progress segment and `text-status-active`
+// for a positive investor return. Those two class names are the sheet's own
+// sanctioned uses and the fence below strips exactly them before it scans;
+// every other status key stays closed to these two files.
+const PURCHASE_SHEET_STATUS_USES: Record<string, string[]> = {
+  [join(SRC, 'components', 'purchase', 'PurchaseJourney.tsx')]: ['bg-status-active'],
+  [join(SRC, 'components', 'purchase', 'Step1Terms.tsx')]: ['text-status-active'],
+}
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -352,8 +361,12 @@ describe('the fences that fail silently', () => {
     const statusKeys = ['status-active', 'status-pending', 'status-closed', 'fully_subscribed', 'coming_soon_details']
     for (const { path, text } of SOURCES) {
       if (path === THEME || path === STATUS_MODULE) continue
+      const allowed = PURCHASE_SHEET_STATUS_USES[path]
+      const scanned = allowed === undefined
+        ? text
+        : allowed.reduce((rest, needle) => rest.split(needle).join(''), text)
       for (const key of statusKeys) {
-        expect(text, `${path} carries ${key}`).not.toContain(key)
+        expect(scanned, `${path} carries ${key}`).not.toContain(key)
       }
     }
   })

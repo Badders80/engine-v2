@@ -24,10 +24,10 @@ describe('purchase journey 09A foundation contract', () => {
     expect(count(journey, '<Shell className=')).toBe(1)
     expect(journey).toContain('PURCHASE_STAGE_LABELS = [')
     for (const label of [
-      "'Invest'",
+      "'Investment terms'",
       "'Identity check'",
       "'Verify & sign'",
-      "'Stripe settlement'",
+      "'Payment'",
       "'Ownership active'",
     ]) {
       expect(journey).toContain(label)
@@ -81,8 +81,9 @@ describe('purchase journey 09A foundation contract', () => {
       'Step3Documents',
       'Step4Checkout',
       'Step5Confirm',
-      'PurchaseSummary',
       'StageProgress',
+      'SheetHeader',
+      'SheetFooter',
     ]) {
       expect(journey).toContain(component)
     }
@@ -97,7 +98,10 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).not.toContain('lg:hidden')
     expect(journey).not.toContain('fixed inset-x-0 bottom-0')
     expect(journey).toContain('max-w-[512px]')
-    expect(journey).toContain('sticky bottom-0')
+    // The footer is pinned by the sheet, not by a sticky offset inside a
+    // scrolling page.
+    expect(journey).not.toContain('sticky bottom-0')
+    expect(journey).toContain('flex-1 min-h-0 overflow-y-auto')
     expect(journey).toContain('duration-step')
   })
 
@@ -105,11 +109,14 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('PURCHASE_STAGE_LABELS')
     expect(journey).toContain('sr-only')
     expect(journey).not.toContain('flex-wrap items-center gap-x-6 gap-y-3')
+    // A completed segment and the active one must be told apart by colour.
+    expect(journey).toContain("complete ? 'bg-status-active' : active ? 'bg-gold' : 'bg-border'")
+    expect(journey).toContain('h-0.5 rounded-pill')
     for (const label of [
-      "'Invest'",
+      "'Investment terms'",
       "'Identity check'",
       "'Verify & sign'",
-      "'Stripe settlement'",
+      "'Payment'",
       "'Ownership active'",
     ]) {
       expect(journey).toContain(label)
@@ -125,15 +132,22 @@ describe('purchase journey 09A foundation contract', () => {
     expect(step1).toContain('Decrease stake')
     expect(step1).toContain('Increase stake')
     for (const row of [
-      'Initial payment',
+      'Initial Payment',
       'Monthly thereafter',
-      'Lease period',
-      'Distribution share',
+      'Lease Term',
+      'Investor Return',
     ]) {
       expect(step1).toContain(row)
     }
-    expect(step1).toContain('Syndicate governance')
+    expect(step1).toContain('Syndicate Governance')
     expect(step1).toContain('Evolution Stables is an NZTR-authorised syndicator.')
+    // The two-up card grid replaces the page-scale display number.
+    expect(step1).toContain('sm:grid-cols-2')
+    expect(step1).toContain('>Price<')
+    expect(step1).toContain('>Your stake<')
+    expect(step1).toContain('Per month, for a')
+    expect(step1).toContain('Min ')
+    expect(step1).not.toContain('Quick stake choices')
   })
 
   it('syncs the selected stake and step into the URL on both entry paths', () => {
@@ -144,13 +158,15 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('presentation === \'modal\'')
   })
 
-  it('keeps the summary inline and only outside Step 1', () => {
-    expect(journey).toContain("stage !== 'terms'")
+  it('drops the persistent summary banner from every step', () => {
+    // DESIGN.md: Steps 2–5 never repeat a horse/pricing card above the step.
+    expect(journey).not.toContain('PurchaseSummary')
+    expect(journey).not.toContain("stage !== 'terms'")
     expect(journey).not.toContain('<aside')
   })
 
   it('preserves design-system mechanics and removes theme bypasses', () => {
-    expect(journey).toContain('text-gold')
+    expect(journey).toContain('bg-gold')
     expect(journey).toContain('min-h-11')
     expect(journey).toContain('focus-visible:outline-2')
     expect(journey).toContain('focus-visible:outline-offset-4')
@@ -165,41 +181,91 @@ describe('purchase journey 09A foundation contract', () => {
   })
 })
 
+describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
+  const journey = read('src/components/purchase/PurchaseJourney.tsx')
+  const modal = read('src/components/purchase/PurchaseModalTrigger.tsx')
+  const step1 = read('src/components/purchase/Step1Terms.tsx')
+
+  it('never outer-scrolls: the shell pins a header, one scrolling pane and a footer', () => {
+    expect(modal).toContain('flex h-dvh w-full flex-col overflow-hidden')
+    expect(modal).toContain('sm:h-[calc(100dvh-3rem)]')
+    expect(modal).not.toContain('overflow-y-auto')
+    expect(journey).toContain('data-purchase-pane=""')
+    expect(journey).toContain('data-purchase-footer=""')
+    expect(journey).toContain('flex-1 min-h-0 overflow-y-auto')
+    expect(journey).toContain('shrink-0 border-t border-border bg-surface/95')
+  })
+
+  it('carries one compact header: utility row, horse title, eyebrow and track', () => {
+    expect(journey).toContain('function SheetHeader')
+    expect(journey).toContain('Step {activeIndex + 1} of {PURCHASE_STAGES.length} ·')
+    expect(journey).toContain('text-2xl font-light leading-heading text-heading')
+    expect(journey).not.toContain('text-section-heading')
+    expect(journey).not.toContain('type-accent')
+    expect(journey).not.toContain('Back to legal documents')
+    expect(journey).toContain('function goBack()')
+  })
+
+  it('gives the sheet exactly one back control and one close control', () => {
+    expect(journey).toContain("setView('terms')")
+    expect(journey).toContain("setView('accept')")
+    expect(journey).toContain("setView('kyc')")
+    expect(journey).toContain('aria-label="Close purchase"')
+    expect(journey).toContain('onRequestClose?.()')
+  })
+
+  it('gives Step 1 the two-up card grid, the four-row figure list and the governance card', () => {
+    expect(step1).toContain('sm:grid-cols-2')
+    expect(step1).toContain('bg-raised')
+    expect(step1).toContain('NZD')
+    expect(step1).toContain('Gross Stakes')
+    expect(step1).toContain('text-status-active')
+    expect(step1).toContain('Syndicate Governance')
+  })
+
+  it('keeps the footer on every step and points Step 1 fine print at the documents', () => {
+    expect(journey).toContain('<SheetFooter action={action}>{finePrint}</SheetFooter>')
+    expect(journey).toContain('Product Disclosure Statement')
+    expect(journey).toContain('Syndicate Agreement')
+    expect(journey).toContain("label: 'Investment terms & conditions'")
+  })
+})
+
 describe('purchase journey 09D — Step 3 documents contract', () => {
-  const step2 = read('src/components/purchase/Step3Documents.tsx')
+  const step3Docs = read('src/components/purchase/Step3Documents.tsx')
   const journey = read('src/components/purchase/PurchaseJourney.tsx')
 
   it('extracts the Step 3 documents view with a CSS-first collapse', () => {
     expect(journey).toContain("import { Step3Documents } from './Step3Documents'")
     expect(journey).not.toContain('function VerifyStep')
-    expect(step2).toContain('export function Step3Documents')
-    expect(step2).toContain('Product Disclosure Statement')
-    expect(step2).toContain('Syndicate Agreement')
-    expect(step2).toContain('legal-doc')
-    expect(step2).toContain('duration-collapse')
-    expect(step2).toContain('grid-rows-[0fr]')
-    expect(step2).toContain('grid-rows-[1fr]')
+    expect(step3Docs).toContain('export function Step3Documents')
+    expect(step3Docs).toContain('Product Disclosure Statement')
+    expect(step3Docs).toContain('Syndicate Agreement')
+    expect(step3Docs).toContain('legal-doc')
+    expect(step3Docs).toContain('duration-collapse')
+    expect(step3Docs).toContain('grid-rows-[0fr]')
+    expect(step3Docs).toContain('grid-rows-[1fr]')
   })
 
   it('keeps the SA locked until the PDS is read and accepted', () => {
-    expect(step2).toContain('saLocked')
-    expect(step2).toContain('Locked until the PDS is read and accepted')
-    expect(step2).toContain('disabled={saLocked}')
-    expect(step2).toContain('disabled={!pdsRead}')
+    expect(step3Docs).toContain('saLocked')
+    expect(step3Docs).toContain('Locked until the PDS is read and accepted')
+    expect(step3Docs).toContain('disabled={saLocked}')
+    expect(step3Docs).toContain('disabled={!pdsRead}')
   })
 
   it('renders the compiled pack declarations with a select-all', () => {
     expect(journey).toContain('documents?.declarations')
-    expect(step2).toContain('Statutory declarations')
-    expect(step2).toContain('Select all')
-    expect(step2).toContain('onSelectAllDeclarations')
+    expect(step3Docs).toContain('Statutory declarations')
+    expect(step3Docs).toContain('Select all')
+    expect(step3Docs).toContain('onSelectAllDeclarations')
   })
 
   it('signs name-bound from the KYC-verified legal name', () => {
     expect(journey).not.toContain('Type your full legal name to sign')
     expect(journey).toContain("const confirmedFullName = account?.kycVerifiedName ?? ''")
     expect(journey).toContain('typedSignature: confirmedFullName')
-    expect(step2).toContain('Legal name from identity · {legalName}')
+    expect(step3Docs).toContain('Legal name from identity · {legalName}')
   })
 
   it('returns the desktop buyer to the horse route after the name confirmation', () => {
@@ -250,8 +316,8 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
     expect(journey).toContain('allDeclarationsMatched')
     expect(journey).toContain("label: 'Continue to legal documents'")
     expect(journey).toContain("onClick: () => setView('accept')")
-    expect(journey).toContain('Back to terms')
-    expect(journey).toContain('Back to identity')
+    // The step's own Back row is gone; the sheet header owns the way back.
+    expect(journey).toContain('function goBack()')
   })
 })
 

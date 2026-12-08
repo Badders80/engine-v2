@@ -1,15 +1,12 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { takePrewarmedPurchaseQuote, type PurchaseQuote } from '../../lib/purchaseQuote'
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
   PURCHASE_STAGES,
-  formatMoney,
-  formatStake,
   stakeEquals,
   type PurchaseKycState,
   type PurchasePaymentState,
@@ -225,6 +222,11 @@ export type PurchaseAccountSummary = {
 
 type PurchaseJourneyProps = {
   preview: PurchasePreview
+  /**
+   * The horse photo the callers already resolve. The sheet no longer carries a
+   * persistent horse card, so no surface reads it yet; the ownership record on
+   * Step 5 is the next one that could.
+   */
   heroUrl: string | null
   initialView?: PurchasePreviewState
   initialSelectedIndex?: number
@@ -301,122 +303,175 @@ function currentPayment(view: PurchasePreviewState): PurchasePaymentState {
 }
 
 const PURCHASE_STAGE_LABELS = [
-  'Invest',
+  'Investment terms',
   'Identity check',
   'Verify & sign',
-  'Stripe settlement',
+  'Payment',
   'Ownership active',
 ] as const
 
 /**
  * The compact five-segment progress track.
  *
- * Every stage label stays in the accessibility tree; the active stage is also
- * stated in the caption under the track.
+ * Every stage label stays in the accessibility tree. Completed and active
+ * segments are told apart by colour, so the buyer can read the track without
+ * reading the caption.
  */
 function StageProgress({ stage }: { stage: PurchaseStage }) {
   const activeIndex = PURCHASE_STAGES.indexOf(stage)
 
   return (
-    <div>
-      <ol className="flex items-center gap-1.5" aria-label="Purchase progress">
-        {PURCHASE_STAGES.map((item, index) => {
-          const complete = index < activeIndex
-          const active = index === activeIndex
-          return (
-            <li key={item} className="flex-1" aria-current={active ? 'step' : undefined}>
-              <span
-                className={[
-                  'block h-1 rounded-pill',
-                  complete || active ? 'bg-heading' : 'bg-border',
-                ].join(' ')}
-                aria-hidden="true"
-              />
-              <span className="sr-only">
-                {PURCHASE_STAGE_LABELS[index]}
-                {active ? ' (current step)' : complete ? ' (complete)' : ' (not started)'}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-      <p className="mt-2 label-spec text-muted-foreground">
-        Step {activeIndex + 1} of {PURCHASE_STAGES.length} · {PURCHASE_STAGE_LABELS[activeIndex]}
-      </p>
-    </div>
+    <ol className="flex items-center gap-1.5" aria-label="Purchase progress">
+      {PURCHASE_STAGES.map((item, index) => {
+        const complete = index < activeIndex
+        const active = index === activeIndex
+        return (
+          <li key={item} className="flex-1" aria-current={active ? 'step' : undefined}>
+            <span
+              className={[
+                'block h-0.5 rounded-pill',
+                complete ? 'bg-status-active' : active ? 'bg-gold' : 'bg-border',
+              ].join(' ')}
+              aria-hidden="true"
+            />
+            <span className="sr-only">
+              {PURCHASE_STAGE_LABELS[index]}
+              {active ? ' (current step)' : complete ? ' (complete)' : ' (not started)'}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
-function PurchaseSummary({
-  preview,
-  quote,
-  offer,
-  heroUrl,
+type SheetAction = {
+  label: string
+  onClick: (() => void) | null
+  href: string | null
+  disabled: boolean
+}
+
+/**
+ * The pinned sheet header.
+ *
+ * One utility row, one title, one eyebrow and the progress track. The title is
+ * the horse on every step; the eyebrow carries the step. Nothing else lives
+ * here, so the header never changes height between steps.
+ */
+function SheetHeader({
   stage,
+  title,
+  signedIn,
+  signOutNext,
+  onBack,
+  backHref,
+  onClose,
+  closeHref,
 }: {
-  preview: PurchasePreview
-  quote: StakeQuote
-  offer: PurchasePreview['offer']
-  heroUrl: string | null
   stage: PurchaseStage
+  title: string
+  signedIn: boolean
+  signOutNext: string
+  onBack: () => void
+  backHref: string | null
+  onClose: () => void
+  closeHref: string | null
 }) {
+  const activeIndex = PURCHASE_STAGES.indexOf(stage)
+  const chromeClass =
+    'inline-flex min-h-11 items-center gap-2 text-body-small font-light text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge'
+  const closeClass =
+    'inline-flex size-11 items-center justify-center rounded-pill text-body-small font-light text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge'
+
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
-      <div className="flex items-center gap-4">
-        {heroUrl ? (
-          <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-raised">
-            <Image
-              src={heroUrl}
-              alt={preview.horse.legalName}
-              fill
-              sizes="56px"
-              className="object-cover"
-            />
-          </div>
-        ) : null}
-        <div className="min-w-0">
-          <p className="text-body font-medium leading-heading text-heading">
-            {preview.horse.legalName}
-          </p>
-          <p className="mt-1 label-spec text-muted-foreground">
-            Barn name {preview.horse.barnName}
-            {preview.horse.trainer ? ` · ${preview.horse.trainer}` : ''}
-          </p>
+    <header className="shrink-0 border-b border-border bg-surface px-4 pt-2 sm:px-6">
+      <div className="flex items-center justify-between gap-3">
+        {backHref ? (
+          <Link href={backHref} className={chromeClass}>
+            <span aria-hidden="true">←</span> Back
+          </Link>
+        ) : (
+          <button type="button" onClick={onBack} className={chromeClass}>
+            <span aria-hidden="true">←</span> Back
+          </button>
+        )}
+
+        <div className="flex items-center gap-1">
+          {signedIn ? (
+            <form action={signOutAction}>
+              <input type="hidden" name="next" value={signOutNext} />
+              <button type="submit" className={`${chromeClass} px-3`}>
+                Sign out
+              </button>
+            </form>
+          ) : null}
+          {closeHref ? (
+            <Link href={closeHref} aria-label="Close purchase" className={closeClass}>
+              <span aria-hidden="true">✕</span>
+            </Link>
+          ) : (
+            <button type="button" onClick={onClose} aria-label="Close purchase" className={closeClass}>
+              <span aria-hidden="true">✕</span>
+            </button>
+          )}
         </div>
       </div>
 
-      <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4">
-        <div>
-          <dt className="label-spec text-muted-foreground">Due today</dt>
-          <dd className="mt-1 font-mono text-body font-medium text-heading">
-            {formatMoney(quote.initialNzd)}
-          </dd>
-        </div>
-        <div>
-          <dt className="label-spec text-muted-foreground">Monthly</dt>
-          <dd className="mt-1 font-mono text-body font-medium text-heading">
-            {formatMoney(quote.monthlyNzd)}
-          </dd>
-        </div>
-        <div>
-          <dt className="label-spec text-muted-foreground">Your share</dt>
-          <dd className="mt-1 font-mono text-body font-medium text-heading">
-            {offer.investorSplit}%
-          </dd>
-        </div>
-      </dl>
-
-      <p className="mt-4 text-micro font-light leading-body text-muted-foreground">
-        {stage === 'confirm'
-          ? 'The final holding appears only after the payment and sale record agree.'
-          : `${formatStake(quote.stake)} selected · ${formatStake(offer.remainingStake)} remains available. Your stake is reserved when checkout opens, not when it is selected.`}
+      <h1 className="mt-1 truncate text-2xl font-light leading-heading text-heading">{title}</h1>
+      <p className="mt-1 label-spec text-muted-foreground">
+        Step {activeIndex + 1} of {PURCHASE_STAGES.length} · {PURCHASE_STAGE_LABELS[activeIndex]}
       </p>
-    </div>
+      <div className="mt-3 pb-3">
+        <StageProgress stage={stage} />
+      </div>
+    </header>
+  )
+}
+
+/**
+ * The pinned sheet footer.
+ *
+ * One primary action and one line of fine print. A step with no footer action
+ * still renders the zone, so the body pane never runs under the footer.
+ */
+function SheetFooter({
+  action,
+  children,
+}: {
+  action: SheetAction | null
+  children: ReactNode
+}) {
+  return (
+    <footer
+      data-purchase-footer=""
+      className="shrink-0 border-t border-border bg-surface/95 px-4 pt-3 backdrop-blur-md sm:px-6"
+      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+    >
+      {action ? (
+        action.href ? (
+          <Link href={action.href} className={ACTION_CLASS}>
+            {action.label}
+            <ArrowIcon />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={action.onClick ?? undefined}
+            disabled={action.disabled}
+            className={ACTION_CLASS}
+          >
+            {action.label}
+            <ArrowIcon />
+          </button>
+        )
+      ) : null}
+      {children}
+    </footer>
   )
 }
 export function PurchaseJourney({
   preview,
-  heroUrl,
   initialView = 'terms',
   initialSelectedIndex,
   initialStakeValue,
@@ -1140,6 +1195,10 @@ export function PurchaseJourney({
   const ladder = previewMode ? preview.quotes.map((option) => option.stake) : quoteState.ladder
 
   const quote: StakeQuote = stakeQuote ?? preview.quotes[selectedIndex]
+  // The live flow has nothing to show until the engine quote lands. The sheet
+  // stays open and owns the whole viewport while it does.
+  const quoteUnavailable = isLiveFlow && (!stakeQuote || !resolvedOffer) && !previewMode
+  const quoteFailed = quoteUnavailable && quoteState.status === 'error' && quoteState.message !== null
   const stage = currentStage(view)
   const kycState: PurchaseKycState = previewMode
     ? currentKyc(view)
@@ -1178,8 +1237,17 @@ export function PurchaseJourney({
     signatureReady
 
   const action = (() => {
+    if (quoteUnavailable) {
+      // No quote, no offer, no action.
+      return null
+    }
     if (stage === 'terms') {
-      return { label: 'Verify identity', onClick: handleReviewAndSign, href: null, disabled: false }
+      return {
+        label: 'Investment terms & conditions',
+        onClick: handleReviewAndSign,
+        href: null,
+        disabled: false,
+      }
     }
     if (stage === 'kyc') {
       if (kycState === 'required') {
@@ -1210,18 +1278,19 @@ export function PurchaseJourney({
       }
     }
     if (stage === 'pay') {
-      // Step 4 owns its own primary CTA inside Step4Checkout, so the sticky
-      // footer is not rendered on this step.
-      return { label: 'Pay', onClick: null, href: null, disabled: true }
+      // Step 4 owns its own primary CTA inside Step4Checkout until Slice 4
+      // moves it into this pinned footer, so no footer action is offered here.
+      return null
     }
     if (stage === 'confirm') {
-      // Step 5 owns the ownership record; the sticky footer only mirrors the
-      // live settlement. A payment that has not settled never claims ownership.
+      // Step 5 owns the ownership exits in its body; the footer only carries
+      // the settlement status and the support exit. A payment that has not
+      // settled never claims ownership.
       if (step5State === 'exception') {
         return { label: 'Contact support', onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
       }
       if (step5State === 'complete') {
-        return { label: 'Open MyStable', onClick: null, href: '/mystable', disabled: false }
+        return null
       }
       return {
         label: 'Check purchase status',
@@ -1239,135 +1308,81 @@ export function PurchaseJourney({
     return { label: 'Contact support', onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
   })()
 
-  if (isLiveFlow && (!stakeQuote || !resolvedOffer) && !previewMode) {
-    const failed = quoteState.status === 'error' && quoteState.message !== null
-    const LoadingShell = presentation === 'modal' ? 'div' : 'main'
-    return (
-      <LoadingShell className={presentation === 'modal' ? 'bg-transparent pb-24 text-ink' : 'bg-canvas pb-32 text-ink lg:pb-0'}>
-        <section className={presentation === 'modal' ? 'mx-auto w-full max-w-5xl px-6 pb-16 pt-6 md:px-8 md:pt-8' : 'mx-auto w-full max-w-6xl px-12 pb-24 pt-28 md:px-16 md:pt-32 lg:px-20'}>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            {onRequestClose ? (
-              <button
-                type="button"
-                onClick={onRequestClose}
-                className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-              >
-                <span aria-hidden="true">←</span> Close purchase
-              </button>
-            ) : (
-              <Link
-                href={`/marketplace/${preview.horse.slug}`}
-                className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-              >
-                <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
-              </Link>
-            )}
-            <p className="label-spec text-muted-foreground">Investor checkout</p>
-          </div>
+  const Shell = presentation === 'modal' ? 'div' : 'main'
+  const shellClass =
+    presentation === 'modal'
+      ? 'flex h-full min-h-0 flex-col overflow-hidden bg-surface text-ink'
+      : 'mx-auto mt-28 flex h-[calc(100dvh-7rem)] w-full max-w-[512px] flex-col overflow-hidden bg-surface text-ink'
+  const horsePath = `/marketplace/${preview.horse.slug}`
+  const signOutNext =
+    presentation === 'modal'
+      ? horsePath
+      : `/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`
+  const closeHref = presentation === 'modal' ? null : horsePath
+  const backHref = stage === 'terms' || stage === 'confirm' ? horsePath : null
 
-          <div className="mt-10 max-w-2xl rounded-lg border border-border bg-surface p-8 shadow-panel" aria-live="polite">
-            {failed ? (
-              <>
-                <span className="inline-flex size-11 items-center justify-center rounded-pill border border-destructive/40 text-destructive">
-                  <AlertIcon />
-                </span>
-                <h1 className="mt-6 text-section-heading font-light leading-display tracking-display text-heading">
-                  The live quote is unavailable
-                </h1>
-                <p className="mt-4 max-w-xl text-body-small font-light leading-body text-ink">
-                  {quoteState.message}
-                </p>
-                <button
-                  type="button"
-                  onClick={retryQuote}
-                  disabled={quoteState.updating}
-                  className={`${ACTION_CLASS} mt-8 w-auto`}
-                >
-                  Try the quote again
-                  <ArrowIcon />
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="inline-flex size-11 items-center justify-center rounded-pill border border-border text-muted-foreground">
-                  <ClockIcon />
-                </span>
-                <h1 className="mt-6 text-section-heading font-light leading-display tracking-display text-heading">
-                  Loading the live quote
-                </h1>
-                <p className="mt-4 max-w-xl text-body-small font-light leading-body text-ink">
-                  The engine sets the price for this offer. Financial figures appear here the moment the quote arrives.
-                </p>
-              </>
-            )}
-          </div>
-        </section>
-      </LoadingShell>
-    )
+  // One back control: Steps 2–4 return to the previous step, the first and
+  // last steps leave the flow.
+  function goBack() {
+    if (stage === 'accept') {
+      setView('kyc')
+      return
+    }
+    if (stage === 'kyc') {
+      setView('terms')
+      return
+    }
+    if (stage === 'pay') {
+      setView('accept')
+      return
+    }
+    onRequestClose?.()
   }
 
-  const Shell = presentation === 'modal' ? 'div' : 'main'
-  const headingClass =
-    'text-section-heading font-light leading-display tracking-display text-heading'
-  const columnClass =
-    presentation === 'modal'
-      ? 'mx-auto w-full max-w-[512px] px-4 pb-6 pt-4'
-      : 'mx-auto w-full max-w-[512px] px-4 pb-24 pt-28'
+  const finePrint =
+    stage === 'terms' ? (
+      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+        For full investment details, see{' '}
+        <button
+          type="button"
+          onClick={handleReviewAndSign}
+          className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+        >
+          Product Disclosure Statement
+        </button>{' '}
+        and{' '}
+        <button
+          type="button"
+          onClick={handleReviewAndSign}
+          className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+        >
+          Syndicate Agreement
+        </button>
+        .
+      </p>
+    ) : (
+      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+        {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}
+        Your acceptance is recorded before payment.
+      </p>
+    )
 
   return (
-    <Shell className={presentation === 'modal' ? 'bg-transparent text-ink' : 'bg-canvas text-ink'}>
-      <section className={columnClass}>
-        <div className="flex items-center justify-between gap-3">
-          {onRequestClose ? (
-            <button
-              type="button"
-              onClick={onRequestClose}
-              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-            >
-              <span aria-hidden="true">←</span> Close purchase
-            </button>
-          ) : (
-            <Link
-              href={`/marketplace/${preview.horse.slug}`}
-              className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-            >
-              <span aria-hidden="true">←</span> Back to {preview.horse.legalName}
-            </Link>
-          )}
+    <Shell className={shellClass}>
+      <SheetHeader
+        stage={stage}
+        title={preview.horse.legalName}
+        signedIn={signedIn}
+        signOutNext={signOutNext}
+        onBack={goBack}
+        backHref={backHref}
+        onClose={() => onRequestClose?.()}
+        closeHref={closeHref}
+      />
 
-          {signedIn ? (
-            <form action={signOutAction}>
-              <input
-                type="hidden"
-                name="next"
-                value={
-                  presentation === 'modal'
-                    ? `/marketplace/${preview.horse.slug}`
-                    : `/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`
-                }
-              />
-              <button
-                type="submit"
-                className="label-action min-h-11 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-              >
-                Sign out
-              </button>
-            </form>
-          ) : null}
-        </div>
-
-        <div className="mt-5">
-          <h1 className={headingClass}>
-            Your <span className="type-accent text-gold">stake</span> in {preview.horse.legalName}
-          </h1>
-          <p className="mt-3 text-body-small font-light leading-body text-ink">
-            Review the terms, sign the legal pack and complete identity before the payment step.
-            You can refresh or return without losing recorded acceptance.
-          </p>
-        </div>
-
+      <div data-purchase-pane="" className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6">
         {previewMode ? (
-          <div className="mt-5 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
+          <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
             <label htmlFor="preview-state" className="label-spec text-muted-foreground">
               Preview state
             </label>
@@ -1393,38 +1408,45 @@ export function PurchaseJourney({
           </div>
         ) : null}
 
-        <div className="mt-6 space-y-6">
-          <StageProgress stage={stage} />
-
-          {stage === 'accept' || stage === 'kyc' || stage === 'pay' ? (
-            <div>
-              <button
-                type="button"
-                onClick={() =>
-                  setView(stage === 'accept' ? 'kyc' : stage === 'kyc' ? 'terms' : 'accept')
-                }
-                className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-              >
-                <span aria-hidden="true">←</span>
-                {stage === 'accept'
-                  ? 'Back to identity'
-                  : stage === 'kyc'
-                    ? 'Back to terms'
-                    : 'Back to legal documents'}
-              </button>
-            </div>
-          ) : null}
-
-          {stage !== 'terms' ? (
-            <PurchaseSummary
-              preview={preview}
-              quote={quote}
-              offer={resolvedOffer ?? preview.offer}
-              heroUrl={heroUrl}
-              stage={stage}
-            />
-          ) : null}
-
+        {quoteUnavailable ? (
+          <div className="rounded-lg border border-border bg-raised p-5" aria-live="polite">
+            {quoteFailed ? (
+              <>
+                <span className="inline-flex size-11 items-center justify-center rounded-pill border border-destructive/40 text-destructive">
+                  <AlertIcon />
+                </span>
+                <h2 className="mt-4 text-card-heading font-light leading-heading text-heading">
+                  The live quote is unavailable
+                </h2>
+                <p className="mt-3 text-body-small font-light leading-body text-ink">
+                  {quoteState.message}
+                </p>
+                <button
+                  type="button"
+                  onClick={retryQuote}
+                  disabled={quoteState.updating}
+                  className={`${ACTION_CLASS} mt-6 w-auto`}
+                >
+                  Try the quote again
+                  <ArrowIcon />
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex size-11 items-center justify-center rounded-pill border border-border text-muted-foreground">
+                  <ClockIcon />
+                </span>
+                <h2 className="mt-4 text-card-heading font-light leading-heading text-heading">
+                  Loading the live quote
+                </h2>
+                <p className="mt-3 text-body-small font-light leading-body text-ink">
+                  The engine sets the price for this offer. Financial figures appear here the moment
+                  the quote arrives.
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
           <div key={stage} className="transition duration-step starting:opacity-0">
             {stage === 'terms' ? (
               <Step1Terms
@@ -1497,11 +1519,11 @@ export function PurchaseJourney({
                   ) : (
                     <section className="rounded-lg border border-border bg-surface p-5">
                       <h2 className="text-card-heading font-medium text-heading">
-                        Confirm your name to continue
+                        Complete identity verification to continue
                       </h2>
                       <p className="mt-3 text-body-small font-light leading-body text-ink">
-                        The Investor Pack stays locked until your first and last name are confirmed
-                        and any identity mismatch is resolved.
+                        The Investor Pack is issued in the legal name returned by your verified
+                        identity document.
                       </p>
                     </section>
                   )
@@ -1552,39 +1574,11 @@ export function PurchaseJourney({
                 }}
               />
             ) : null}
-          </div>
-        </div>
-
-        {stage === 'pay' ? null : (
-        <div
-          data-purchase-footer=""
-          className="sticky bottom-0 z-sticky -mx-4 mt-8 border-t border-border bg-canvas/95 px-4 pt-3 backdrop-blur-md"
-          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
-        >
-          {action.href ? (
-            <Link href={action.href} className={ACTION_CLASS}>
-              {action.label}
-              <ArrowIcon />
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={action.onClick ?? undefined}
-              disabled={action.disabled}
-              className={ACTION_CLASS}
-            >
-              {action.label}
-              <ArrowIcon />
-            </button>
-          )}
-          <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
-            {preview.legal.packVersion
-              ? `Legal pack ${preview.legal.packVersion} · `
-              : ''}Your acceptance is recorded before payment.
-          </p>
         </div>
         )}
-      </section>
+      </div>
+
+      <SheetFooter action={action}>{finePrint}</SheetFooter>
     </Shell>
   )
 }

@@ -67,6 +67,7 @@ async function seed(store: InMemoryPurchaseStore) {
     fullName: 'Tui Rewiti',
     email: 'tui@example.co.nz',
     kycStatus: 'verified',
+      kycVerifiedName: 'Tui Rewiti',
   })
   return { dsl: saved.value.dsl, account }
 }

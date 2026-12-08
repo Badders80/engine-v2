@@ -32,8 +32,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       return NextResponse.json({ ok: false, reason: 'your investor account is not initialised yet' }, { status: 401 })
     }
     const nameBlock = purchaseNameBlockReason({
-      fullName: account.fullName,
-      legalNameConfirmedAt: account.legalNameConfirmedAt,
+      kycStatus: account.kycStatus,
       kycVerifiedName: account.kycVerifiedName,
     })
     if (nameBlock !== null) {

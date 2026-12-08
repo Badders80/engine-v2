@@ -89,6 +89,7 @@ async function setup(overrides: Partial<DslDraft> = {}) {
     fullName: 'Nikau Henare',
     email: 'nikau@example.co.nz',
     kycStatus: 'verified',
+      kycVerifiedName: 'Nikau Henare',
   })
 
   return { store, dsl: saved.value.dsl, account }

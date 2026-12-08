@@ -203,13 +203,15 @@ describe('Step 8a — effectiveMinStake, step validation, and quote calculation'
 })
 
 describe('Step 8a — document compilation and acceptance gate', () => {
-  it('compiles PDS and SA with account.fullName and enforces all seven SA declarations', async () => {
+  it('compiles PDS and SA with the KYC-verified legal name and enforces all declarations', async () => {
     const store = createInMemoryPurchaseStore()
     const { dsl } = await seedAvailableDsl(store)
     const account = await store.insertAccount({
       id: 'acc-1',
-      fullName: 'Aroha Williams',
+      fullName: 'Aroha System Name',
       email: 'aroha@example.co.nz',
+      kycStatus: 'verified',
+      kycVerifiedName: 'Aroha Williams',
     })
 
     const compiled = await compileBuyerDocuments(
@@ -221,6 +223,7 @@ describe('Step 8a — document compilation and acceptance gate', () => {
 
     expect(compiled.value.pack.pds.markdown).toContain('Aroha Williams')
     expect(compiled.value.pack.sa.markdown).toContain('Aroha Williams')
+    expect(compiled.value.pack.pds.markdown).not.toContain('Aroha System Name')
     expect(compiled.value.pack.pds.hash).toMatch(/^[a-f0-9]{64}$/)
     expect(compiled.value.pack.sa.hash).toMatch(/^[a-f0-9]{64}$/)
     expect(SA_DECLARATIONS).toEqual([
@@ -278,7 +281,6 @@ describe('Step 8a — Identity and Checkout gates', () => {
     const startRes = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: acceptanceFor('Wiremu Kingi'),
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
       store,
@@ -295,7 +297,6 @@ describe('Step 8a — Identity and Checkout gates', () => {
     const pendingRes = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: acceptanceFor('Wiremu Kingi'),
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
       store,
@@ -304,33 +305,19 @@ describe('Step 8a — Identity and Checkout gates', () => {
     expect(pendingRes.ok).toBe(false)
     expect(stripe.identityCalls).toBe(1)
 
-    // 2. Verified skips Stripe Identity once full name is confirmed
-    await store.updateAccountKycStatus(account.id, 'verified')
-    const wrongName = await beginOrConfirmIdentity(
-      {
-        accountId: account.id,
-        acceptance: acceptanceFor('Wiremu Kingi'),
-        confirmedFullName: 'Someone Else',
-        returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
-      },
-      store,
-      stripe,
-    )
-    expect(wrongName.ok).toBe(false)
-
+    // 2. Verified skips Stripe Identity and exposes the verified legal name
+    await store.updateAccountKycStatus(account.id, 'verified', 'Wiremu Kingi')
     const confirmed = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: acceptanceFor('Wiremu Kingi'),
-        confirmedFullName: 'Wiremu Kingi',
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
       store,
       stripe,
     )
     expect(confirmed.ok).toBe(true)
-    if (confirmed.ok) {
-      expect(confirmed.value.status).toBe('verified')
+    if (confirmed.ok && confirmed.value.status === 'verified') {
+      expect(confirmed.value.legalName).toBe('Wiremu Kingi')
     }
     expect(stripe.identityCalls).toBe(1)
 
@@ -339,7 +326,6 @@ describe('Step 8a — Identity and Checkout gates', () => {
     const failed = await beginOrConfirmIdentity(
       {
         accountId: account.id,
-        acceptance: acceptanceFor('Wiremu Kingi'),
         returnUrl: 'https://www.evolutionstables.nz/marketplace/lady-ketchikan',
       },
       store,
@@ -378,7 +364,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
     expect(stripe.checkoutCalls).toBe(0)
     expect(emailSender.sent).toHaveLength(0)
 
-    await store.updateAccountKycStatus(account.id, 'verified')
+    await store.updateAccountKycStatus(account.id, 'verified', 'Hanaoka Mei')
 
     const stale = await openCheckoutSession(
       {
@@ -420,7 +406,7 @@ describe('Step 8a — Identity and Checkout gates', () => {
       return originalAttach(packInput)
     }
 
-    await store.updateAccountKycStatus(account.id, 'verified', null)
+    await store.updateAccountKycStatus(account.id, 'verified', 'Hanaoka Mei')
     const opened = await openCheckoutSession(
       {
         dslId: dsl.id,
@@ -487,6 +473,7 @@ describe('ruling 26 — checkout does not read the bucket', () => {
       fullName: 'Mere Ngata',
       email: 'mere.noimages@example.co.nz',
       kycStatus: 'verified',
+      kycVerifiedName: 'Mere Ngata',
     })
 
     const opened = await openCheckoutSession(
@@ -527,6 +514,7 @@ describe('Step 8a — frozen sale documents survive later horse rename and DSL e
       fullName: 'charlotte Taylor',
       email: 'charlotte@example.co.nz',
       kycStatus: 'verified',
+      kycVerifiedName: 'charlotte Taylor',
     })
 
     const stripe = fakeStripe()
@@ -627,6 +615,7 @@ describe('Step 8a — frozen sale documents survive later horse rename and DSL e
       fullName: 'Rowan Ellis',
       email: 'rowan@example.co.nz',
       kycStatus: 'verified',
+      kycVerifiedName: 'Rowan Ellis',
     })
 
     const opened = await openCheckoutSession(

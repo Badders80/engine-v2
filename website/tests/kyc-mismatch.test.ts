@@ -3,52 +3,63 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { kycNameMismatch, purchaseNameBlockReason } from '../src/lib/nameConfirmation'
+import { purchaseNameBlockReason } from '../src/lib/nameConfirmation'
 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const REPO_ROOT = join(APP_ROOT, '..')
 const read = (path: string) => readFileSync(join(APP_ROOT, path), 'utf8')
 
-describe('Slice C — KYC mismatch and server gates', () => {
-  it('blocks a verified-name mismatch and a stale signature', () => {
-    expect(kycNameMismatch('Aroha Williams', 'Aroha Wilson')).toBe(true)
+describe('KYC-first legal-name authority', () => {
+  it('requires verified KYC and binds the signature to its legal name', () => {
     expect(
       purchaseNameBlockReason({
-        fullName: 'Aroha Williams',
-        legalNameConfirmedAt: '2026-12-03T00:00:00Z',
-        kycVerifiedName: 'Aroha Wilson',
-        typedSignature: 'Aroha Wilson',
+        kycStatus: 'pending',
+        kycVerifiedName: null,
       }),
     ).toMatch(/identity/i)
     expect(
       purchaseNameBlockReason({
-        fullName: 'Aroha Williams',
-        legalNameConfirmedAt: '2026-12-03T00:00:00Z',
-        kycVerifiedName: 'Aroha Williams',
-        typedSignature: 'Aroha Wilson',
+        kycStatus: 'verified',
+        kycVerifiedName: null,
+      }),
+    ).toMatch(/legal name/i)
+    expect(
+      purchaseNameBlockReason({
+        kycStatus: 'verified',
+        kycVerifiedName: 'Alexander Baddeley',
+        typedSignature: 'Alex Baddeley',
       }),
     ).toMatch(/signature/i)
+    expect(
+      purchaseNameBlockReason({
+        kycStatus: 'verified',
+        kycVerifiedName: 'Alexander Baddeley',
+        typedSignature: 'Alexander Baddeley',
+      }),
+    ).toBeNull()
   })
 
-  it('gates all website purchase proxies on confirmation, KYC name and signature', () => {
+  it('gates documents and checkout on the KYC legal name, not the identity proxy', () => {
     for (const route of [
       'src/app/api/purchase/documents/route.ts',
-      'src/app/api/purchase/identity/route.ts',
       'src/app/api/purchase/checkout/route.ts',
     ]) {
       const source = read(route)
-      expect(source).toContain('legalNameConfirmedAt')
+      expect(source).toContain('kycStatus: account.kycStatus')
       expect(source).toContain('kycVerifiedName')
       expect(source).toContain('purchaseNameBlockReason')
     }
+    const identity = read('src/app/api/purchase/identity/route.ts')
+    expect(identity).not.toContain('purchaseNameBlockReason')
+    expect(identity).not.toContain('acceptance:')
   })
 
-  it('enforces the same name and signature rules inside the engine', () => {
+  it('enforces the KYC legal name and signature inside the engine', () => {
     const purchase = readFileSync(join(REPO_ROOT, 'engine', 'src', 'lib', 'purchase.ts'), 'utf8')
+    expect(purchase).toContain('verifiedLegalName')
     expect(purchase).toContain('signatureMatchesAccount')
-    expect(purchase).toContain('kycVerifiedName')
-    expect(purchase).toContain('verified_outputs')
-    expect(purchase).toContain('identity verification name differs from the account name')
+    expect(purchase).toContain('identity verification did not return a legal name')
+    expect(purchase).toContain('account: { fullName: legalName }')
   })
 
   it('records the verified identity name on the KYC webhook', () => {

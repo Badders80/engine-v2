@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type Step2DocumentsProps = {
+export type Step3DocumentsProps = {
   horse: {
     legalName: string
     barnName: string
@@ -27,6 +27,7 @@ export type Step2DocumentsProps = {
   onSaAccepted: (value: boolean) => void
   onToggleDeclaration: (declaration: string) => void
   onSelectAllDeclarations: () => void
+  legalName: string
 }
 
 /**
@@ -78,14 +79,14 @@ function LegalReader({
 }
 
 /**
- * Step 2 — the Investor Pack.
+ * Step 3 — the Investor Pack.
  *
  * The Product Disclosure Statement opens first; the Syndicate Agreement stays
  * locked until the PDS has been read to the end and ticked. The collapse is
  * CSS-first (`grid-template-rows` + `duration-collapse`), with no JavaScript
  * measurement.
  */
-export function Step2Documents({
+export function Step3Documents({
   horse,
   campaignEnd,
   investorSplit,
@@ -102,7 +103,8 @@ export function Step2Documents({
   onSaAccepted,
   onToggleDeclaration,
   onSelectAllDeclarations,
-}: Step2DocumentsProps) {
+  legalName,
+}: Step3DocumentsProps) {
   const [openDocument, setOpenDocument] = useState<'pds' | 'sa' | null>('pds')
   const saLocked = !(pdsRead && pdsAccepted)
   const allDeclarationsAccepted =
@@ -124,6 +126,9 @@ export function Step2Documents({
       <div className="mt-5 rounded-lg border border-border bg-raised p-5">
         <p className="label-eyebrow text-muted-foreground">The asset</p>
         <p className="mt-2 text-body font-medium text-heading">{horse.legalName}</p>
+        <p className="mt-1 label-spec text-muted-foreground">
+          Legal name from identity · {legalName}
+        </p>
         <p className="mt-1 label-spec text-muted-foreground">
           Barn name {horse.barnName}
           {horse.trainer ? ` · ${horse.trainer}` : ''} · Campaign ends {campaignEnd}
@@ -177,7 +182,7 @@ export function Step2Documents({
                   className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
                 />
                 <span className="text-body-small font-light leading-body text-ink">
-                  I have read and accept the Product Disclosure Statement.
+                  I, {legalName}, have read and accept the Product Disclosure Statement.
                 </span>
               </label>
             </div>
@@ -227,7 +232,7 @@ export function Step2Documents({
                   className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
                 />
                 <span className="text-body-small font-light leading-body text-ink">
-                  I have read and accept the Syndicate Agreement.
+                  I, {legalName}, have read and accept the Syndicate Agreement.
                 </span>
               </label>
             </div>

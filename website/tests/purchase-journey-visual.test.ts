@@ -16,7 +16,7 @@ describe('purchase journey 09A foundation contract', () => {
   it('uses the dedicated route and one five-stage single-column tree', () => {
     expect(page).toContain("export const dynamic = 'force-dynamic'")
     expect(page).toContain('<PurchaseJourney')
-    expect(preview).toContain("PURCHASE_STAGES = ['terms', 'accept', 'kyc', 'pay', 'confirm']")
+    expect(preview).toContain("PURCHASE_STAGES = ['terms', 'kyc', 'accept', 'pay', 'confirm']")
 
     const retiredToggle = ['DevViewport', 'Toggle'].join('')
     expect(journey).not.toContain(retiredToggle)
@@ -25,8 +25,8 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('PURCHASE_STAGE_LABELS = [')
     for (const label of [
       "'Invest'",
-      "'Verify & sign'",
       "'Identity check'",
+      "'Verify & sign'",
       "'Stripe settlement'",
       "'Ownership active'",
     ]) {
@@ -35,13 +35,11 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('<StageProgress stage={stage} />')
   })
 
-  it('enters Step 2 through view=accept without rewriting a modal horse URL', () => {
+  it('enters Step 2 through view=kyc without rewriting a modal horse URL', () => {
     expect(journey).toContain('function verifyReturnPath(): string')
-    expect(journey).toContain("params.set('view', 'accept')")
-    expect(journey).toContain("setView('accept')")
-    expect(journey).toContain(
-      "stage !== 'accept' && stage !== 'kyc' && stage !== 'pay'",
-    )
+    expect(journey).toContain("params.set('view', 'kyc')")
+    expect(journey).toContain("setView('kyc')")
+    expect(journey).toContain("stage !== 'accept' && stage !== 'pay'")
     // The desktop modal keeps the horse route; only the mobile route is an
     // `/invest` path, so the modal URL is never overwritten with `/invest`.
     expect(journey).toContain("params.set('buy', '1')")
@@ -79,17 +77,17 @@ describe('purchase journey 09A foundation contract', () => {
   it('retains the reusable foundation surfaces for later step slices', () => {
     for (const component of [
       'Step1Terms',
-      'Step2Documents',
-      'Step3Kyc',
+      'Step2Kyc',
+      'Step3Documents',
       'Step4Checkout',
       'Step5Confirm',
       'PurchaseSummary',
-      'NameConfirmation',
       'StageProgress',
     ]) {
       expect(journey).toContain(component)
     }
-    expect(journey).toContain("stage === 'kyc' && nameReady")
+    expect(journey).not.toContain('NameConfirmation')
+    expect(journey).toContain("stage === 'kyc' ? (")
     expect(journey).toContain('horseName: serverQuote.horseLegalName')
     expect(journey).toContain('slug: preview.horse.slug')
   })
@@ -109,8 +107,8 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).not.toContain('flex-wrap items-center gap-x-6 gap-y-3')
     for (const label of [
       "'Invest'",
-      "'Verify & sign'",
       "'Identity check'",
+      "'Verify & sign'",
       "'Stripe settlement'",
       "'Ownership active'",
     ]) {
@@ -167,14 +165,14 @@ describe('purchase journey 09A foundation contract', () => {
   })
 })
 
-describe('purchase journey 09D — Step 2 contract', () => {
-  const step2 = read('src/components/purchase/Step2Documents.tsx')
+describe('purchase journey 09D — Step 3 documents contract', () => {
+  const step2 = read('src/components/purchase/Step3Documents.tsx')
   const journey = read('src/components/purchase/PurchaseJourney.tsx')
 
-  it('extracts the Step 2 documents view with a CSS-first collapse', () => {
-    expect(journey).toContain("import { Step2Documents } from './Step2Documents'")
+  it('extracts the Step 3 documents view with a CSS-first collapse', () => {
+    expect(journey).toContain("import { Step3Documents } from './Step3Documents'")
     expect(journey).not.toContain('function VerifyStep')
-    expect(step2).toContain('export function Step2Documents')
+    expect(step2).toContain('export function Step3Documents')
     expect(step2).toContain('Product Disclosure Statement')
     expect(step2).toContain('Syndicate Agreement')
     expect(step2).toContain('legal-doc')
@@ -197,12 +195,11 @@ describe('purchase journey 09D — Step 2 contract', () => {
     expect(step2).toContain('onSelectAllDeclarations')
   })
 
-  it('signs name-bound from the confirmed account name', () => {
+  it('signs name-bound from the KYC-verified legal name', () => {
     expect(journey).not.toContain('Type your full legal name to sign')
-    expect(journey).toContain(
-      "const confirmedFullName = account?.legalNameConfirmedAt ? account.fullName : ''",
-    )
+    expect(journey).toContain("const confirmedFullName = account?.kycVerifiedName ?? ''")
     expect(journey).toContain('typedSignature: confirmedFullName')
+    expect(step2).toContain('Legal name from identity · {legalName}')
   })
 
   it('returns the desktop buyer to the horse route after the name confirmation', () => {
@@ -217,14 +214,14 @@ describe('purchase journey 09D — Step 2 contract', () => {
   })
 })
 
-describe('purchase journey 09E — Step 3 identity gate', () => {
-  const step3 = read('src/components/purchase/Step3Kyc.tsx')
+describe('purchase journey 09E — Step 2 identity gate', () => {
+  const step3 = read('src/components/purchase/Step2Kyc.tsx')
   const journey = read('src/components/purchase/PurchaseJourney.tsx')
 
-  it('extracts the Step 3 identity gate with its four states', () => {
-    expect(journey).toContain("import { Step3Kyc } from './Step3Kyc'")
+  it('extracts the Step 2 identity gate with its four states', () => {
+    expect(journey).toContain("import { Step2Kyc } from './Step2Kyc'")
     expect(journey).not.toContain('function IdentityGate')
-    expect(step3).toContain('export function Step3Kyc')
+    expect(step3).toContain('export function Step2Kyc')
     expect(step3).toContain('Open Stripe Identity')
     expect(step3).toContain('StatusBadge')
     // One action per state, and it lives in the journey's sticky footer.
@@ -245,15 +242,16 @@ describe('purchase journey 09E — Step 3 identity gate', () => {
     expect(journey).not.toContain(retiredVerifyView)
   })
 
-  it('hydrates the signed acceptance on the accept, kyc and pay steps', () => {
-    expect(journey).toContain("stage !== 'accept' && stage !== 'kyc' && stage !== 'pay'")
+  it('hydrates the signed acceptance on the documents and pay steps', () => {
+    expect(journey).toContain("stage !== 'accept' && stage !== 'pay'")
     expect(journey).toContain('window.localStorage.setItem(key')
     expect(journey).toContain('ACCEPTANCE_TTL_MS')
     expect(journey).toContain('parsed.accountId !== matching.accountId')
     expect(journey).toContain('allDeclarationsMatched')
-    expect(journey).toContain("label: 'Complete legal review'")
+    expect(journey).toContain("label: 'Continue to legal documents'")
     expect(journey).toContain("onClick: () => setView('accept')")
-    expect(journey).toContain('Back to legal documents')
+    expect(journey).toContain('Back to terms')
+    expect(journey).toContain('Back to identity')
   })
 })
 
@@ -289,8 +287,9 @@ describe('purchase journey 09F — Step 4 checkout gate', () => {
     expect(timing).not.toContain('holdBeat')
   })
 
-  it('keeps the confirmed name card off Step 3', () => {
-    expect(journey).toContain("stage === 'accept' || !nameReady")
+  it('keeps the editable name card out of the purchase flow', () => {
+    expect(journey).not.toContain('NameConfirmation')
+    expect(journey).toContain('legalName={account?.kycVerifiedName ?? null}')
   })
 })
 

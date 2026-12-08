@@ -52,8 +52,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       }
     }
     const nameBlock = purchaseNameBlockReason({
-      fullName: account.fullName,
-      legalNameConfirmedAt: account.legalNameConfirmedAt,
+      kycStatus: account.kycStatus,
       kycVerifiedName: account.kycVerifiedName,
       typedSignature:
         typeof body.acceptance?.typedSignature === 'string' ? body.acceptance.typedSignature : '',

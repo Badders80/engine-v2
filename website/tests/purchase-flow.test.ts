@@ -175,7 +175,7 @@ describe('Step 8b — five-screen BuyFlowModal and Buy Now gate', () => {
       engineCall += 1
       const value =
         engineCall === 1
-          ? { status: 'verified', fullName: 'Test Investor', stripeIdentityId: null }
+          ? { status: 'verified', legalName: 'Test Investor', stripeIdentityId: null }
           : {
               checkoutSessionId: 'cs_test',
               checkoutUrl: 'https://checkout.stripe.com/test',
@@ -191,8 +191,6 @@ describe('Step 8b — five-screen BuyFlowModal and Buy Now gate', () => {
       await postEngineIdentity(
         {
           accountId: 'acc-test',
-          acceptance,
-          confirmedFullName: 'Test Investor',
           returnUrl: 'https://example.test/return',
         },
         'https://engine.example.test',
@@ -212,11 +210,10 @@ describe('Step 8b — five-screen BuyFlowModal and Buy Now gate', () => {
       vi.unstubAllGlobals()
     }
 
-    for (const body of bodies) {
-      expect(body.acceptance).toEqual(acceptance)
-      expect(body).not.toHaveProperty('pdsAccepted')
-      expect(body).not.toHaveProperty('declarationsAccepted')
-    }
+    expect(bodies[0]).not.toHaveProperty('acceptance')
+    expect(bodies[1].acceptance).toEqual(acceptance)
+    expect(bodies[1]).not.toHaveProperty('pdsAccepted')
+    expect(bodies[1]).not.toHaveProperty('declarationsAccepted')
   })
 
   it('prints the verbatim refund sentence with zero day-count expressions and uses .legal-doc', () => {

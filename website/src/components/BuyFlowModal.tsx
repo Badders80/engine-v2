@@ -160,13 +160,6 @@ export default function BuyFlowModal({
       const outcome = await postEngineIdentity(
         {
           accountId,
-          acceptance: {
-            pdsAccepted,
-            saAccepted,
-            declarationsAccepted,
-            typedSignature,
-          },
-          confirmedFullName: confirmedName,
           returnUrl: `${SITE_URL}/marketplace/${horseSlug}`,
         },
         engineBaseUrl,

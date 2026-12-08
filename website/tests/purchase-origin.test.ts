@@ -115,8 +115,8 @@ beforeEach(() => {
     lastName: 'Test',
     fullName: 'Sprint 04 Owner Test',
     legalNameConfirmedAt: '2026-12-02T00:00:00.000Z',
-    kycVerifiedName: null,
-    kycStatus: 'unverified',
+    kycVerifiedName: 'Sprint 04 Owner Test',
+    kycStatus: 'verified',
   })
   mocks.postEngineIdentity.mockResolvedValue({
     status: 'verification_required',

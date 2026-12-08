@@ -90,6 +90,7 @@ async function seedStore(): Promise<{
     fullName: 'Aroha Williams',
     email: 'aroha@example.co.nz',
     kycStatus: 'verified',
+      kycVerifiedName: 'Aroha Williams',
   })
 
   return { store, dslId: saved.value.dsl.id, accountId: account.id }

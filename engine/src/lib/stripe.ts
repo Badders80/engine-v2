@@ -23,6 +23,18 @@ export type StripeIdentitySession = {
   id: string
   url: string
   status: 'requires_input' | 'processing' | 'verified' | 'canceled'
+  verifiedName?: string | null
+}
+
+function identityVerifiedName(data: Record<string, unknown>): string | null {
+  const outputs =
+    typeof data.verified_outputs === 'object' && data.verified_outputs !== null
+      ? (data.verified_outputs as Record<string, unknown>)
+      : null
+  if (outputs === null) return null
+  const first = typeof outputs.first_name === 'string' ? outputs.first_name.trim() : ''
+  const last = typeof outputs.last_name === 'string' ? outputs.last_name.trim() : ''
+  return first !== '' && last !== '' ? `${first} ${last}` : null
 }
 
 export type StripeCheckoutSessionInput = {
@@ -204,15 +216,21 @@ export function createStripeGatewayFromEnv(
         id: String(data.id ?? ''),
         url: String(data.url ?? ''),
         status: (data.status as StripeIdentitySession['status']) ?? 'requires_input',
+        verifiedName: null,
       }
     },
 
     async retrieveIdentitySession(sessionId) {
-      const data = await getResource(`/identity/verification_sessions/${encodeURIComponent(sessionId)}`)
+      const params = new URLSearchParams()
+      params.append('expand[]', 'verified_outputs')
+      const data = await getResource(
+        `/identity/verification_sessions/${encodeURIComponent(sessionId)}?${params.toString()}`,
+      )
       return {
         id: String(data.id ?? ''),
         url: String(data.url ?? ''),
         status: (data.status as StripeIdentitySession['status']) ?? 'requires_input',
+        verifiedName: identityVerifiedName(data),
       }
     },
 

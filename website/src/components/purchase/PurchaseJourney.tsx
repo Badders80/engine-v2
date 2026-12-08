@@ -19,10 +19,9 @@ import {
   type StakeQuote,
 } from '../../lib/purchasePreview'
 import { purchaseNameBlockReason } from '../../lib/nameConfirmation'
-import NameConfirmation from './NameConfirmation'
 import { Step1Terms } from './Step1Terms'
-import { Step2Documents } from './Step2Documents'
-import { Step3Kyc } from './Step3Kyc'
+import { Step2Kyc } from './Step2Kyc'
+import { Step3Documents } from './Step3Documents'
 import { Step4Checkout } from './Step4Checkout'
 import { Step5Confirm, type OwnershipRecord } from './Step5Confirm'
 import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
@@ -280,9 +279,18 @@ function currentStage(view: PurchasePreviewState): PurchaseStage {
 function currentKyc(view: PurchasePreviewState): PurchaseKycState {
   if (view === 'kyc-pending') return 'verification-pending'
   if (view === 'kyc-failed') return 'failed'
-  if (view === 'kyc-verified') return 'verified'
-  if (view === 'pay' || view === 'payment-declined' || view === 'payment-cancelled') return 'verified'
-  if (view === 'confirming' || view === 'complete' || view === 'exception') return 'verified'
+  if (
+    view === 'kyc-verified' ||
+    view === 'accept' ||
+    view === 'pay' ||
+    view === 'payment-declined' ||
+    view === 'payment-cancelled' ||
+    view === 'confirming' ||
+    view === 'complete' ||
+    view === 'exception'
+  ) {
+    return 'verified'
+  }
   return 'required'
 }
 
@@ -294,8 +302,8 @@ function currentPayment(view: PurchasePreviewState): PurchasePaymentState {
 
 const PURCHASE_STAGE_LABELS = [
   'Invest',
-  'Verify & sign',
   'Identity check',
+  'Verify & sign',
   'Stripe settlement',
   'Ownership active',
 ] as const
@@ -511,16 +519,14 @@ export function PurchaseJourney({
   const isLiveFlow = !previewMode
   const nameBlockReason = account
     ? purchaseNameBlockReason({
-        fullName: account.fullName,
-        legalNameConfirmedAt: account.legalNameConfirmedAt,
+        kycStatus: account.kycStatus,
         kycVerifiedName: account.kycVerifiedName,
       })
-    : 'sign in to confirm your legal name'
+    : 'sign in to complete identity verification'
   const nameReady = previewMode || (signedIn && account !== null && nameBlockReason === null)
 
-  // — Slice 09D: the attestation is the confirmed account name. There is no
-  // second re-typed signature to keep in step with it.
-  const confirmedFullName = account?.legalNameConfirmedAt ? account.fullName : ''
+  // KYC is the legal-name authority for the contract and signature.
+  const confirmedFullName = account?.kycVerifiedName ?? ''
   const signatureReady = confirmedFullName.trim() !== ''
 
   // — Slice B: the engine is the only price authority. The fixture ladder is
@@ -665,8 +671,7 @@ export function PurchaseJourney({
   } | null>(null)
 
   async function startIdentity() {
-    if (!documents || !signedIn || account === null || !nameReady || identityBusy) return
-    if (!signatureReady || !signaturesMatch(confirmedFullName, account.fullName)) return
+    if (!signedIn || account === null || identityBusy) return
     setIdentityBusy(true)
     try {
       const response = await fetch('/api/purchase/identity', {
@@ -674,15 +679,9 @@ export function PurchaseJourney({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           slug: preview.horse.slug,
-          // — Slice 09E: the identity returns to the step it left, on the same
-          // route the buyer is already on, with the stake and the modal context.
+          // Identity precedes document acceptance. Stripe's verified legal name
+          // becomes the authority used to compile and sign the pack.
           returnPath: purchaseStatePath('kyc', quote.stake),
-          acceptance: {
-            pdsAccepted: pdsAccepted,
-            saAccepted: saAccepted,
-            declarationsAccepted: declarationsAccepted,
-            typedSignature: confirmedFullName,
-          },
         }),
         cache: 'no-store',
       })
@@ -690,7 +689,7 @@ export function PurchaseJourney({
         ok?: boolean
         reason?: string
         outcome?:
-          | { status: 'verified' }
+          | { status: 'verified'; legalName?: string | null }
           | { status: 'verification_required'; verificationUrl: string; verificationSessionId?: string }
       } | null
       if (!response.ok || !data || data.ok !== true || data.outcome === undefined) {
@@ -699,17 +698,27 @@ export function PurchaseJourney({
         )
         return
       }
-      if (data.outcome.status === 'verification_required') {
+      const outcome = data.outcome
+      if (outcome.status === 'verification_required') {
         setKycOverride(KYC_PENDING)
         setIdentitySession({
-          url: data.outcome.verificationUrl,
-          sessionId: data.outcome.verificationSessionId ?? null,
+          url: outcome.verificationUrl,
+          sessionId: outcome.verificationSessionId ?? null,
         })
         return
       }
       setKycOverride('verified')
       setIdentitySession(null)
-      setView('pay')
+      setAccount((previous) =>
+        previous === null
+          ? previous
+          : {
+              ...previous,
+              kycStatus: 'verified',
+              kycVerifiedName: outcome.legalName ?? previous.kycVerifiedName,
+            },
+      )
+      setView('accept')
     } catch {
       setDocumentsMessage('identity verification could not start right now')
     } finally {
@@ -925,7 +934,7 @@ export function PurchaseJourney({
   function verifyReturnPath(): string {
     const stake = quoteState.quote?.stake ?? preview.quotes[selectedIndex].stake
     const params = new URLSearchParams()
-    params.set('view', 'accept')
+    params.set('view', 'kyc')
     params.set('stake', String(stake))
     if (presentation === 'modal') {
       params.set('buy', '1')
@@ -942,8 +951,8 @@ export function PurchaseJourney({
       return
     }
     const stake = quoteState.quote?.stake ?? preview.quotes[selectedIndex].stake
-    window.history.replaceState(null, '', purchaseStatePath('accept', stake))
-    setView('accept')
+    window.history.replaceState(null, '', purchaseStatePath('kyc', stake))
+    setView('kyc')
   }
   const [pdsRead, setPdsRead] = useState(false)
   const [pdsAccepted, setPdsAccepted] = useState(false)
@@ -1004,7 +1013,7 @@ export function PurchaseJourney({
         saHash: compiled.pack.sa.hash,
         declarations: compiled.declarations,
       })
-      if (snapshot && signaturesMatch(snapshot.signature, account.fullName)) {
+      if (snapshot && signaturesMatch(snapshot.signature, account.kycVerifiedName ?? '')) {
         setPdsRead(snapshot.pdsRead)
         setPdsAccepted(snapshot.pdsAccepted)
         setSaRead(snapshot.saRead)
@@ -1030,7 +1039,7 @@ export function PurchaseJourney({
     // persisted acceptance (stake, document hashes, the 4 declarations and the
     // confirmed-name attestation) is restored after a Stripe redirect.
     const stage = currentStage(view)
-    if (stage !== 'accept' && stage !== 'kyc' && stage !== 'pay') return
+    if (stage !== 'accept' && stage !== 'pay') return
     if (previewMode || !signedIn) return
     const stake = quoteState.quote?.stake
     if (stake === undefined) return
@@ -1170,41 +1179,35 @@ export function PurchaseJourney({
 
   const action = (() => {
     if (stage === 'terms') {
-      return { label: 'Review and sign', onClick: handleReviewAndSign, href: null, disabled: false }
+      return { label: 'Verify identity', onClick: handleReviewAndSign, href: null, disabled: false }
+    }
+    if (stage === 'kyc') {
+      if (kycState === 'required') {
+        return { label: 'Start identity verification', onClick: startIdentity, href: null, disabled: identityBusy }
+      }
+      if (kycState === 'verification-pending' || kycState === 'failed') {
+        return { label: 'Check status', onClick: recheckIdentity, href: null, disabled: identityBusy }
+      }
+      if (!nameReady) {
+        return { label: 'Legal name unavailable', onClick: null, href: null, disabled: true }
+      }
+      return { label: 'Continue to legal documents', onClick: () => setView('accept'), href: null, disabled: false }
     }
     if (stage === 'accept') {
       if (!nameReady) {
-        return { label: 'Confirm your legal name', onClick: null, href: null, disabled: true }
-      }
-      return {
-        label: 'Accept & Complete',
-        onClick: () => setView('kyc'),
-        href: null,
-        disabled: !legalComplete,
-      }
-    }
-    if (stage === 'kyc') {
-      if (!nameReady) {
-        return { label: 'Confirm your legal name', onClick: null, href: null, disabled: true }
-      }
-      if (!legalComplete) {
         return {
-          label: 'Complete legal review',
-          onClick: () => setView('accept'),
+          label: 'Complete identity verification',
+          onClick: () => setView('kyc'),
           href: null,
           disabled: false,
         }
       }
-      if (kycState === 'required') {
-        return { label: 'Start identity verification', onClick: startIdentity, href: null, disabled: identityBusy }
+      return {
+        label: 'Accept & Complete',
+        onClick: () => setView('pay'),
+        href: null,
+        disabled: !legalComplete,
       }
-      if (kycState === 'verification-pending') {
-        return { label: 'Check status', onClick: recheckIdentity, href: null, disabled: identityBusy }
-      }
-      if (kycState === 'failed') {
-        return { label: 'Check status', onClick: recheckIdentity, href: null, disabled: identityBusy }
-      }
-      return { label: 'Continue to payment', onClick: () => setView('pay'), href: null, disabled: false }
     }
     if (stage === 'pay') {
       // Step 4 owns its own primary CTA inside Step4Checkout, so the sticky
@@ -1375,11 +1378,11 @@ export function PurchaseJourney({
               className="min-h-11 rounded-sm border border-border bg-surface px-3 text-body-small text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
               <option value="terms">1 · Terms</option>
-              <option value="accept">2 · Verify and sign</option>
-              <option value="kyc">3 · Identity check</option>
-              <option value="kyc-pending">3 · KYC pending</option>
-              <option value="kyc-verified">3 · KYC verified</option>
-              <option value="kyc-failed">3 · KYC failed</option>
+              <option value="kyc">2 · Identity check</option>
+              <option value="kyc-pending">2 · KYC pending</option>
+              <option value="kyc-verified">2 · KYC verified</option>
+              <option value="kyc-failed">2 · KYC failed</option>
+              <option value="accept">3 · Verify and sign</option>
               <option value="pay">4 · Payment</option>
               <option value="payment-declined">4 · Payment declined</option>
               <option value="payment-cancelled">4 · Payment cancelled</option>
@@ -1398,16 +1401,16 @@ export function PurchaseJourney({
               <button
                 type="button"
                 onClick={() =>
-                  setView(stage === 'accept' ? 'terms' : stage === 'kyc' ? 'accept' : 'kyc')
+                  setView(stage === 'accept' ? 'kyc' : stage === 'kyc' ? 'terms' : 'accept')
                 }
                 className="label-action inline-flex min-h-11 items-center gap-2 text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
               >
                 <span aria-hidden="true">←</span>
                 {stage === 'accept'
-                  ? 'Back to terms'
+                  ? 'Back to identity'
                   : stage === 'kyc'
-                    ? 'Back to legal documents'
-                    : 'Back to identity'}
+                    ? 'Back to terms'
+                    : 'Back to legal documents'}
               </button>
             </div>
           ) : null}
@@ -1437,18 +1440,10 @@ export function PurchaseJourney({
 
             {(stage === 'accept' || stage === 'kyc') ? (
               <div className="space-y-6">
-                {account && (stage === 'accept' || !nameReady) ? (
-                  <NameConfirmation
-                    account={account}
-                    returnPath={verifyReturnPath()}
-                    disabled={previewMode}
-                  />
-                ) : null}
-
                 {stage === 'accept' ? (
                   nameReady ? (
                     documentsState === 'ready' && documents !== null ? (
-                      <Step2Documents
+                      <Step3Documents
                         horse={preview.horse}
                         campaignEnd={(resolvedOffer ?? preview.offer).campaignEnd}
                         investorSplit={(resolvedOffer ?? preview.offer).investorSplit}
@@ -1465,6 +1460,7 @@ export function PurchaseJourney({
                         onSaAccepted={setSaAccepted}
                         onToggleDeclaration={toggleDeclaration}
                         onSelectAllDeclarations={selectAllDeclarations}
+                        legalName={confirmedFullName}
                       />
                     ) : (
                       <section className="rounded-lg border border-border bg-surface p-5">
@@ -1511,12 +1507,13 @@ export function PurchaseJourney({
                   )
                 ) : null}
 
-                {stage === 'kyc' && nameReady ? (
-                  <Step3Kyc
+                {stage === 'kyc' ? (
+                  <Step2Kyc
                     kycState={kycState}
                     verificationUrl={identitySession?.url ?? null}
                     verificationSessionId={identitySession?.sessionId ?? null}
                     documentsMessage={documentsMessage}
+                    legalName={account?.kycVerifiedName ?? null}
                   />
                 ) : null}
               </div>

@@ -64,7 +64,7 @@ export type EngineCompiledDocuments = {
 }
 
 export type EngineIdentityOutcome =
-  | { status: 'verified'; fullName: string; stripeIdentityId: string | null }
+  | { status: 'verified'; legalName: string | null; stripeIdentityId: string | null }
   | { status: 'verification_required'; verificationSessionId: string; verificationUrl: string }
 
 export type EngineCheckoutSession = {
@@ -223,17 +223,7 @@ export async function fetchEngineDocuments(
 }
 
 export async function postEngineIdentity(
-  input: {
-    accountId: string
-    acceptance: {
-      pdsAccepted: boolean
-      saAccepted: boolean
-      declarationsAccepted: readonly string[]
-      typedSignature: string
-    }
-    confirmedFullName?: string
-    returnUrl: string
-  },
+  input: { accountId: string; returnUrl: string },
   baseUrl?: string,
 ): Promise<EngineIdentityOutcome> {
   return postEngineJson<EngineIdentityOutcome>(

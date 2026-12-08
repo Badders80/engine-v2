@@ -11,7 +11,7 @@ import { BUY_FLOW_REFUND_SENTENCE, requireInvestorSplit } from './engineClient'
 import type { Listing } from './listings'
 import { formatMonthYear } from './marketplace'
 
-export const PURCHASE_STAGES = ['terms', 'accept', 'kyc', 'pay', 'confirm'] as const
+export const PURCHASE_STAGES = ['terms', 'kyc', 'accept', 'pay', 'confirm'] as const
 export type PurchaseStage = (typeof PURCHASE_STAGES)[number]
 
 export type PurchaseStageView =

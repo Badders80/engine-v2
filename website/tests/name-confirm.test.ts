@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import {
-  composeConfirmedName,
-  kycNameMismatch,
   purchaseNameBlockReason,
   signatureMatchesAccount,
 } from '../src/lib/nameConfirmation'
@@ -15,25 +13,13 @@ const REPO_ROOT = join(APP_ROOT, '..')
 const read = (path: string) => readFileSync(join(APP_ROOT, path), 'utf8')
 
 describe('Slice C — inline name confirmation', () => {
-  it('trims and composes first/last into the document name', () => {
-    expect(composeConfirmedName('  Aroha ', ' Williams  ')).toEqual({
-      ok: true,
-      value: 'Aroha Williams',
-    })
-    expect(composeConfirmedName('', 'Williams').ok).toBe(false)
-    expect(composeConfirmedName('Aroha', ' ').ok).toBe(false)
-  })
-
-  it('requires confirmation and compares identity names without case drift', () => {
+  it('uses the verified identity name as the contract-name authority', () => {
     expect(
       purchaseNameBlockReason({
-        fullName: 'Aroha Williams',
-        legalNameConfirmedAt: null,
+        kycStatus: 'unverified',
         kycVerifiedName: null,
       }),
-    ).toMatch(/confirm/i)
-    expect(kycNameMismatch('Aroha Williams', 'AROHA  WILLIAMS')).toBe(false)
-    expect(kycNameMismatch('Aroha Williams', 'Aroha Wilson')).toBe(true)
+    ).toMatch(/identity/i)
     expect(signatureMatchesAccount(' aroha williams ', 'Aroha Williams')).toBe(true)
   })
 
@@ -46,15 +32,13 @@ describe('Slice C — inline name confirmation', () => {
     expect(sql).toContain('grant execute on function public.confirm_account_name(text, text) to authenticated')
   })
 
-  it('renders name confirmation inside verify and no longer redirects to the old page', () => {
+  it('removes editable name confirmation from the purchase journey', () => {
     const journey = read('src/components/purchase/PurchaseJourney.tsx')
     const page = read('src/app/marketplace/[slug]/invest/page.tsx')
-    const nameStep = read('src/components/purchase/NameConfirmation.tsx')
-    expect(journey).toContain('NameConfirmation')
-    expect(nameStep).toContain('Confirm legal name')
-    expect(nameStep).toContain('disabled={isPending || !firstName.trim() || !lastName.trim()}')
+    expect(journey).not.toContain('NameConfirmation')
+    expect(journey).toContain("account?.kycVerifiedName ?? ''")
     expect(page).not.toContain('/login/confirm-name')
-    expect(page).toContain('account.legalNameConfirmedAt !== null')
+    expect(page).toContain('kycVerifiedName')
   })
 
   it('opens the existing entry gate for an unauthenticated deep link', () => {

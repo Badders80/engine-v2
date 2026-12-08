@@ -13,7 +13,6 @@ import {
   validateSignupInput,
   type AuthFormState,
 } from '../../lib/auth'
-import { composeConfirmedName } from '../../lib/nameConfirmation'
 import { readAccountProfile } from '../../lib/mystable'
 import { createSupabaseServerClient } from '../../utils/supabase/server'
 
@@ -167,41 +166,6 @@ export async function updatePasswordAction(
   redirect(next)
 }
 
-
-export async function confirmAccountNameAction(
-  _prev: AuthFormState,
-  formData: FormData,
-): Promise<AuthFormState> {
-  const next = sanitizeReturnPath(stringParam(formData, 'next'))
-  const composed = composeConfirmedName(
-    String(formData.get('firstName') ?? ''),
-    String(formData.get('lastName') ?? ''),
-  )
-  if (!composed.ok) return { status: 'error', message: composed.reason }
-
-  const firstName = String(formData.get('firstName') ?? '').trim()
-  const lastName = String(formData.get('lastName') ?? '').trim()
-  const supabase = await createSupabaseServerClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) {
-    redirect(`/login?next=${encodeURIComponent(next)}`)
-  }
-
-  const { error } = await supabase.rpc('confirm_account_name', {
-    p_first_name: firstName,
-    p_last_name: lastName,
-  })
-  if (error) {
-    return {
-      status: 'error',
-      message: /identity verification name differs/i.test(error.message)
-        ? 'The confirmed name must match the name on your verified identity.'
-        : 'We could not save your legal name. Try again.',
-    }
-  }
-
-  redirect(next)
-}
 
 export async function confirmLegalNameAction(
   _prev: AuthFormState,

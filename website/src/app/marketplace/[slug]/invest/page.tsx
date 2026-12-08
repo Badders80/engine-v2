@@ -143,8 +143,8 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
       lastName: 'Williams',
       fullName: 'Aroha Williams',
       legalNameConfirmedAt: '2026-12-03T00:00:00Z',
-      kycVerifiedName: null,
-      kycStatus: 'unverified',
+      kycVerifiedName: 'Aroha Williams',
+      kycStatus: 'verified',
     }
   }
 

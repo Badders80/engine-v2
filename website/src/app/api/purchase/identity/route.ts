@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 
 import { EngineApiError, postEngineIdentity } from '@/lib/engineClient'
-import { purchaseNameBlockReason } from '@/lib/nameConfirmation'
 import { readAccountProfile } from '@/lib/mystable'
 import {
   PurchaseOriginError,
@@ -72,26 +71,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       slug?: unknown
       returnPath?: unknown
       returnUrl?: unknown
-      acceptance?: {
-        pdsAccepted?: unknown
-        saAccepted?: unknown
-        declarationsAccepted?: unknown
-        typedSignature?: unknown
-      }
     }
     if (body.returnUrl !== undefined) {
       return NextResponse.json({ ok: false, reason: 'returnUrl is no longer accepted' }, { status: 400 })
-    }
-
-    const nameBlock = purchaseNameBlockReason({
-      fullName: account.fullName,
-      legalNameConfirmedAt: account.legalNameConfirmedAt,
-      kycVerifiedName: account.kycVerifiedName,
-      typedSignature:
-        typeof body.acceptance?.typedSignature === 'string' ? body.acceptance.typedSignature : '',
-    })
-    if (nameBlock !== null) {
-      return NextResponse.json({ ok: false, reason: nameBlock }, { status: 403 })
     }
 
     const slug = typeof body.slug === 'string' && /^[a-z0-9-]+$/.test(body.slug) ? body.slug : ''
@@ -110,15 +92,6 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     const outcome = await postEngineIdentity({
       accountId: account.id,
-      acceptance: {
-        pdsAccepted: body.acceptance?.pdsAccepted === true,
-        saAccepted: body.acceptance?.saAccepted === true,
-        declarationsAccepted: Array.isArray(body.acceptance?.declarationsAccepted)
-          ? body.acceptance.declarationsAccepted.filter((item): item is string => typeof item === 'string')
-          : [],
-        typedSignature: typeof body.acceptance?.typedSignature === 'string' ? body.acceptance.typedSignature : '',
-      },
-      confirmedFullName: account.fullName,
       returnUrl,
     })
 

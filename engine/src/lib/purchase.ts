@@ -93,9 +93,10 @@ function signatureMatchesAccount(
   return typed !== '' && account !== '' && typed === account
 }
 
-function kycVerifiedNameMatchesAccount(account: AccountRow): boolean {
-  if (!account.kycVerifiedName || account.kycVerifiedName.trim() === '') return true
-  return normalizePersonName(account.kycVerifiedName) === normalizePersonName(account.fullName)
+function verifiedLegalName(account: AccountRow): string | null {
+  if (account.kycStatus !== 'verified') return null
+  const legalName = (account.kycVerifiedName ?? '').trim().replace(/\s+/g, ' ')
+  return legalName === '' ? null : legalName
 }
 
 function verifiedIdentityName(object: Record<string, unknown>): string | null {
@@ -344,13 +345,14 @@ export async function compileBuyerDocuments(
   if (account === null) {
     return { ok: false, reason: `account ${input.accountId} does not exist` }
   }
-  if (account.fullName.trim() === '') {
-    return { ok: false, reason: 'confirm your first and last name before compiling documents' }
+  const legalName = verifiedLegalName(account)
+  if (account.kycStatus !== 'verified') {
+    return { ok: false, reason: 'complete identity verification before compiling documents' }
   }
-  if (!kycVerifiedNameMatchesAccount(account)) {
+  if (legalName === null) {
     return {
       ok: false,
-      reason: 'identity verification name differs from the account name; confirm and sign again',
+      reason: 'identity verification did not return a legal name; contact support before continuing',
     }
   }
 
@@ -382,7 +384,7 @@ export async function compileBuyerDocuments(
   try {
     const pack = compileLegalPack(
       {
-        account: { fullName: account.fullName },
+        account: { fullName: legalName },
         contract: input.contractId ? { id: input.contractId } : undefined,
         // The documents print the sale's start and the model actually charged
         // (U21), never the listing's absent start.
@@ -417,61 +419,39 @@ export async function compileBuyerDocuments(
 }
 
 export type IdentityStepOutcome =
-  | { status: 'verified'; fullName: string; stripeIdentityId: string | null }
+  | { status: 'verified'; legalName: string | null; stripeIdentityId: string | null }
   | { status: 'verification_required'; verificationSessionId: string; verificationUrl: string }
 
 export async function beginOrConfirmIdentity(
-  input: {
-    accountId: string
-    acceptance: DocumentAcceptanceInput
-    confirmedFullName?: string
-    returnUrl: string
-  },
+  input: { accountId: string; returnUrl: string },
   store: PurchaseStore,
   stripe: StripeGateway,
 ): Promise<Result<IdentityStepOutcome>> {
-  const accepted = verifyDocumentAcceptance(input.acceptance)
-  if (!accepted.ok) return accepted
-
   const account = await store.findAccountById(input.accountId)
   if (account === null) {
     return { ok: false, reason: `account ${input.accountId} does not exist` }
-  }
-  if (!signatureMatchesAccount(input.acceptance.typedSignature, account.fullName)) {
-    return {
-      ok: false,
-      reason: 'your typed signature no longer matches the confirmed account name; review and sign again',
-    }
-  }
-  if (!kycVerifiedNameMatchesAccount(account)) {
-    return {
-      ok: false,
-      reason: 'identity verification name differs from the account name; confirm and sign again',
-    }
   }
 
   if (account.kycStatus === 'failed' || account.kycStatus === 'pending') {
     return {
       ok: false,
-      reason: `identity verification is ${account.kycStatus}; this purchase cannot proceed to checkout`,
+      reason: `identity verification is ${account.kycStatus}; this purchase cannot proceed`,
     }
   }
 
   if (account.kycStatus === 'verified') {
-    if (
-      typeof input.confirmedFullName !== 'string' ||
-      input.confirmedFullName.trim() !== account.fullName
-    ) {
+    const legalName = verifiedLegalName(account)
+    if (legalName === null) {
       return {
         ok: false,
-        reason: `confirm your full legal name (${account.fullName}) to continue`,
+        reason: 'identity verification did not return a legal name; contact support before continuing',
       }
     }
     return {
       ok: true,
       value: {
         status: 'verified',
-        fullName: account.fullName,
+        legalName,
         stripeIdentityId: null,
       },
     }
@@ -517,16 +497,20 @@ export async function openCheckoutSession(
   if (account === null) {
     return { ok: false, reason: `account ${input.accountId} does not exist` }
   }
-  if (!signatureMatchesAccount(input.acceptance.typedSignature, account.fullName)) {
+  const legalName = verifiedLegalName(account)
+  if (legalName === null) {
     return {
       ok: false,
-      reason: 'your typed signature no longer matches the confirmed account name; review and sign again',
+      reason:
+        account.kycStatus !== 'verified'
+          ? 'complete identity verification before checkout'
+          : 'identity verification did not return a legal name; contact support before checkout',
     }
   }
-  if (!kycVerifiedNameMatchesAccount(account)) {
+  if (!signatureMatchesAccount(input.acceptance.typedSignature, legalName)) {
     return {
       ok: false,
-      reason: 'identity verification name differs from the account name; confirm and sign again',
+      reason: 'your typed signature no longer matches the verified legal name; review and sign again',
     }
   }
 
@@ -582,7 +566,7 @@ export async function openCheckoutSession(
     checkout = await store.reserveCheckoutSession({
       dslId: input.dslId,
       accountId: account.id,
-      printedName: account.fullName,
+      printedName: legalName,
       email: account.email,
       horseLegalName: quoteResult.value.horseLegalName,
       stake: quoteResult.value.stake,
@@ -632,7 +616,7 @@ export async function openCheckoutSession(
       contractId,
       documentStatus: 'executed',
       legalPackVersion: compiled.value.pack.version,
-      investorName: account.fullName,
+      investorName: legalName,
       horseName: quoteResult.value.horseLegalName,
       executedDate: checkout.executedDate,
       createdAt: new Date().toISOString(),
@@ -733,6 +717,7 @@ export async function recordWebhookEvent(
   event: StripeWebhookEvent,
   store: PurchaseStore,
   emailSender: EmailSender = createInMemoryEmailSender(),
+  identityGateway?: Pick<StripeGateway, 'retrieveIdentitySession'>,
 ): Promise<Result<WebhookResult>> {
   async function failWebhook(reason: string): Promise<Result<WebhookResult>> {
     await sendEngineEmail(
@@ -758,7 +743,17 @@ export async function recordWebhookEvent(
       return failWebhook('identity event is missing metadata.account_id')
     }
     try {
-      const verifiedName = verifiedIdentityName(obj)
+      let verifiedName = verifiedIdentityName(obj)
+      const sessionId = typeof obj.id === 'string' ? obj.id.trim() : ''
+      if (verifiedName === null && sessionId !== '' && identityGateway !== undefined) {
+        try {
+          verifiedName = (await identityGateway.retrieveIdentitySession(sessionId)).verifiedName ?? null
+        } catch (error) {
+          return failWebhook(
+            error instanceof Error ? error.message : 'failed to retrieve verified identity name',
+          )
+        }
+      }
       const updated = await store.updateAccountKycStatus(
         accountId,
         'verified',

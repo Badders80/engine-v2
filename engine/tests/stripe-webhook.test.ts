@@ -97,6 +97,35 @@ describe('Step 8a — createIdentitySession biometric options', () => {
   })
 })
 
+describe('Step 8a — verified identity name retrieval', () => {
+  it('expands verified_outputs and returns the KYC legal name', async () => {
+    let capturedUrl = ''
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async (url) => {
+      capturedUrl = String(url)
+      return new Response(
+        JSON.stringify({
+          id: 'vs_name_1',
+          url: '',
+          status: 'verified',
+          verified_outputs: { first_name: 'Alexander', last_name: 'Baddeley' },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    }) as typeof fetch
+
+    try {
+      const gateway = createStripeGatewayFromEnv({ STRIPE_SECRET_KEY: 'unit-test-key' })
+      const session = await gateway.retrieveIdentitySession('vs name/1')
+      expect(capturedUrl).toContain('/identity/verification_sessions/vs%20name%2F1')
+      expect(capturedUrl).toContain('expand%5B%5D=verified_outputs')
+      expect(session.verifiedName).toBe('Alexander Baddeley')
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
+})
+
 describe('Step 8a — recordWebhookEvent', () => {
   async function setupStore() {
     const store = createInMemoryPurchaseStore()
@@ -141,6 +170,7 @@ describe('Step 8a — recordWebhookEvent', () => {
       fullName: 'Nikau Henare',
       email: 'nikau@example.co.nz',
       kycStatus: 'verified',
+      kycVerifiedName: 'Nikau Henare',
     })
 
     return { store, dsl: saved.value.dsl, account }
@@ -449,6 +479,44 @@ describe('Step 8a — recordWebhookEvent', () => {
     expect(emailSender.sent).toHaveLength(1)
   })
 
+  it('retrieves the verified name when the webhook payload omits verified_outputs', async () => {
+    const { store, account } = await setupStore()
+    await store.updateAccountKycStatus(account.id, 'pending')
+
+    const identityGateway = {
+      async retrieveIdentitySession(sessionId: string) {
+        expect(sessionId).toBe('vs_needs_expand')
+        return {
+          id: sessionId,
+          url: '',
+          status: 'verified' as const,
+          verifiedName: 'Alexander Baddeley',
+        }
+      },
+    }
+
+    const verified = await recordWebhookEvent(
+      {
+        id: 'evt_id_expand',
+        type: 'identity.verification_session.verified',
+        data: {
+          object: {
+            id: 'vs_needs_expand',
+            metadata: { account_id: account.id },
+          },
+        },
+      },
+      store,
+      createInMemoryEmailSender('founder@evolutionstables.nz'),
+      identityGateway,
+    )
+
+    expect(verified.ok).toBe(true)
+    const verifiedAccount = await store.findAccountById(account.id)
+    expect(verifiedAccount?.kycStatus).toBe('verified')
+    expect(verifiedAccount?.kycVerifiedName).toBe('Alexander Baddeley')
+  })
+
   it('settles a 0.1% fractional stake using final-figure whole-dollar rounding ($65 x 0.1% x 5 = $33)', async () => {
     const store = createInMemoryPurchaseStore()
     const { horse, trainer, owner } = await seedDslRecords(store, {
@@ -492,6 +560,7 @@ describe('Step 8a — recordWebhookEvent', () => {
       fullName: 'Nikau Henare',
       email: 'nikau@example.co.nz',
       kycStatus: 'verified',
+      kycVerifiedName: 'Nikau Henare',
     })
 
     const checkout = await openCheckout(store, saved.value.dsl.id, account.id, 0.1)

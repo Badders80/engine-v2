@@ -5,7 +5,7 @@
 
 import { NextResponse } from 'next/server'
 
-import { beginOrConfirmIdentity, type DocumentAcceptanceInput } from '@/lib/purchase'
+import { beginOrConfirmIdentity } from '@/lib/purchase'
 import { createSupabasePurchaseStore } from '@/lib/purchaseStoreSupabase'
 import { createStripeGatewayFromEnv } from '@/lib/stripe'
 
@@ -13,27 +13,11 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     const body = (await request.json()) as {
       accountId?: unknown
-      acceptance?: Partial<DocumentAcceptanceInput>
-      confirmedFullName?: unknown
       returnUrl?: unknown
     }
 
     const accountId = typeof body.accountId === 'string' ? body.accountId.trim() : ''
     const returnUrl = typeof body.returnUrl === 'string' ? body.returnUrl.trim() : ''
-    const confirmedFullName =
-      typeof body.confirmedFullName === 'string' ? body.confirmedFullName : undefined
-
-    const acceptance: DocumentAcceptanceInput = {
-      pdsAccepted: body.acceptance?.pdsAccepted === true,
-      saAccepted: body.acceptance?.saAccepted === true,
-      declarationsAccepted: Array.isArray(body.acceptance?.declarationsAccepted)
-        ? body.acceptance.declarationsAccepted.filter((item): item is string => typeof item === 'string')
-        : [],
-      typedSignature:
-        typeof body.acceptance?.typedSignature === 'string'
-          ? body.acceptance.typedSignature
-          : '',
-    }
 
     if (accountId === '' || returnUrl === '') {
       return NextResponse.json(
@@ -45,7 +29,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const store = createSupabasePurchaseStore()
     const stripe = createStripeGatewayFromEnv()
     const result = await beginOrConfirmIdentity(
-      { accountId, acceptance, confirmedFullName, returnUrl },
+      { accountId, returnUrl },
       store,
       stripe,
     )

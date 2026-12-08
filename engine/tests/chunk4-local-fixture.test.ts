@@ -79,7 +79,7 @@ describe.skipIf(!LOCAL)('local-stack synthetic ledger fixture', () => {
     })
     if (created.error) throw new Error(created.error.message)
     const accountId = created.data.user.id
-    await store.updateAccountKycStatus(accountId, 'verified')
+    await store.updateAccountKycStatus(accountId, 'verified', 'Synthetic Investor (SYNTHETIC)')
 
     let n = 0
     const stripe: StripeGateway = {

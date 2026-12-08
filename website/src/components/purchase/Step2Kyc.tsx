@@ -4,27 +4,29 @@ import StatusBadge from '../StatusBadge'
 import { SECONDARY_CLASS } from './purchaseUi'
 import type { PurchaseKycState } from '../../lib/purchasePreview'
 
-export type Step3KycProps = {
+export type Step2KycProps = {
   kycState: PurchaseKycState
   verificationUrl: string | null
   verificationSessionId: string | null
   documentsMessage: string | null
+  legalName: string | null
 }
 
 /**
- * Step 3 — the identity gate.
+ * Step 2 — the identity gate.
  *
  * Four states: landing (nothing has left the page), the Stripe Identity
  * handoff, the returning investor whose identity is already verified, and a
  * failure an operator resolves. The single primary action for this step lives
  * in the journey's sticky footer, so this view never adds a second primary.
  */
-export function Step3Kyc({
+export function Step2Kyc({
   kycState,
   verificationUrl,
   verificationSessionId,
   documentsMessage,
-}: Step3KycProps) {
+  legalName,
+}: Step2KycProps) {
   const verified = kycState === 'verified'
   const failed = kycState === 'failed'
   const pending = kycState === 'verification-pending'
@@ -37,7 +39,7 @@ export function Step3Kyc({
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="label-eyebrow text-gold">Step 3 · Identity</p>
+          <p className="label-eyebrow text-gold">Step 2 · Identity</p>
           <h2
             id="identity-gate-heading"
             className="mt-2 text-card-heading font-light leading-heading text-heading"
@@ -59,8 +61,11 @@ export function Step3Kyc({
           <p className="text-body font-medium text-heading">
             Your identity is verified on this account.
           </p>
+          <p className="mt-2 label-spec text-muted-foreground">
+            Legal name from identity · {legalName ?? 'Unavailable'}
+          </p>
           <p className="mt-2 text-body-small font-light leading-body text-ink">
-            Continue to the payment summary when you are ready.
+            Continue to the legal documents when you are ready.
           </p>
         </div>
       ) : null}

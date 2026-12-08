@@ -73,7 +73,7 @@ export function HorseOfferRail({
         {comingSoon ? (
           <div aria-label="Pricing and return to be announced">
             <p className="label-spec text-spot-mint">Price</p>
-            <div aria-hidden="true" className="mt-1 select-none blur-sm">
+            <div aria-hidden="true" className="mt-1 select-none opacity-60 blur-[1px]">
               <p className="font-mono text-section-heading font-light leading-none tracking-tight text-heading">
                 TBC
               </p>

@@ -66,7 +66,7 @@ describe('purchase latency remediation', () => {
   })
 
   it('co-locates Vercel functions with the engine and keeps one engine warm', () => {
-    const vercel = JSON.parse(readFileSync(join(APP_ROOT, '..', 'vercel.json'), 'utf8')) as {
+    const vercel = JSON.parse(readFileSync(join(APP_ROOT, 'vercel.json'), 'utf8')) as {
       regions?: string[]
     }
     const fly = readFileSync(join(APP_ROOT, '..', 'fly.toml'), 'utf8')

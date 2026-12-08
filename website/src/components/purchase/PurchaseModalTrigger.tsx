@@ -316,9 +316,10 @@ export function PurchaseModalHost({
         aria-label="Complete your investment"
         tabIndex={-1}
         className={[
-          'h-dvh w-full overflow-y-auto border-border bg-canvas shadow-modal outline-none transition ease-modal',
+          'flex h-dvh w-full flex-col overflow-hidden border-border bg-surface outline-none transition ease-modal',
           'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge',
-          'sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[512px] sm:rounded-lg sm:border',
+          'sm:h-[calc(100dvh-3rem)] sm:max-w-[512px] sm:rounded-lg sm:border',
+          'shadow-[var(--shadow-panel),var(--shadow-bevel)]',
           closing
             ? 'translate-y-2 opacity-0 duration-modal-exit'
             : 'duration-modal-enter starting:opacity-0 starting:translate-y-2',

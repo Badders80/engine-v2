@@ -89,6 +89,7 @@ function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSumma
   const priced = listing.retailMonthlyPerPercent !== null
   return {
     status: listing.status,
+    horseName: listing.horse.legalName,
     price: priced ? `$${String(listing.retailMonthlyPerPercent)}` : null,
     priceUnit: priced ? 'per month' : null,
     priceBasis: priced ? 'per 1.0%' : null,

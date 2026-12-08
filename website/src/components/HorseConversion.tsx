@@ -8,6 +8,7 @@ import StatusBadge from './StatusBadge'
 
 export type HorseOfferSummary = {
   status: DslStatus
+  horseName: string
   price: string | null
   priceUnit: string | null
   priceBasis: string | null
@@ -65,35 +66,25 @@ export function HorseOfferRail({
       </div>
 
       <h2 className="mt-4 text-2xl font-light leading-heading tracking-tight text-heading">
-        {comingSoon ? 'Coming soon' : offer.price ? 'Own The Experience' : 'Campaign completed'}
+        {comingSoon ? offer.horseName : offer.price ? 'Own The Experience' : 'Campaign completed'}
       </h2>
 
       <div className="mt-7 space-y-6">
         {comingSoon ? (
-          <div className="space-y-6" aria-label="Pricing and return to be announced">
-            <div>
-              <p className="label-spec text-spot-mint">Price</p>
-              <p
-                aria-hidden="true"
-                className="mt-1 select-none font-mono text-section-heading font-light leading-none tracking-tight text-heading blur-sm"
-              >
-                $••
+          <div aria-label="Pricing and return to be announced">
+            <p className="label-spec text-spot-mint">Price</p>
+            <div aria-hidden="true" className="mt-1 select-none blur-sm">
+              <p className="font-mono text-section-heading font-light leading-none tracking-tight text-heading">
+                TBC
               </p>
               <p className="mt-1.5 text-body-small font-light text-muted-foreground">per month</p>
               <p className="mt-1.5 text-body-small font-light text-muted-foreground">per 1.0%</p>
-            </div>
-            <div>
-              <p className="label-spec text-spot-mint">Return</p>
-              <p
-                aria-hidden="true"
-                className="mt-1 select-none font-mono text-section-heading font-light leading-none tracking-tight text-heading blur-sm"
-              >
-                ••%
+              <p className="mt-6 label-spec text-spot-mint">Return</p>
+              <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
+                TBC
               </p>
             </div>
-            <p className="sr-only">
-              Pricing and return will be announced when the offer opens.
-            </p>
+            <p className="sr-only">Price TBC. Return TBC. Both will be announced when the offer opens.</p>
           </div>
         ) : offer.price ? (
           <div>

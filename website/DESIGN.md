@@ -647,10 +647,57 @@ four-generation bracket tree (`Subject → Parents → Grandparents → Great-gr
 15-node `horses.pedigree` snapshot (`spot-mint` for Horse/Sire, `gold` for Dam), a `Broodmare sire`
 pill above, and a summary footer linking to the official breeding record.
 
-**Sticky offer rail:** desktop `lg:sticky lg:top-28` surface card (`shadow-panel`) carrying `StatusBadge`,
+**Sticky offer rail:** desktop `lg:sticky lg:top-28` surface card (`shadow-[var(--shadow-panel),var(--shadow-bevel)]`) carrying `StatusBadge`,
 light editorial heading, `spot-mint` `Price` and `Return` micro labels, single-line `Mon YYYY` campaign
-term, icon benefit rows, and the white `rounded-pill` primary CTA (`bg-heading text-on-light`), paired
-with the mobile conversion bar below `lg`.
+term, icon benefit rows, the white `rounded-pill` primary CTA (`bg-heading text-on-light`), and linked
+PDS/SA footnote copy, paired with the mobile conversion bar below `lg`.
+
+### Purchase flow — modal sheet and step compositions
+
+Steps 1–5 open inside a `512px` modal overlay on desktop (`rounded-lg border border-border bg-surface shadow-[var(--shadow-panel),var(--shadow-bevel)]`)
+and a full-viewport sheet on mobile (`/invest`). Every control, surface, and transition uses the
+locked tokens above — never a second palette or prototype radius.
+
+**Sheet anatomy (locked across all 5 steps):**
+
+- **Never outer-scroll.** The shell is a flex column (`overflow-hidden flex flex-col`) bounded to
+  `max-h-[calc(100dvh-3rem)]` on desktop and `100dvh` on mobile, with three zones: a pinned header,
+  a `flex-1 min-h-0 overflow-y-auto` body pane (`duration-step ease-enter`), and a pinned footer.
+- **Compact pinned header:** one top utility row (`← Back` left, `✕` close right, both `min-h-11`),
+  a single-line sans `font-light` heading (`--text-card-heading` / `text-2xl` — never `text-display`
+  or `Instrument Serif`), a micro `label-spec` eyebrow (`STEP X OF 5 · ...`), and a 5-segment `h-0.5`
+  progress track (`bg-status-active` for done, `bg-gold` for active, `bg-border` for upcoming).
+- **No duplicate summary banner.** Steps 2–5 do not repeat a persistent horse/pricing card above the
+  active step; Step 1 and Step 4 each own their own commercial summary.
+- **Pinned footer:** `shrink-0 border-t border-border bg-surface/95 backdrop-blur-md` carrying the
+  single primary `SolidPill` CTA (`bg-heading text-on-light`) for Steps 1–4 and one-line micro fine
+  print. Step 5 owns its ranked two-button exit pair without duplicating it in the footer.
+
+**Step compositions:**
+
+- **Step 1 — Terms:** Two-up top card grid (`Price` and `Your stake`, `bg-raised border-border`) with
+  `44px` (`min-h-11 min-w-11`) `+` / `−` stake steppers beside the live figure, followed by the
+  four-row `<dl>` (`status-active` return emphasis) and the `bg-raised` Syndicate Governance card.
+- **Step 2 — Documents:** Confirmed legal name collapses to a single compact row with an `Edit` toggle
+  once verified (expanding only when unconfirmed or mismatched). Below it sit the two-sentence asset
+  intro and a two-panel `grid-rows` accordion (`1 Product Disclosure Statement`, `2 Syndicate Agreement`,
+  locked until PDS is signed). Opening a panel hides the intro and lets `.legal-doc` flex-fill the
+  pane. `.legal-doc` renders parsed HTML (headings, paragraphs, and `border-legal-border` tables —
+  never raw markdown) with a `bg-legal-surface-alt` `Scroll to read` bar at the foot of the paper,
+  name-bound acceptance (`I, <confirmed name>, agree to be bound by this document`), NZTR declarations
+  inside SA, and automatic PDS → SA advance.
+- **Step 3 — Identity gate:** Centered `.gate` stack (`flex-1 justify-center text-center`) with a
+  compact `max-w-[340px]` `bg-raised` summary card. Never render marketplace listing `StatusBadge`s
+  (`available` / `completed`) on KYC states. Failed verification uses calm amber (`status-pending`,
+  never `destructive`) with Contact and Back exits.
+- **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[340px]` `bg-raised`
+  settlement breakdown card (`Initial payment` at `--text-section-heading`), the `Secure Checkout by
+  Stripe` trust card (no off-brand purple), and an inline `Try again` action on declined or cancelled
+  alerts. Primary `Pay` CTA lives in the pinned sheet footer.
+- **Step 5 — Confirmation:** Centered celebration header with a `64px` `status-active` check seal
+  (`shadow-glow-success`), concise `Ownership Record` card (SHA-256 document hashes collapsed behind a
+  disclosure so 390px rows never wrap), and ranked `Back to horse` (`ghost`) + `View MyStable`
+  (`solid`) exits. Pending/settling states drop the `View MyStable` exit until settlement is written.
 
 ### Mobile conversion bar
 
@@ -949,6 +996,29 @@ Do lay them out as reactive `flex-wrap` strips so every control stays visible an
 *Drift:* `overflow-x-auto` paired with `-mb-px` on the horse detail tabs triggered an unwanted vertical
 scrollbar on desktop and hid trailing tabs behind a horizontal slide-bar on narrow screens. Navigation
 bars wrap cleanly onto a second row on narrow viewports with zero overflow scrollbars.
+
+**28 · Don't put a page-scale `<h1>` or persistent summary card inside the purchase modal. Do use
+the pinned header, pane, and footer sheet.**
+*Drift:* a 36px `<h1>`, 3-line subtitle, duplicate `← Back` link, and persistent `PurchaseSummary`
+banner stacked above every step pushed Step 2–5 actions below the fold on both desktop modals and
+390px screens.
+
+**29 · Don't render raw markdown inside `.legal-doc`, and don't expand both documents at once. Do
+parse HTML/tables and expand one accordion panel at a time.**
+*Drift:* `whitespace-pre-wrap` printed raw `##` headings and `|---|---|` pipe tables, while opening
+PDS by default alongside uncollapsed name forms and trailing declarations turned Step 2 into one
+sprawling scroll.
+
+**30 · Don't style KYC failure as a destructive error or badge KYC with listing statuses. Do use
+`status-pending` amber with clear Contact/Back exits.**
+*Drift:* `Step3Kyc` used `destructive` red for failed identity checks and rendered marketplace
+`StatusBadge` values (`AVAILABLE` / `COMPLETED`) for verification states.
+
+**31 · Don't dump wrapping SHA-256 hashes or duplicate exits on Step 5, and never show `MyStable`
+while settling. Do keep the confirmation card scannable with one ranked exit pair.**
+*Drift:* three `break-all` hash rows wrapped across 390px rows, `PurchaseJourney`'s sticky footer
+duplicated `Open MyStable` beneath `Step5Confirm`'s own buttons, and `settling` offered an exit to
+a holding not yet written.
 
 ---
 

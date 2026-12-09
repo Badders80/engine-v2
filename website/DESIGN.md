@@ -671,7 +671,8 @@ locked tokens above — never a second palette or prototype radius.
   active step; Step 1 and Step 4 each own their own commercial summary.
 - **Pinned footer:** `shrink-0 border-t border-border bg-surface/95 backdrop-blur-md` carrying the
   single primary `SolidPill` CTA (`bg-heading text-on-light`) for Steps 1–4 and one-line micro fine
-  print. Step 5 owns its ranked two-button exit pair without duplicating it in the footer.
+  print. Step 5 owns one ranked two-button exit pair in this pinned footer; the body never duplicates
+  those exits.
 
 **Sheet contract — what every step inherits (locked 2026-12-08):**
 
@@ -725,13 +726,18 @@ locked tokens above — never a second palette or prototype radius.
   the expanded SA, ticked individually with no bulk select. A collapsed panel is not rendered, or is
   `hidden`/`inert`: clipped content must never stay keyboard-focusable.
 - **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[340px]` `bg-raised`
-  settlement breakdown card (`Initial payment` at `--text-section-heading`), the `Secure Checkout by
-  Stripe` trust card (no off-brand purple), and an inline `Try again` action on declined or cancelled
-  alerts. Primary `Pay` CTA lives in the pinned sheet footer.
+  settlement breakdown card (`Initial payment` at `--text-section-heading`) and one Stripe provider
+  trust block using the official unmodified white wordmark on the dark surface. The trust copy is
+  factual: payments are processed by Stripe and card details stay on its hosted checkout. No Stripe
+  purple UI tokens or partner claim. Pay and recovery Try again live in the pinned footer. A returned
+  non-completed payment uses the calm amber recovery panel (`Payment wasn’t completed`, `No payment
+  was taken`) with secondary contact and tertiary return exits.
 - **Step 5 — Confirmation:** Centered celebration header with a `64px` `status-active` check seal
-  (`shadow-glow-success`), concise `Ownership Record` card (SHA-256 document hashes collapsed behind a
-  disclosure so 390px rows never wrap), and ranked `Back to horse` (`ghost`) + `View MyStable`
-  (`solid`) exits. Pending/settling states drop the `View MyStable` exit until settlement is written.
+  (`shadow-glow-success`), `You’re in.`, and a concise `Ownership Record` card with document hashes
+  collapsed behind a disclosure so 390px rows never wrap. The ranked `Back to horse` (`ghost`) +
+  `View MyStable` (`solid`) pair lives in the pinned footer, fully visible at 390×844 without
+  scrolling. Confirming/settling show only `Refresh status`; exception shows only `Contact support`.
+  No MyStable exit appears until settlement is written.
 
 ### Mobile conversion bar
 
@@ -1048,7 +1054,8 @@ the PDS by default alongside trailing declarations turned Step 3 into one sprawl
 `StatusBadge` values (`AVAILABLE` / `COMPLETED`) for verification states.
 
 **31 · Don't dump wrapping SHA-256 hashes or duplicate exits on Step 5, and never show `MyStable`
-while settling. Do keep the confirmation card scannable with one ranked exit pair.**
+while settling. Do keep the confirmation card scannable with one ranked exit pair in the pinned
+footer.**
 *Drift:* three `break-all` hash rows wrapped across 390px rows, `PurchaseJourney`'s sticky footer
 duplicated `Open MyStable` beneath `Step5Confirm`'s own buttons, and `settling` offered an exit to
 a holding not yet written.

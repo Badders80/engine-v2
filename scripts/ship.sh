@@ -219,6 +219,17 @@ fi
 printf 'pr=%s\n' "$pr_url"
 
 log "Waiting for required PR checks"
+head_ref_oid="$(gh pr view "$pr_number" --json headRefOid --jq '.headRefOid')"
+check_registered=false
+for _attempt in $(seq 1 60); do
+  rollup="$(gh pr view "$pr_number" --json statusCheckRollup)"
+  if jq -e '[.[]? | select(.workflowName == "ci" and .name == "verify")] | length > 0' <<<"$rollup" >/dev/null; then
+    check_registered=true
+    break
+  fi
+  sleep 5
+done
+[ "$check_registered" = true ] || die "ci / verify did not register for $head_ref_oid"
 gh pr checks "$pr_number" --required --watch
 
 pr_state="$(gh pr view "$pr_number" --json mergeable,mergeStateStatus)"

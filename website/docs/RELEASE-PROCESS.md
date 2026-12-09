@@ -13,7 +13,7 @@ Use `scripts/ship.sh "message" --dry-run` to inspect the plan without committing
 
 ## Protected branch flow
 
-`main` requires a pull request and the successful `ci / verify` check. Force pushes and branch deletion are blocked, and the rules apply to administrators so the route cannot be bypassed casually.
+`main` requires a pull request and the successful GitHub Actions check context `verify` (`ci / verify` in the workflow/job display). Force pushes and branch deletion are blocked, and the rules apply to administrators so the route cannot be bypassed casually.
 
 The script refuses to run unless `main` exposes at least one required GitHub check. It never stages the working tree itself: stage only the intended paths before invoking it. Unstaged tracked files and untracked files stop a real release.
 

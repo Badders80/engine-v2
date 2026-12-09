@@ -694,8 +694,8 @@ locked tokens above — never a second palette or prototype radius.
 - **No number roll.** A quote change is a text update on the micro duration token. Motion is
   CSS-first and a keyframed counter is not in the vocabulary.
 - **Step 1's fine print points at the documents.** The Product Disclosure Statement and Syndicate
-  Agreement links open Step 2, because the compiled Investor Pack is the only place those documents
-  exist.
+  Agreement links enter the purchase flow at the identity step. The compiled Investor Pack is
+  available at Step 3 only after the buyer's legal name has been verified.
 - **Identity comes before documents.** The buyer's legal name must be verified before the
   Investor Pack can be compiled, so the step order is Terms → Identity → Verify & sign → Payment →
   Ownership active. Step 2 is the identity gate and Step 3 is the documents; a Step 2 that asks for
@@ -1040,8 +1040,7 @@ banner stacked above every step pushed Step 2–5 actions below the fold on both
 **29 · Don't render raw markdown inside `.legal-doc`, and don't expand both documents at once. Do
 parse HTML/tables and expand one accordion panel at a time.**
 *Drift:* `whitespace-pre-wrap` printed raw `##` headings and `|---|---|` pipe tables, while opening
-PDS by default alongside uncollapsed name forms and trailing declarations turned Step 2 into one
-sprawling scroll.
+the PDS by default alongside trailing declarations turned Step 3 into one sprawling scroll.
 
 **30 · Don't style KYC failure as a destructive error or badge KYC with listing statuses. Do use
 `status-pending` amber with clear Contact/Back exits.**

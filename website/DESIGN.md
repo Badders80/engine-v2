@@ -667,6 +667,7 @@ locked tokens above — never a second palette or prototype radius.
   a single-line sans `font-light` heading (`--text-card-heading` / `text-2xl` — never `text-display`
   or `Instrument Serif`), a micro `label-spec` eyebrow (`STEP X OF 5 · ...`), and a 5-segment `h-0.5`
   progress track (`bg-status-active` for done, `bg-gold` for active, `bg-border` for upcoming).
+  At Step 5 every segment is `bg-status-active`, including the current final segment.
 - **No duplicate summary banner.** Steps 2–5 do not repeat a persistent horse/pricing card above the
   active step; Step 1 and Step 4 each own their own commercial summary.
 - **Pinned footer:** `shrink-0 border-t border-border bg-surface/95 backdrop-blur-md` carrying the

@@ -100,9 +100,9 @@ export function buildStakeLadder(
   return ladder
 }
 
-const PREVIEW_MIN_STAKE = 1
+const PREVIEW_MIN_STAKE = 0.01
 const PREVIEW_MAX_STAKE = 4.5
-const PREVIEW_STEP = 0.5
+const PREVIEW_STEP = 0.01
 const PREVIEW_RATE_PER_PERCENT = 65
 const PREVIEW_MIN_CENTS = Math.round(PREVIEW_MIN_STAKE * 100)
 const PREVIEW_MAX_CENTS = Math.round(PREVIEW_MAX_STAKE * 100)

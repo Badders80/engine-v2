@@ -79,8 +79,6 @@ export async function signUpWithEmailAction(
 ): Promise<AuthFormState> {
   const next = sanitizeReturnPath(stringParam(formData, 'next'))
   const checked = validateSignupInput({
-    firstName: String(formData.get('firstName') ?? ''),
-    lastName: String(formData.get('lastName') ?? ''),
     email: String(formData.get('email') ?? ''),
     password: String(formData.get('password') ?? ''),
   })
@@ -97,10 +95,6 @@ export async function signUpWithEmailAction(
       ...(origin
         ? { emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` }
         : {}),
-      data: {
-        first_name: checked.value.firstName,
-        last_name: checked.value.lastName,
-      },
     },
   })
 

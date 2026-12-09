@@ -61,7 +61,7 @@ After cleanup, `dsls` and `horses` both returned to 0 rows.
 
 ## Identity and private files
 
-Signup and login are Supabase Auth, Google or email. Full name is collected at signup. The account row stores full name, email, and KYC status.
+Signup and login are Supabase Auth, Google or email. Email signup collects no name. A Google profile name may populate the account's display fields; the legal contract name comes only from KYC (`accounts.kyc_verified_name`).
 
 KYC is Stripe Identity on that account. It is not an NZTR membership check. A buyer who is already verified confirms their name and continues. A buyer who is not verified is sent to Stripe Identity before Checkout. A failure stops the sale, sends the buyer the KYC-failed email, and does not open Checkout.
 
@@ -266,7 +266,7 @@ One surface. The same five screens on a phone and on a desktop. The layout reflo
 The engine serves five JSON routes for the purchase flow and Stripe webhook:
 
 - `POST /api/purchase/quote` — calls `computeQuote` (`engine/src/lib/purchase.ts`), which wires `effectiveMinStake(dsl.minStake, dsl.stakeRemaining)` (`engine/src/lib/pricing.ts:120`) so a remainder below `min_stake` can be bought whole without leaving orphan inventory, checks `stake % step === 0` in basis points, reads the DSL's stored/generated retail rate (`monthlyRetailPerPercent`) without recomputing the additive `wholesale × 1.08` uplift, and reads the DSL's `investorSplit` (refusing `null` with no `75` fallback).
-- `POST /api/purchase/documents` — calls `compileBuyerDocuments` (`engine/src/lib/purchase.ts`), which validates stake and calls `compileLegalPack` with `account.fullName` mapped from `accounts.full_name`, returning the PDS and SA Markdown and their SHA-256 hashes.
+- `POST /api/purchase/documents` — calls `compileBuyerDocuments` (`engine/src/lib/purchase.ts`), which validates stake and calls `compileLegalPack` with the verified legal name from `accounts.kyc_verified_name`, returning the PDS and SA Markdown and their SHA-256 hashes.
 - `POST /api/purchase/identity` — calls `beginOrConfirmIdentity` (`engine/src/lib/purchase.ts`) before the legal documents exist. Verified accounts with a captured legal name skip Stripe Identity; unverified accounts create a Stripe Identity `VerificationSession` (`type: 'document'`); pending and recoverable-failure accounts retrieve the retained session; cancelled sessions reset to `unverified`. Documents and Checkout remain blocked until the account is verified with a legal name.
 - `POST /api/purchase/checkout` — calls `openCheckoutSession` (`engine/src/lib/purchase.ts`), requiring `account.kycStatus === 'verified'`, `dsl.status === 'available'`, and `dsl.published === true`, creating a hosted Stripe Checkout session in `payment` mode, and writing no `sales` row at session creation. It compiles the PDS and SA first and writes them to `public.checkout_sessions`, then calls `reserve_checkout_stake` — one transaction that decrements `dsls.stake_remaining` and inserts the binding row — so the stake is held before the buyer reaches Stripe.
 - `POST /api/purchase/expire` — calls `expireCheckoutSessions`, returning every `open` hold past its `expires_at` to its listing. Guarded by `ENGINE_EXPIRE_SECRET` in an `Authorization: Bearer` header, compared in constant time; with no secret configured the route refuses. Called every five minutes by `.github/workflows/expire-checkouts.yml`, and lazily at the top of `openCheckoutSession`.
@@ -300,7 +300,7 @@ A listing whose remaining stake is fully held stays `available`; the website hid
 
 ### Website buy flow, signup trigger, and MyStable (step 8b)
 
-- Migration `00012_accounts_signup.sql` defines `public.handle_auth_user_created()` and the `on_auth_user_created` trigger on `auth.users`. Every signup requires `full_name` in `raw_user_meta_data` and populates `public.accounts` (`id`, `full_name`, `email`, `kyc_status = 'unverified'`) so Checkout never creates a second profile.
+- Migration `00012_accounts_signup.sql` defines `public.handle_auth_user_created()` and the `on_auth_user_created` trigger on `auth.users`; `00036_account_names.sql` replaces it so email signup needs no name and Google names remain display-only. Migration `00044_kyc_identity_name.sql` stores the KYC contract name separately in `accounts.kyc_verified_name`, which is the only legal name used by PDS/SA compilation.
 - `website/src/components/BuyFlowModal.tsx` renders the five screens (`Terms` → `Documents` → `Identity` → `Pay` → `Return`) on `/marketplace/[slug]`. It renders only on `available` listings and only when `WEBSITE_BUY_ENABLED=true` in `website/.env.local`; `coming_soon`, `fully_allocated`, and `completed` listings never show a Buy Now control.
 - `website/src/lib/mystable.ts` is the sole module in `website/src/` permitted to query `accounts` and `sales` (enforced by `scripts/assert-purchase-fences.sh` and `website/tests/listings.test.ts`). `/mystable` (`force-dynamic`) displays a pending notice when returning from Stripe Checkout (`?session_id=...`) before the webhook writes the matching `sales` row, and displays the stake, amount paid, and frozen `pds_markdown`, `sa_markdown`, `pds_hash`, and `sa_hash` once written.
 

@@ -3,7 +3,10 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { resolveAccountFirstName } from '../src/lib/accountDisplayName'
+import {
+  resolveAccountFirstName,
+  resolveAccountWelcomeLabel,
+} from '../src/lib/accountDisplayName'
 import { authFailureMessage, resolveAuthNotice } from '../src/lib/auth'
 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -24,6 +27,20 @@ describe('Slice D — signed-in account state', () => {
 
     const helper = read('src/lib/accountDisplayName.ts')
     expect(helper).not.toContain('.email')
+  })
+
+  it('uses a neutral MyStable welcome when signup produced no display name', () => {
+    expect(resolveAccountWelcomeLabel({ firstName: ' Aroha ', fullName: '' })).toBe(
+      'Welcome, Aroha',
+    )
+    expect(resolveAccountWelcomeLabel({ firstName: '', fullName: ' Aroha Williams ' })).toBe(
+      'Welcome, Aroha',
+    )
+    expect(resolveAccountWelcomeLabel({ firstName: '', fullName: '   ' })).toBe('Welcome')
+
+    const page = read('src/app/mystable/page.tsx')
+    expect(page).toContain('resolveAccountFirstName')
+    expect(page).toContain("accountDisplayName ?? 'Investor'")
   })
 
   it('resolves the server session and renders Hi plus Sign Out in both navigation surfaces', () => {
@@ -55,14 +72,14 @@ describe('Slice D — account dialog contract', () => {
     expect(modal).toContain('aria-label="Close account dialog"')
     expect(modal).toContain("event.key === 'Escape'")
     expect(modal).toContain('event.target !== event.currentTarget')
-    expect(modal).toContain("view === 'signup') return '#entry-signup-first-name'")
+    expect(modal).toContain("view === 'signup') return '#entry-signup-email'")
     expect(modal).toContain("return '#entry-signin-email'")
     expect(modal).toContain('const trigger = previousFocusRef.current')
     expect(modal).toContain('if (trigger?.isConnected) trigger.focus()')
     expect(modal).toContain('window.requestAnimationFrame')
     expect(modal).not.toContain('autoFocus')
     expect(form).toContain('value={values.email}')
-    expect(form).toContain('value={values.firstName}')
+    expect(form).not.toContain('value={values.firstName}')
   })
 
   it('keeps the originating next path through email and Google auth', () => {

@@ -37,15 +37,11 @@ function AuthNotice({ state }: { state: AuthFormState }) {
 }
 
 type FormValues = {
-  firstName: string
-  lastName: string
   email: string
   password: string
 }
 
 const INITIAL_VALUES: FormValues = {
-  firstName: '',
-  lastName: '',
   email: '',
   password: '',
 }
@@ -65,8 +61,6 @@ export default function LoginForm({
     isSignup ? signUpWithEmailAction : signInWithEmailAction,
     INITIAL_STATE,
   )
-  const firstNameId = `${idPrefix}-first-name`
-  const lastNameId = `${idPrefix}-last-name`
   const emailId = `${idPrefix}-email`
   const passwordId = `${idPrefix}-password`
 
@@ -82,41 +76,6 @@ export default function LoginForm({
       <input type="hidden" name="next" value={returnPath} />
 
       <AuthNotice state={state} />
-
-      {isSignup ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor={firstNameId} className={AUTH_LABEL_CLASS}>
-              First name
-            </label>
-            <input
-              id={firstNameId}
-              name="firstName"
-              type="text"
-              required
-              autoComplete="given-name"
-              value={values.firstName}
-              onChange={updateValue('firstName')}
-              className={AUTH_FIELD_CLASS}
-            />
-          </div>
-          <div>
-            <label htmlFor={lastNameId} className={AUTH_LABEL_CLASS}>
-              Last name
-            </label>
-            <input
-              id={lastNameId}
-              name="lastName"
-              type="text"
-              required
-              autoComplete="family-name"
-              value={values.lastName}
-              onChange={updateValue('lastName')}
-              className={AUTH_FIELD_CLASS}
-            />
-          </div>
-        </div>
-      ) : null}
 
       <div>
         <label htmlFor={emailId} className={AUTH_LABEL_CLASS}>

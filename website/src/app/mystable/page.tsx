@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { PageContainer, PageIntro, PageShell } from '../../components/PagePrimitives'
+import { resolveAccountFirstName } from '../../lib/accountDisplayName'
 import { readMyStable, type SaleRecord } from '../../lib/mystable'
 import { formatMoney } from '../../lib/purchasePreview'
 import { createSupabaseServerClient } from '../../utils/supabase/server'
@@ -152,6 +153,7 @@ export default async function MyStablePage({
   const view = user
     ? await readMyStable({ client: supabase, checkoutSessionId: params.session_id ?? null })
     : await readMyStable({ checkoutSessionId: params.session_id ?? null })
+  const accountDisplayName = view.account ? resolveAccountFirstName(view.account) : null
 
   return (
     <PageShell>
@@ -171,7 +173,7 @@ export default async function MyStablePage({
               </Link>
             ) : (
               <span className="label-spec text-muted-foreground">
-                {view.account.fullName} · KYC: {view.account.kycStatus}
+                {accountDisplayName ?? 'Investor'} · KYC: {view.account.kycStatus}
               </span>
             )}
           </>

@@ -2,7 +2,7 @@
  * Hermetic tests for Step 8b website purchase flow, auth helpers, and MyStable.
  *
  * Covers checklist items 14–25:
- * - Item 14: `00012_accounts_signup.sql` trigger structure and signup full-name validation.
+ * - Item 14: `00012_accounts_signup.sql` trigger structure and nameless signup validation.
  * - Item 15: `BuyFlowModal.tsx` five screens (`Terms`, `Documents`, `Identity`, `Pay`, `Return`)
  *   and `.legal-doc` / 6a token usage.
  * - Item 16: Verbatim `BUY_FLOW_REFUND_SENTENCE` and zero day-count expressions.
@@ -55,27 +55,14 @@ beforeEach(() => {
 })
 
 describe('Step 8b — signup validation and 00012 migration', () => {
-  it('requires first and last name at signup and sanitizes return paths', () => {
-    expect(
-      validateSignupInput({
-        firstName: ' ',
-        lastName: 'Williams',
-        email: 'buyer@example.co.nz',
-        password: 'password123',
-      }).ok,
-    ).toBe(false)
-
+  it('creates an email account without a name and sanitizes return paths', () => {
     const valid = validateSignupInput({
-      firstName: '  Aroha ',
-      lastName: ' Williams ',
       email: 'Aroha@Example.co.nz',
       password: 'password123',
     })
     expect(valid).toEqual({
       ok: true,
       value: {
-        firstName: 'Aroha',
-        lastName: 'Williams',
         email: 'aroha@example.co.nz',
         password: 'password123',
       },

@@ -1,11 +1,10 @@
 /**
  * Website authentication helpers. PLAN.md step 8 (`PLAN.md:24`, `:226`, `:316`).
  *
- * Signup and login use Supabase Auth (email/password or Google OAuth).
- * Email signup captures first and last name, which migration `00036` composes into
- * the account's document authority. Legal-name confirmation happens later in the
- * purchase journey. Checkout reads that one account row and never creates a second
- * profile.
+ * Signup and login use Supabase Auth (email/password or Google OAuth). Email
+ * signup collects no name: KYC supplies the legal contract name, while a Google
+ * profile name is display-only. Checkout reads that one account row and never
+ * creates a second profile.
  */
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
@@ -13,8 +12,6 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_ANON_KEY_ENV, SUPABASE_URL_ENV } from './supabaseRead'
 
 export type SignupInput = {
-  firstName: string
-  lastName: string
   email: string
   password: string
 }
@@ -25,18 +22,6 @@ export type LoginInput = {
 }
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; reason: string }
-
-function validateNamePart(value: string, label: 'first' | 'last'): ValidationResult<string> {
-  const name = value.trim()
-  if (name.length === 0) {
-    return { ok: false, reason: `Enter your ${label} name.` }
-  }
-  const forbidden = /[\u0000-\u001f\u007f]|[<>]/
-  if (forbidden.test(name)) {
-    return { ok: false, reason: 'Your name cannot contain control or markup characters.' }
-  }
-  return { ok: true, value: name }
-}
 
 export function validateEmailAddress(value: string): ValidationResult<string> {
   const email = value.trim().toLowerCase()
@@ -177,15 +162,10 @@ export function sanitizeReturnPath(nextParam: string | null | undefined): string
 }
 
 /**
- * Validates email-signup name parts before Supabase creates the auth user. The
- * database trigger composes `full_name`; this form never accepts or confirms a
- * legal name at signup.
+ * Validates an email signup before Supabase creates the auth user. Signup never
+ * accepts or confirms a name; KYC owns the legal name used on documents.
  */
 export function validateSignupInput(input: SignupInput): ValidationResult<SignupInput> {
-  const firstName = validateNamePart(input.firstName, 'first')
-  if (!firstName.ok) return firstName
-  const lastName = validateNamePart(input.lastName, 'last')
-  if (!lastName.ok) return lastName
   const email = validateEmailAddress(input.email)
   if (!email.ok) return email
   if (input.password.length < 8) {
@@ -195,8 +175,6 @@ export function validateSignupInput(input: SignupInput): ValidationResult<Signup
   return {
     ok: true,
     value: {
-      firstName: firstName.value,
-      lastName: lastName.value,
       email: email.value,
       password: input.password,
     },
@@ -239,7 +217,7 @@ export function createUserClient(accessToken?: string | null): SupabaseClient {
   })
 }
 
-export async function signUpWithNameParts(
+export async function signUpWithEmail(
   input: SignupInput,
   client: SupabaseClient = createUserClient(),
 ): Promise<ValidationResult<{ userId: string; email: string }>> {
@@ -249,12 +227,6 @@ export async function signUpWithNameParts(
   const { data, error } = await client.auth.signUp({
     email: checked.value.email,
     password: checked.value.password,
-    options: {
-      data: {
-        first_name: checked.value.firstName,
-        last_name: checked.value.lastName,
-      },
-    },
   })
 
   if (error || !data.user) {

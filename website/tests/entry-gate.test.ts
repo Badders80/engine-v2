@@ -9,36 +9,15 @@ const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string) => readFileSync(join(APP_ROOT, path), 'utf8')
 
 describe('Slice B — entry gate contract', () => {
-  it('requires first and last name for email signup and normalizes the email', () => {
+  it('creates an email signup without collecting a name and normalizes the email', () => {
     expect(
       validateSignupInput({
-        firstName: '',
-        lastName: 'Williams',
-        email: 'aroha@example.co.nz',
-        password: 'password123',
-      }).ok,
-    ).toBe(false)
-    expect(
-      validateSignupInput({
-        firstName: 'Aroha',
-        lastName: ' ',
-        email: 'aroha@example.co.nz',
-        password: 'password123',
-      }).ok,
-    ).toBe(false)
-
-    expect(
-      validateSignupInput({
-        firstName: '  Aroha ',
-        lastName: ' Williams  ',
         email: 'Aroha@Example.co.nz',
         password: 'password123',
       }),
     ).toEqual({
       ok: true,
       value: {
-        firstName: 'Aroha',
-        lastName: 'Williams',
         email: 'aroha@example.co.nz',
         password: 'password123',
       },
@@ -62,8 +41,8 @@ describe('Slice B — entry gate contract', () => {
     expect(modal).toContain("event.key === 'Escape'")
     expect(modal).toContain("event.key !== 'Tab'")
     const form = read('src/app/login/LoginForm.tsx')
-    expect(form).toContain('name="firstName"')
-    expect(form).toContain('name="lastName"')
+    expect(form).not.toContain('name="firstName"')
+    expect(form).not.toContain('name="lastName"')
     expect(modal).toContain('GoogleButton')
     expect(modal).toContain('ForgotPasswordForm')
     expect(modal).toContain('sm:max-w-md')
@@ -71,10 +50,10 @@ describe('Slice B — entry gate contract', () => {
     expect(modal).toContain("initialView = 'signin'")
   })
 
-  it('sends first and last metadata without confirming a legal name', () => {
+  it('sends no name metadata and never confirms a legal name at signup', () => {
     const actions = read('src/app/login/actions.ts')
-    expect(actions).toContain('first_name: checked.value.firstName')
-    expect(actions).toContain('last_name: checked.value.lastName')
+    expect(actions).not.toContain('first_name:')
+    expect(actions).not.toContain('last_name:')
     expect(actions).not.toContain('full_name: checked.value.fullName')
     expect(actions).toContain('requestPasswordResetAction')
     expect(actions).toContain('updatePasswordAction')

@@ -1,4 +1,4 @@
-// Sprint 06 Slice A — first/last capture with full_name as the document authority.
+// Sprint 06 Slice A — optional display names; KYC owns the legal contract name.
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

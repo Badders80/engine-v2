@@ -15,3 +15,11 @@ export function resolveAccountFirstName(
 
   return fullName.split(/\s+/)[0] || null
 }
+
+/** Keeps MyStable grammatical when signup produced no display name. */
+export function resolveAccountWelcomeLabel(
+  account: Pick<AccountProfile, 'firstName' | 'fullName'> | null,
+): string {
+  const firstName = resolveAccountFirstName(account)
+  return firstName ? `Welcome, ${firstName}` : 'Welcome'
+}

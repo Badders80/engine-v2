@@ -27,7 +27,7 @@ const COPY: Record<EntryGateView, { title: string; description: string }> = {
   signup: {
     title: 'Create your account',
     description:
-      'This is the name your ownership documents are issued in. You will confirm the legal name in the purchase journey.',
+      'Create an account with email or Google. Your legal name comes from identity verification before ownership documents are issued.',
   },
   forgot: {
     title: 'Reset your password',
@@ -36,7 +36,7 @@ const COPY: Record<EntryGateView, { title: string; description: string }> = {
 }
 
 function firstFieldFor(view: EntryGateView): string {
-  if (view === 'signup') return '#entry-signup-first-name'
+  if (view === 'signup') return '#entry-signup-email'
   if (view === 'forgot') return '#entry-forgot-email'
   return '#entry-signin-email'
 }
@@ -132,7 +132,6 @@ export default function EntryGateModal({
         aria-label="Sign in or create an account"
         aria-describedby="entry-gate-description"
         tabIndex={-1}
-        data-name-fields="firstName lastName"
         className="relative h-dvh w-full overflow-y-auto border-border bg-surface/80 p-6 shadow-modal outline-none backdrop-blur-md duration-modal-enter sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:max-w-md sm:rounded-3xl sm:border sm:p-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
       >
         <button

@@ -30,23 +30,18 @@ describe('Slice A — legal-name validation', () => {
     expect(validateLegalName('Aroha & Williams').ok).toBe(true)
   })
 
-  it('validates separate first and last names at signup', () => {
-    const invalid = validateSignupInput({
-      firstName: 'Aroha',
-      lastName: '<script>',
-      email: 'aroha@example.co.nz',
-      password: 'password123',
-    })
-    expect(invalid.ok).toBe(false)
-    if (!invalid.ok) expect(invalid.reason).toMatch(/markup/i)
-
+  it('accepts an email signup without a name', () => {
     const valid = validateSignupInput({
-      firstName: 'Aroha',
-      lastName: 'Williams',
       email: 'Aroha@Example.co.nz',
       password: 'password123',
     })
     expect(valid.ok).toBe(true)
+    if (valid.ok) {
+      expect(valid.value).toEqual({
+        email: 'aroha@example.co.nz',
+        password: 'password123',
+      })
+    }
   })
 })
 

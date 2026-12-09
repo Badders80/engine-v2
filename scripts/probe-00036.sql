@@ -1,7 +1,7 @@
 -- probe-00036.sql
 -- expect: 5
--- Signup accepts empty names, preserves full_name as the later authority, and
--- never treats email or Google display text as a legal name.
+-- Signup accepts empty names, preserves any existing display name, and never
+-- treats email or Google display text as a legal contract name.
 
 \set ON_ERROR_STOP on
 

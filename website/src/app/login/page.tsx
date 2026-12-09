@@ -45,7 +45,7 @@ export default async function LoginPage({
           </h1>
           <p className="mt-4 text-body-small text-ink">
             {isSignup
-              ? 'Enter your first and last name. You will confirm the legal name used on your ownership documents during the purchase journey.'
+              ? 'Create an account with email or Google. Your legal name comes from identity verification before ownership documents are issued.'
               : 'Sign in with your email or Google account to continue.'}
           </p>
 

@@ -110,7 +110,7 @@ export function LegalReader({
         <span className="label-spec text-legal-ink">
           {reachedEnd ? 'Document complete' : 'Scroll to read'}
         </span>
-        <span aria-hidden="true" className="label-spec text-muted-foreground">
+        <span aria-hidden="true" className="label-spec text-legal-ink">
           {reachedEnd ? 'End reached' : 'Continue to the end'}
         </span>
       </div>

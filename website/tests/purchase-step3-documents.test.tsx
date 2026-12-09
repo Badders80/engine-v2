@@ -148,4 +148,15 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
     const source = read('src/components/purchase/Step3Documents.tsx')
     expect((source.match(/I, \{legalName\}, agree to be bound by this document\./g) ?? []).length).toBe(2)
   })
+
+  it('uses legal-surface ink for every label in the read bar', () => {
+    const source = read('src/components/purchase/Step3Documents.tsx')
+    const barStart = source.indexOf('sticky bottom-0')
+    const barEnd = source.lastIndexOf('data-testid="legal-read-end"')
+    expect(barStart).toBeGreaterThan(-1)
+    expect(barEnd).toBeGreaterThan(barStart)
+    const bar = source.slice(barStart, barEnd)
+    expect(bar).toContain('text-legal-ink')
+    expect(bar).not.toContain('text-muted-foreground')
+  })
 })

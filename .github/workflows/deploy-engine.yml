@@ -1,0 +1,87 @@
+name: deploy-engine
+
+# Fly owns the engine runtime, but it may only deploy after the `main` CI run
+# for the exact commit succeeds. The job below additionally limits deployment
+# to changes that can affect the engine container.
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: deploy-engine-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 2
+
+      - name: Detect engine changes
+        id: changes
+        shell: bash
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only "${HEAD_SHA}^1" "$HEAD_SHA")"
+          printf '%s\n' "$changed"
+          if grep -Eq '^(engine/|Dockerfile$|fly\.toml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)' <<<"$changed"; then
+            echo "engine=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "engine=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.changes.outputs.engine == 'true'
+
+      - name: Deploy engine
+        if: steps.changes.outputs.engine == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FLY_API_TOKEN:-}" ]; then
+            echo "::error::FLY_API_TOKEN is required for engine deployments."
+            exit 1
+          fi
+          flyctl deploy --remote-only --app engine-curious-dew-5954
+
+      - name: Wait for engine health
+        if: steps.changes.outputs.engine == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            body="$(curl --fail --silent --show-error --max-time 10 \
+              https://engine-curious-dew-5954.fly.dev/api/health || true)"
+            if jq -e '.ok == true' <<<"$body" >/dev/null 2>&1; then
+              printf '%s\n' "$body"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "engine health did not become ready" >&2
+          exit 1
+
+      - name: Record release
+        if: steps.changes.outputs.engine == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          release="$(flyctl releases --app engine-curious-dew-5954 --json | jq -r '.[0] | "v\(.Version) \(.Status)"')"
+          echo "Engine release: ${release}" >> "$GITHUB_STEP_SUMMARY"

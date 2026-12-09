@@ -1,0 +1,118 @@
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+
+import { Step4Checkout, type Step4CheckoutProps } from '../src/components/purchase/Step4Checkout'
+
+const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const read = (path: string) => readFileSync(`${APP_ROOT}${path}`, 'utf8')
+
+const props: Step4CheckoutProps = {
+  offer: {
+    horseName: 'Mulan The Brave (NZ)',
+    slug: 'mulan-the-brave',
+    listedStake: 5,
+    remainingStake: 5,
+    minimumStake: 0.01,
+    step: 0.01,
+    investorSplit: 75,
+    campaignEnd: 'Jun 2028',
+  },
+  quote: { stake: 0.1, monthlyNzd: 7, initialNzd: 33 },
+  refundSentence: 'Unused months are refunded.',
+  paymentState: 'ready',
+  checkoutMessage: null,
+  checkoutBusy: false,
+  stalled: false,
+  checkoutUrl: null,
+}
+
+describe('Slice 11-4 checkout gate and Stripe trust', () => {
+  it('renders one official Stripe provider block with factual copy', () => {
+    const html = renderToStaticMarkup(createElement(Step4Checkout, props))
+    expect((html.match(/Payments processed by Stripe/g) ?? []).length).toBe(1)
+    expect(html).toContain('/brand/providers/stripe-wordmark.svg')
+    expect(html).toContain('Card details are entered on Stripe’s hosted checkout.')
+    expect(html).toContain('Evolution Stables does not receive or store them.')
+    expect(html).not.toContain('Secure Checkout by Stripe')
+    expect(html).not.toContain('256-bit')
+    expect(html).not.toContain('partner')
+  })
+
+  it('shows help before the Stripe handoff but hides it while opening', () => {
+    const ready = renderToStaticMarkup(createElement(Step4Checkout, props))
+    expect(ready).toContain('Having trouble paying?')
+    expect(ready).toContain('Contact Evolution Stables')
+
+    const opening = renderToStaticMarkup(
+      createElement(Step4Checkout, { ...props, checkoutBusy: true }),
+    )
+    expect(opening).not.toContain('Having trouble paying?')
+    expect(opening).not.toContain('Payment wasn’t completed')
+  })
+
+  it('uses the locked amber recovery copy and secondary exits', () => {
+    const html = renderToStaticMarkup(
+      createElement(Step4Checkout, {
+        ...props,
+        paymentState: 'cancelled',
+      }),
+    )
+    expect(html).toContain('Payment wasn’t completed')
+    expect(html).toContain('No payment was taken.')
+    expect(html).toContain('You can try again, or contact Evolution Stables for help.')
+    expect(html).toContain('Contact Evolution Stables')
+    expect(html).toContain('Return to Marketplace')
+    expect(html).toContain('status-pending')
+    expect(html).not.toContain('text-destructive')
+  })
+
+  it('keeps checkout-error, stalled and declined fixture in the same recovery surface', () => {
+    const error = renderToStaticMarkup(
+      createElement(Step4Checkout, { ...props, checkoutMessage: 'the payment session could not open' }),
+    )
+    expect(error).toContain('the payment session could not open')
+
+    const stalled = renderToStaticMarkup(
+      createElement(Step4Checkout, {
+        ...props,
+        stalled: true,
+        checkoutUrl: 'https://checkout.stripe.com/c/pay/test',
+      }),
+    )
+    expect(stalled).toContain('Open Stripe Checkout')
+
+    const declined = renderToStaticMarkup(
+      createElement(Step4Checkout, { ...props, paymentState: 'declined' }),
+    )
+    expect(declined).toContain('Payment wasn’t completed')
+  })
+
+  it('keeps the wordmark unmodified and outside the theme palette', () => {
+    const assetPath = `${APP_ROOT}public/brand/providers/stripe-wordmark.svg`
+    expect(existsSync(assetPath)).toBe(true)
+    expect(statSync(assetPath).size).toBeGreaterThan(0)
+    const assetBytes = readFileSync(assetPath)
+    const asset = assetBytes.toString('utf8')
+    expect(asset).toContain('fill="white"')
+    expect(asset).not.toContain('currentColor')
+    expect(createHash('sha256').update(assetBytes).digest('hex')).toBe(
+      'c3b7d6fce2f2beb40d808a094b02b32eaa60ff8fa2f97e8bc7a7785e7a859a2b',
+    )
+
+    const globals = read('src/app/globals.css')
+    expect(globals).not.toContain('--color-stripe-')
+  })
+
+  it('puts Pay and Try again in the shared footer', () => {
+    const journey = read('src/components/purchase/PurchaseJourney.tsx')
+    expect(journey).toContain('label: `Pay ${formatMoney(quote.initialNzd)}`')
+    expect(journey).toContain("label: 'Try again'")
+    expect(journey).toContain("label: 'Opening checkout…'")
+    expect(journey).toContain('void startCheckout({ force: true })')
+  })
+})

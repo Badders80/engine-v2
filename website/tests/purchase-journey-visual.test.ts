@@ -353,13 +353,20 @@ describe('purchase journey 09F — Step 4 checkout gate', () => {
   const checkoutRoute = read('src/app/api/purchase/checkout/route.ts')
   const timing = read('src/lib/beatTiming.ts')
 
-  it('extracts the Step 4 checkout gate', () => {
+  it('extracts the Step 4 checkout gate and Stripe provider trust block', () => {
     expect(journey).toContain("import { Step4Checkout } from './Step4Checkout'")
     expect(journey).not.toContain('function PayStep')
     expect(step4).toContain('export function Step4Checkout')
-    expect(step4).toContain('Secure Checkout by Stripe')
-    expect(step4).toContain('font-mono')
-    expect(step4).toContain('Pay ')
+    expect(step4).toContain('Payments processed by Stripe')
+    expect(step4).toContain('/brand/providers/stripe-wordmark.svg')
+    expect(step4).not.toContain('Secure Checkout by Stripe')
+    expect(step4).not.toContain('256-bit')
+  })
+
+  it('puts Pay and recovery actions in the pinned footer', () => {
+    expect(journey).toContain('label: `Pay ${formatMoney(quote.initialNzd)}`')
+    expect(journey).toContain("label: 'Opening checkout…'")
+    expect(journey).toContain("label: 'Try again'")
   })
 
   it('starts hosted checkout only from the CTA with a validated cancel path', () => {

@@ -8,6 +8,7 @@ import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../..
 import {
   PURCHASE_STAGES,
   buildStakeLadder,
+  formatMoney,
   stakeEquals,
   type PurchaseKycState,
   type PurchasePaymentState,
@@ -1254,9 +1255,37 @@ export function PurchaseJourney({
       }
     }
     if (stage === 'pay') {
-      // Step 4 owns its own primary CTA inside Step4Checkout until Slice 4
-      // moves it into this pinned footer, so no footer action is offered here.
-      return null
+      const payReady = signatureReady && documentSigned()
+      const recovering = checkoutMessage !== null || checkoutStalled || paymentState !== 'ready'
+      if (checkoutBusy) {
+        return {
+          label: 'Opening checkout…',
+          onClick: null,
+          href: null,
+          disabled: true,
+        }
+      }
+      if (recovering) {
+        return {
+          label: 'Try again',
+          onClick: () => {
+            if (previewMode) {
+              setView('pay')
+              return
+            }
+            setCheckoutStalled(false)
+            void startCheckout({ force: true })
+          },
+          href: null,
+          disabled: !payReady,
+        }
+      }
+      return {
+        label: `Pay ${formatMoney(quote.initialNzd)}`,
+        onClick: previewMode ? () => setView('confirming') : () => void startCheckout(),
+        href: null,
+        disabled: !payReady,
+      }
     }
     if (stage === 'confirm') {
       // Step 5 owns the ownership exits in its body; the footer only carries
@@ -1525,16 +1554,10 @@ export function PurchaseJourney({
                 quote={quote}
                 refundSentence={resolvedRefundSentence}
                 paymentState={paymentState}
-                checkoutMessage={checkoutBusy || !previewMode ? checkoutMessage : null}
+                checkoutMessage={!previewMode ? checkoutMessage : null}
                 checkoutBusy={checkoutBusy}
-                payReady={signatureReady && documentSigned()}
                 stalled={checkoutStalled}
                 checkoutUrl={checkoutUrl}
-                onPay={previewMode ? () => setView('confirming') : startCheckout}
-                onRetry={() => {
-                  setCheckoutStalled(false)
-                  void startCheckout({ force: true })
-                }}
               />
             ) : null}
 

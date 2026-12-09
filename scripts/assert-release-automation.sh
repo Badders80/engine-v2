@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Keep the release contract executable and difficult to bypass.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SHIP="$ROOT/scripts/ship.sh"
+ENGINE="$ROOT/.github/workflows/deploy-engine.yml"
+MIGRATIONS="$ROOT/.github/workflows/production-migrations.yml"
+DOC="$ROOT/website/docs/RELEASE-PROCESS.md"
+fail=0
+
+ok() { printf 'ok   %s\n' "$1"; }
+bad() { printf 'FAIL %s\n' "$1" >&2; fail=1; }
+
+require_file() {
+  [ -f "$1" ] || bad "missing ${1#"$ROOT"/}"
+}
+
+require_file "$SHIP"
+require_file "$ENGINE"
+require_file "$MIGRATIONS"
+require_file "$DOC"
+
+if [ -f "$SHIP" ]; then
+  bash -n "$SHIP" || bad "scripts/ship.sh does not parse"
+  grep -q 'set -euo pipefail' "$SHIP" || bad "ship.sh must use strict shell mode"
+  for flag in --dry-run --web-only --engine-only --allow-migration; do
+    grep -q -- "$flag" "$SHIP" || bad "ship.sh is missing $flag"
+  done
+  grep -q 'gh pr checks .*--required --watch' "$SHIP" || bad "ship.sh must wait for required checks"
+  grep -q 'gh run watch' "$SHIP" || bad "ship.sh must watch main workflow runs"
+  grep -q 'vercel ls evolution-3-0' "$SHIP" || bad "ship.sh must verify the production deployment"
+  grep -q 'production_migration_required' "$SHIP" || bad "ship.sh must record the migration boundary"
+  if grep -q 'supabase db push' "$SHIP"; then
+    bad "ship.sh must never apply production migrations"
+  fi
+  [ "$fail" -eq 0 ] && ok "ship command contract"
+fi
+
+if [ -f "$ENGINE" ]; then
+  grep -q 'workflow_run:' "$ENGINE" || bad "engine deploy must follow a workflow run"
+  grep -q 'workflows: \["ci"\]' "$ENGINE" || bad "engine deploy must follow CI"
+  grep -q "github.event.workflow_run.conclusion == 'success'" "$ENGINE" || bad "engine deploy must require successful CI"
+  grep -q 'FLY_API_TOKEN' "$ENGINE" || bad "engine deploy must use FLY_API_TOKEN"
+  grep -q 'flyctl deploy --remote-only' "$ENGINE" || bad "engine deploy must use flyctl remote deploy"
+  grep -q 'engine/|Dockerfile' "$ENGINE" || bad "engine deploy path filter is missing"
+  [ "$fail" -eq 0 ] && ok "engine deployment contract"
+fi
+
+if [ -f "$MIGRATIONS" ]; then
+  grep -q 'workflow_dispatch:' "$MIGRATIONS" || bad "migrations must be manually dispatched"
+  grep -q 'type: boolean' "$MIGRATIONS" || bad "migrations need an explicit boolean input"
+  grep -q "BACKUP VERIFIED" "$MIGRATIONS" || bad "migrations need literal backup confirmation"
+  grep -q 'environment: production-migrations' "$MIGRATIONS" || bad "migrations need the production environment gate"
+  grep -q 'supabase db dump' "$MIGRATIONS" || bad "migrations must create a backup"
+  grep -q 'supabase db lint' "$MIGRATIONS" || bad "migrations must lint before push"
+  grep -q 'supabase db push' "$MIGRATIONS" || bad "approved migrations must end in one db push"
+  [ "$fail" -eq 0 ] && ok "production migration contract"
+fi
+
+if [ -f "$DOC" ]; then
+  for heading in 'Protected branch flow' 'Ship command' 'Vercel deployment ownership' 'Fly engine deployment' 'Production migration boundary' 'Rollback' 'Release receipt'; do
+    grep -q "$heading" "$DOC" || bad "release documentation is missing '$heading'"
+  done
+  [ "$fail" -eq 0 ] && ok "release documentation"
+fi
+
+if [ "$fail" -ne 0 ]; then
+  printf 'FAIL release automation\n' >&2
+  exit 1
+fi
+
+printf 'release automation: clean\n'

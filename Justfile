@@ -2,13 +2,18 @@
 check:
 	pnpm verify
 
-# Run the local release checks shared with GitHub CI.
-#
 # The legal package gate is intentionally separate from `pnpm verify`, which
 # must stay usable without Python PDF tooling.
+#
+# Run all local release checks.
 release-check:
 	pnpm verify
 	bash scripts/legal-package-dod.sh
+	bash scripts/assert-release-automation.sh
+
+# Ship a release through the protected PR and deployment path.
+ship message *args:
+	bash scripts/ship.sh "{{message}}" {{args}}
 
 # Local-only parity gate. Not part of `check` or `pnpm verify`: CI and
 # worktrees may have no Postgres. Run it where the local Supabase stack is up.

@@ -308,8 +308,17 @@ function StageProgress({ stage }: { stage: PurchaseStage }) {
   return (
     <ol className="flex items-center gap-1.5" aria-label="Purchase progress">
       {PURCHASE_STAGES.map((item, index) => {
-        const complete = index < activeIndex
+        const finalStage = stage === 'confirm'
+        const complete = finalStage || index < activeIndex
         const active = index === activeIndex
+        const stateLabel =
+          active && finalStage
+            ? ' (current step, complete)'
+            : active
+              ? ' (current step)'
+              : complete
+                ? ' (complete)'
+                : ' (not started)'
         return (
           <li key={item} className="flex-1" aria-current={active ? 'step' : undefined}>
             <span
@@ -321,7 +330,7 @@ function StageProgress({ stage }: { stage: PurchaseStage }) {
             />
             <span className="sr-only">
               {PURCHASE_STAGE_LABELS[index]}
-              {active ? ' (current step)' : complete ? ' (complete)' : ' (not started)'}
+              {stateLabel}
             </span>
           </li>
         )

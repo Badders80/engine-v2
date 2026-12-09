@@ -110,6 +110,8 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('sr-only')
     expect(journey).not.toContain('flex-wrap items-center gap-x-6 gap-y-3')
     // A completed segment and the active one must be told apart by colour.
+    expect(journey).toContain("const finalStage = stage === 'confirm'")
+    expect(journey).toContain('const complete = finalStage || index < activeIndex')
     expect(journey).toContain("complete ? 'bg-status-active' : active ? 'bg-gold' : 'bg-border'")
     expect(journey).toContain('h-0.5 rounded-pill')
     for (const label of [

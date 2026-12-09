@@ -222,8 +222,9 @@ log "Waiting for required PR checks"
 head_ref_oid="$(gh pr view "$pr_number" --json headRefOid --jq '.headRefOid')"
 check_registered=false
 for _attempt in $(seq 1 60); do
-  rollup="$(gh pr view "$pr_number" --json statusCheckRollup)"
-  if jq -e '[.[]? | select(.workflowName == "ci" and .name == "verify")] | length > 0' <<<"$rollup" >/dev/null; then
+  if gh pr view "$pr_number" --json statusCheckRollup \
+    --jq '.statusCheckRollup | any(.[]; .workflowName == "ci" and .name == "verify")' \
+    | grep -qx true; then
     check_registered=true
     break
   fi

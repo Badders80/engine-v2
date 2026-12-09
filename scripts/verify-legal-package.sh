@@ -53,6 +53,13 @@ actual_sa_hash="$(sha256sum sa.md | awk '{print $1}')"
   exit 1
 }
 
+legal_pack_version="$(
+  jq -er '.legal_pack_version | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' provenance.json
+)" || {
+  echo "provenance.json has no valid legal_pack_version" >&2
+  exit 1
+}
+
 while IFS=$'\t' read -r relative expected; do
   actual="$(sha256sum "$TEMPLATES/$relative" | awk '{print $1}')"
   [ "$actual" = "$expected" ] || {
@@ -61,7 +68,7 @@ while IFS=$'\t' read -r relative expected; do
   }
 done < <(jq -r '.template_hashes | to_entries[] | [.key, .value] | @tsv' provenance.json)
 
-if rg -n '\{\{|\}\}' pds.md sa.md >/dev/null; then
+if grep -Fq -e '{{' -e '}}' pds.md sa.md; then
   echo "rendered Markdown still contains a token" >&2
   exit 1
 fi
@@ -76,14 +83,14 @@ text_file="$(mktemp)"
 trap 'rm -f "$text_file"' EXIT
 pdftotext -layout contract.pdf "$text_file"
 python3 "$ROOT/scripts/assert-investor-pack-layout.py" \
-  "$text_file" pds.md sa.md "$contract_id" "$ROOT/engine/scripts/render-legal-pdf.py"
+  "$text_file" pds.md sa.md "$contract_id" "$ROOT/engine/scripts/render-legal-pdf.py" \
+  "$legal_pack_version"
 grep -Fq 'MOCK — NOT EXECUTED' "$text_file" || {
   echo "PDF is missing the mock banner" >&2
   exit 1
 }
 grep -Fq 'Product Disclosure Statement' "$text_file"
 grep -Fq 'Syndicate Agreement' "$text_file"
-grep -Fq 'Legal pack' "$text_file"
 occurrences="$(grep -Fo "$contract_id" "$text_file" | wc -l)"
 [ "$occurrences" -ge 2 ] || {
   echo "contract ID appears fewer than twice in the PDF" >&2
@@ -91,6 +98,7 @@ occurrences="$(grep -Fo "$contract_id" "$text_file" | wc -l)"
 }
 
 printf 'PASS legal package %s\n' "$contract_id"
+printf 'legal_pack_version %s\n' "$legal_pack_version"
 printf 'pdf_sha256 %s\n' "$actual_pdf_hash"
 printf 'pds_sha256 %s\n' "$actual_pds_hash"
 printf 'sa_sha256 %s\n' "$actual_sa_hash"

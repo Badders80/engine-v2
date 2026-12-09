@@ -27,9 +27,10 @@ def markdown_headings(path: Path) -> list[str]:
 
 
 def main() -> int:
-    if len(sys.argv) != 6:
+    if len(sys.argv) != 7:
         print(
-            "usage: assert-investor-pack-layout.py <text> <pds.md> <sa.md> <contract-id> <renderer>",
+            "usage: assert-investor-pack-layout.py "
+            "<text> <pds.md> <sa.md> <contract-id> <renderer> <legal-pack-version>",
             file=sys.stderr,
         )
         return 2
@@ -39,6 +40,9 @@ def main() -> int:
     sa_path = Path(sys.argv[3])
     contract_id = sys.argv[4]
     renderer_path = Path(sys.argv[5])
+    legal_pack_version = sys.argv[6]
+    if not re.fullmatch(r"\d+\.\d+\.\d+", legal_pack_version):
+        fail(f"invalid legal pack version {legal_pack_version!r}")
 
     pds = pds_path.read_text()
     sa = sa_path.read_text()
@@ -143,7 +147,7 @@ def main() -> int:
         contract_id,
         "Prepared for Session DoD Buyer",
         "Horse Mulan The Brave (NZ)",
-        "Legal pack 1.0.4",
+        f"Legal pack {legal_pack_version}",
         "MOCK — NOT EXECUTED",
     ):
         if required not in cover:

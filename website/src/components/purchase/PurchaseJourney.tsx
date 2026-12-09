@@ -866,12 +866,6 @@ export function PurchaseJourney({
     )
   }
 
-  function selectAllDeclarations() {
-    setDeclarationsAccepted((previous) =>
-      previous.length === compiledDeclarations.length ? [] : [...compiledDeclarations],
-    )
-  }
-
   function selectStake(index: number) {
     const stake = quoteState.ladder[index]
     if (stake === undefined) return
@@ -1443,7 +1437,7 @@ export function PurchaseJourney({
             ) : null}
 
             {(stage === 'accept' || stage === 'kyc') ? (
-              <div className="space-y-6">
+              <div className={stage === 'accept' ? 'flex min-h-full flex-col' : 'space-y-6'}>
                 {stage === 'accept' ? (
                   nameReady ? (
                     documentsState === 'ready' && documents !== null ? (
@@ -1463,7 +1457,6 @@ export function PurchaseJourney({
                         onSaRead={setSaRead}
                         onSaAccepted={setSaAccepted}
                         onToggleDeclaration={toggleDeclaration}
-                        onSelectAllDeclarations={selectAllDeclarations}
                         legalName={confirmedFullName}
                       />
                     ) : (

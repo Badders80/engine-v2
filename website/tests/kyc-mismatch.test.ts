@@ -67,4 +67,12 @@ describe('KYC-first legal-name authority', () => {
     expect(store).toContain('kycVerifiedName')
     expect(store).toContain('updateAccountKycStatus(id, kycStatus, kycVerifiedName)')
   })
+
+  it('uses the safe screen renderer for the KYC-compiled documents', () => {
+    const step3 = read('src/components/purchase/Step3Documents.tsx')
+    const renderer = read('src/components/purchase/legalMarkdown.tsx')
+    expect(step3).toContain("import { LegalMarkdown } from './legalMarkdown'")
+    expect(renderer).not.toContain('dangerouslySetInnerHTML')
+    expect(renderer).not.toContain('innerHTML')
+  })
 })

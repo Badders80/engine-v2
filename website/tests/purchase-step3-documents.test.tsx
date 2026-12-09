@@ -1,0 +1,151 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+
+import {
+  LegalReader,
+  Step3Documents,
+  type Step3DocumentsProps,
+} from '../src/components/purchase/Step3Documents'
+import { LegalMarkdown } from '../src/components/purchase/legalMarkdown'
+
+const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const read = (path: string) => readFileSync(`${APP_ROOT}${path}`, 'utf8')
+
+const props: Step3DocumentsProps = {
+  horse: {
+    legalName: 'Mulan The Brave (NZ)',
+    barnName: 'Mulan',
+    trainer: 'Kevin & Stephen Gray',
+  },
+  campaignEnd: 'Jun 2028',
+  investorSplit: 75,
+  pack: {
+    version: '1.0.5',
+    pds: { markdown: '# Product Disclosure Statement\n\n**Contract ID:** DRAFT — NOT ASSIGNED', hash: 'a'.repeat(64) },
+    sa: { markdown: '# Syndicate Agreement\n\n## 1. Formation', hash: 'b'.repeat(64) },
+  },
+  declarations: [
+    'I am at least 18 years of age.',
+    'I am not disqualified or excluded under NZTR rules.',
+    'I understand participation is a fixed-term leasehold interest.',
+    'I will provide proof of address when requested.',
+  ],
+  pdsRead: false,
+  pdsAccepted: false,
+  saRead: false,
+  saAccepted: false,
+  declarationsAccepted: [],
+  onPdsRead: vi.fn(),
+  onPdsAccepted: vi.fn(),
+  onSaRead: vi.fn(),
+  onSaAccepted: vi.fn(),
+  onToggleDeclaration: vi.fn(),
+  legalName: 'ALEXANDER BADDELEY',
+}
+
+describe('Slice 11-3 legal markdown renderer', () => {
+  it('renders the supported legal corpus without injecting HTML', () => {
+    const markdown = [
+      '# Product Disclosure Statement',
+      '',
+      '## Key Information',
+      '',
+      '**Bold heading** and plain text',
+      '',
+      '- Top level',
+      '  - Nested level',
+      '',
+      '1. First confirmation',
+      '2. Second confirmation',
+      '',
+      '| Attribute | Detail |',
+      '| :--- | :--- |',
+      '| Legal Name | Mulan The Brave |',
+      '',
+      'A hard break follows.  ',
+      'Next line.',
+      '',
+      '---',
+      '',
+      '> Unsupported construct stays literal.',
+    ].join('\n')
+    const html = renderToStaticMarkup(createElement(LegalMarkdown, { markdown }))
+
+    expect(html).toContain('<h1')
+    expect(html).toContain('<h2')
+    expect(html).toContain('<strong>Bold heading</strong>')
+    expect(html).toContain('<ul')
+    expect(html).toContain('<ol')
+    expect(html).toContain('<table')
+    expect(html).toContain('<br/>')
+    expect(html).toContain('<hr')
+    expect(html).toContain('&gt; Unsupported construct stays literal.')
+    expect(html).not.toContain('## Key Information')
+    expect(html).not.toContain('|---|')
+    expect(html).not.toContain('**Bold heading**')
+  })
+
+  it('does not use an HTML string injection path', () => {
+    const source = read('src/components/purchase/legalMarkdown.tsx')
+    expect(source).not.toContain('dangerouslySetInnerHTML')
+    expect(source).not.toContain('innerHTML')
+  })
+})
+
+describe('Slice 11-3 document disclosure and read-to-end contract', () => {
+  it('starts both documents closed and leaves collapsed content unmounted', () => {
+    const html = renderToStaticMarkup(createElement(Step3Documents, props))
+
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(2)
+    expect(html).not.toContain('role="region"')
+    expect(html).not.toContain('data-testid="legal-read-end"')
+    expect(html).not.toContain('Statutory declarations')
+    expect(html).not.toContain('Select all')
+  })
+
+  it('exposes a focusable legal reader, status region and final sentinel', () => {
+    const html = renderToStaticMarkup(
+      createElement(LegalReader, {
+        markdown: props.pack.pds.markdown,
+        hash: props.pack.pds.hash,
+        label: 'Product Disclosure Statement',
+        read: false,
+        onRead: vi.fn(),
+      }),
+    )
+
+    expect(html).toContain('tabindex="0"')
+    expect(html).toContain('role="region"')
+    expect(html).toContain('aria-label="Product Disclosure Statement document"')
+    expect(html).toContain('data-testid="legal-read-end"')
+    expect(html).toContain('role="status"')
+    expect(html).toContain('Scroll to the end of this document to enable acceptance.')
+    expect(html.indexOf('SHA-256:')).toBeLessThan(html.indexOf('data-testid="legal-read-end"'))
+  })
+
+  it('wires the observer, hash reset and individual declarations', () => {
+    const source = read('src/components/purchase/Step3Documents.tsx')
+    const journey = read('src/components/purchase/PurchaseJourney.tsx')
+
+    expect(source).toContain('new IntersectionObserver')
+    expect(source).toContain('root: scroller')
+    expect(source).toContain('previousHashRef')
+    expect(source).toContain('setReachedEnd(false)')
+    expect(source).toContain('onRead(false)')
+    expect(source).toContain('declarations.map')
+    expect(source).toContain('onToggleDeclaration(declaration)')
+    expect(source).toContain("openDocument === 'pds' ?")
+    expect(source).toContain("openDocument === 'sa' ?")
+    expect(source).not.toContain('onSelectAllDeclarations')
+    expect(journey).not.toContain('selectAllDeclarations')
+  })
+
+  it('binds both acceptance labels to the KYC contract name', () => {
+    const source = read('src/components/purchase/Step3Documents.tsx')
+    expect((source.match(/I, \{legalName\}, agree to be bound by this document\./g) ?? []).length).toBe(2)
+  })
+})

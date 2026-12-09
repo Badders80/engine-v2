@@ -235,16 +235,16 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
   const step3Docs = read('src/components/purchase/Step3Documents.tsx')
   const journey = read('src/components/purchase/PurchaseJourney.tsx')
 
-  it('extracts the Step 3 documents view with a CSS-first collapse', () => {
+  it('extracts the Step 3 documents view with conditional disclosure panels', () => {
     expect(journey).toContain("import { Step3Documents } from './Step3Documents'")
     expect(journey).not.toContain('function VerifyStep')
     expect(step3Docs).toContain('export function Step3Documents')
     expect(step3Docs).toContain('Product Disclosure Statement')
     expect(step3Docs).toContain('Syndicate Agreement')
     expect(step3Docs).toContain('legal-doc')
-    expect(step3Docs).toContain('duration-collapse')
-    expect(step3Docs).toContain('grid-rows-[0fr]')
-    expect(step3Docs).toContain('grid-rows-[1fr]')
+    expect(step3Docs).toContain("openDocument === 'pds' ?")
+    expect(step3Docs).toContain("openDocument === 'sa' ?")
+    expect(step3Docs).not.toContain('grid-rows-[0fr]')
   })
 
   it('keeps the SA locked until the PDS is read and accepted', () => {
@@ -254,11 +254,14 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
     expect(step3Docs).toContain('disabled={!pdsRead}')
   })
 
-  it('renders the compiled pack declarations with a select-all', () => {
+  it('renders the compiled declarations individually inside the SA', () => {
     expect(journey).toContain('documents?.declarations')
     expect(step3Docs).toContain('Statutory declarations')
-    expect(step3Docs).toContain('Select all')
-    expect(step3Docs).toContain('onSelectAllDeclarations')
+    expect(step3Docs).toContain('declarations.map')
+    expect(step3Docs).toContain('onToggleDeclaration(declaration)')
+    expect(step3Docs).not.toContain('Select all')
+    expect(step3Docs).not.toContain('onSelectAllDeclarations')
+    expect(journey).not.toContain('selectAllDeclarations')
   })
 
   it('signs name-bound from the KYC-verified legal name', () => {

@@ -73,8 +73,8 @@ export type PurchasePreview = {
 }
 
 /**
- * Builds the complete min-to-remaining stake ladder in whole cents, so a
- * temporary 0.01% test step cannot be truncated by a fixed list length.
+ * Builds the complete min-to-remaining stake ladder in whole cents, so the
+ * ladder cannot be truncated by a fixed list length.
  */
 export function buildStakeLadder(
   effectiveMinStake: number,
@@ -100,21 +100,20 @@ export function buildStakeLadder(
   return ladder
 }
 
-// TEMPORARY TEST CONFIG: restore to 1% minimum and 0.5% increments after the
-// low-value walk. Keeping this in the visual fixture makes preview and local
-// live testing use the same temporary purchase granularity.
-const PREVIEW_MIN_STAKE = 0.01
+const PREVIEW_MIN_STAKE = 1
 const PREVIEW_MAX_STAKE = 4.5
-const PREVIEW_STEP = 0.01
+const PREVIEW_STEP = 0.5
 const PREVIEW_RATE_PER_PERCENT = 65
+const PREVIEW_MIN_CENTS = Math.round(PREVIEW_MIN_STAKE * 100)
+const PREVIEW_MAX_CENTS = Math.round(PREVIEW_MAX_STAKE * 100)
+const PREVIEW_STEP_CENTS = Math.round(PREVIEW_STEP * 100)
 
 const PREVIEW_QUOTES: StakeQuote[] = Array.from(
-  { length: Math.round((PREVIEW_MAX_STAKE - PREVIEW_MIN_STAKE) / PREVIEW_STEP) + 1 },
+  { length: Math.floor((PREVIEW_MAX_CENTS - PREVIEW_MIN_CENTS) / PREVIEW_STEP_CENTS) + 1 },
   (_, index) => {
-    const stake = Number((PREVIEW_MIN_STAKE + index * PREVIEW_STEP).toFixed(1))
-    const stakeBps = Math.round(stake * 100)
+    const stakeBps = PREVIEW_MIN_CENTS + index * PREVIEW_STEP_CENTS
     return {
-      stake,
+      stake: stakeBps / 100,
       monthlyNzd: Math.ceil((PREVIEW_RATE_PER_PERCENT * stakeBps) / 100),
       initialNzd: Math.ceil((5 * PREVIEW_RATE_PER_PERCENT * stakeBps) / 100),
     }

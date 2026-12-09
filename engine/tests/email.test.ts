@@ -17,7 +17,7 @@
  *   - Our-fault webhook failures send `founder_our_fault_failure` (`stage: 'webhook'`) and leave no sale row: the sale is written by one atomic RPC
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { saveDsl, type SaveDslInput } from '../src/lib/dsl'
 import {
@@ -179,11 +179,20 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
     expect(buyerSale.text).toContain('$1775 NZD')
     expect(buyerSale.text).toContain(MYSTABLE_URL)
     expect(buyerSale.text).toContain('https://www.evolutionstables.nz/mystable')
+    expect(buyerSale.html).toContain('cid:signature-image')
+    expect(buyerSale.html).toContain('cid:monogram-footer')
+    expect(buyerSale.html).toContain(MYSTABLE_URL)
+    expect(buyerSale.attachments).toHaveLength(2)
+    expect(buyerSale.attachments?.[0].contentId).toBe('signature-image')
+    expect(buyerSale.attachments?.[1].contentId).toBe('monogram-footer')
+    expect(buyerSale.attachments?.every((attachment) => attachment.contentBase64.length > 0)).toBe(true)
 
     const buyerKyc = buildBuyerKycFailedEmail({ account })
     expect(buyerKyc.kind).toBe('buyer_kyc_failed')
     expect(buyerKyc.to).toBe('aroha@example.co.nz')
     expect(buyerKyc.text).toContain('Aroha Williams')
+    expect(buyerKyc.html).toContain('cid:signature-image')
+    expect(buyerKyc.attachments).toHaveLength(2)
 
     const founderKyc = buildFounderKycFailedEmail(
       {
@@ -197,6 +206,8 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
       sender,
     )
     expect(founderKyc.kind).toBe('founder_kyc_failed')
+    expect(founderKyc.html).toBeUndefined()
+    expect(founderKyc.attachments).toBeUndefined()
     expect(founderKyc.to).toBe('alex@evolutionstables.nz')
     expect(founderKyc.text).toContain('Lady Ketchikan')
     expect(founderKyc.text).toContain('vs_kyc_email_1')
@@ -207,6 +218,7 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
       sender,
     )
     expect(founderSale.kind).toBe('founder_sale_succeeded')
+    expect(founderSale.html).toBeUndefined()
     expect(founderSale.to).toBe('alex@evolutionstables.nz')
     expect(founderSale.text).toContain('Aroha Williams')
     expect(founderSale.text).toContain('aroha@example.co.nz')
@@ -237,6 +249,56 @@ describe('Step 9 — EMAIL_KINDS and pure builders', () => {
       ENGINE_FOUNDER_EMAIL: 'alex@evolutionstables.nz',
     })
     expect(configured.founderEmail).toBe('alex@evolutionstables.nz')
+  })
+
+  it('serialises Resend HTML and inline images without dropping the text fallback', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), body: JSON.parse(String(init?.body)) as Record<string, unknown> })
+      return new Response(JSON.stringify({ id: 'resend-email-1' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }))
+
+    try {
+      const sender = createEmailSenderFromEnv({
+        ENGINE_EMAIL_API_URL: 'https://api.resend.com/emails',
+        ENGINE_EMAIL_API_KEY: 're_test_key',
+        ENGINE_EMAIL_FROM: 'no-reply@evolutionstables.nz',
+        ENGINE_FOUNDER_EMAIL: 'alex@evolutionstables.nz',
+      })
+      const message = buildBuyerKycFailedEmail({
+        account: {
+          id: 'acc-inline',
+          fullName: 'Aroha Williams',
+          email: 'aroha@example.co.nz',
+          kycStatus: 'failed',
+          stripeIdentitySessionId: null,
+          kycLastErrorCode: null,
+          kycLastErrorReason: null,
+          kycFailureNotifiedAt: null,
+          createdAt: '2026-10-21T00:00:00.000Z',
+        } as Parameters<typeof buildBuyerKycFailedEmail>[0]['account'],
+      })
+
+      await sender.send(message)
+
+      expect(calls).toHaveLength(1)
+      expect(calls[0].url).toBe('https://api.resend.com/emails')
+      expect(calls[0].body.text).toBe(message.text)
+      expect(calls[0].body.html).toContain('cid:signature-image')
+      const attachments = calls[0].body.attachments as Array<Record<string, string>>
+      expect(attachments).toHaveLength(2)
+      expect(attachments[0]).toMatchObject({
+        filename: 'signature.png',
+        content_type: 'image/png',
+        content_id: 'signature-image',
+      })
+      expect(attachments[0].content.length).toBeGreaterThan(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('does not require email configuration until a message is sent', () => {

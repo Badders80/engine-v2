@@ -66,7 +66,6 @@ describe('purchase journey 09A foundation contract', () => {
       'payment-declined',
       'payment-cancelled',
       'confirming',
-      'settling',
       'complete',
       'exception',
     ]) {

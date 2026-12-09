@@ -257,7 +257,6 @@ function currentStage(view: PurchasePreviewState): PurchaseStage {
     case 'payment-cancelled':
       return 'pay'
     case 'confirming':
-    case 'settling':
     case 'complete':
     case 'exception':
       return 'confirm'
@@ -274,7 +273,6 @@ function currentKyc(view: PurchasePreviewState): PurchaseKycState {
     view === 'payment-declined' ||
     view === 'payment-cancelled' ||
     view === 'confirming' ||
-    view === 'settling' ||
     view === 'complete' ||
     view === 'exception'
   ) {
@@ -518,9 +516,7 @@ export function PurchaseJourney({
       : previewMode
         ? view === 'complete'
           ? 'complete'
-          : view === 'settling'
-            ? 'settling'
-            : 'confirming'
+          : 'confirming'
         : settlementState
 
   const readSettlement = useCallback(async (checkoutSessionId: string) => {
@@ -1417,7 +1413,6 @@ export function PurchaseJourney({
               <option value="payment-declined">4 · Payment declined</option>
               <option value="payment-cancelled">4 · Payment cancelled</option>
               <option value="confirming">5 · Confirming</option>
-              <option value="settling">5 · Settling</option>
               <option value="complete">5 · Complete</option>
               <option value="exception">5 · Exception</option>
             </select>

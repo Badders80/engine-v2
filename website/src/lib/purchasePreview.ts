@@ -17,7 +17,6 @@ export type PurchaseStage = (typeof PURCHASE_STAGES)[number]
 export type PurchaseStageView =
   | PurchaseStage
   | 'confirming'
-  | 'settling'
   | 'complete'
   | 'exception'
 
@@ -35,7 +34,6 @@ export type PurchasePreviewState =
   | 'payment-declined'
   | 'payment-cancelled'
   | 'confirming'
-  | 'settling'
   | 'complete'
   | 'exception'
 
@@ -240,7 +238,6 @@ export function viewFromSearch(value: string | undefined): PurchasePreviewState 
     'payment-declined',
     'payment-cancelled',
     'confirming',
-    'settling',
     'complete',
     'exception',
   ]

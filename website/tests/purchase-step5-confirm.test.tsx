@@ -1,0 +1,82 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+
+import {
+  Step5CompletionActions,
+  Step5Confirm,
+  type OwnershipRecord,
+  type Step5ConfirmProps,
+} from '../src/components/purchase/Step5Confirm'
+
+const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const read = (path: string) => readFileSync(`${APP_ROOT}${path}`, 'utf8')
+
+const sale: OwnershipRecord = {
+  id: 'sale-1',
+  contractId: 'ES-DSL-2026-900021',
+  stake: 0.1,
+  amount: 33,
+  pdsHash: 'a'.repeat(64),
+  saHash: 'b'.repeat(64),
+  executedPackPdfHash: 'c'.repeat(64),
+  createdAt: '2026-12-09T00:00:00Z',
+  stripeSessionId: 'cs_test',
+}
+
+const props: Step5ConfirmProps = {
+  state: 'complete',
+  sessionId: 'cs_test',
+  sale,
+  pendingNotice: null,
+  errorMessage: null,
+  horseSlug: 'mulan-the-brave',
+}
+
+describe('Slice 11-5 confirmation and footer ownership', () => {
+  it('shows the legacy-style completion tick and a scannable ownership record', () => {
+    const html = renderToStaticMarkup(createElement(Step5Confirm, props))
+    expect(html).toContain('You’re in.')
+    expect(html).toContain('Subscription complete')
+    expect(html).toContain('border-status-active')
+    expect(html).toContain('shadow-glow-success')
+    expect(html).toContain('Ownership Record')
+    expect(html).toContain('Document hashes')
+    expect(html).toContain('<details')
+    expect(html).not.toContain('View MyStable')
+    expect(html).not.toContain('Back to horse')
+  })
+
+  it('renders the ranked completion exits separately for the pinned footer', () => {
+    const html = renderToStaticMarkup(
+      createElement(Step5CompletionActions, { horseSlug: 'mulan-the-brave' }),
+    )
+    expect(html).toContain('View MyStable')
+    expect(html).toContain('Back to horse')
+    expect(html.indexOf('Back to horse')).toBeLessThan(html.indexOf('View MyStable'))
+  })
+
+  it('never offers MyStable while pending or in exception', () => {
+    const settling = renderToStaticMarkup(
+      createElement(Step5Confirm, { ...props, state: 'settling', sale: null }),
+    )
+    expect(settling).toContain('Your payment is settling')
+    expect(settling).not.toContain('View MyStable')
+
+    const source = read('src/components/purchase/Step5Confirm.tsx')
+    expect(source).toContain("if (state === 'exception')")
+    expect(source).toContain('Your payment needs review')
+    expect(source).not.toContain('{exits}')
+  })
+
+  it('uses the pinned footer for the completion pair and pre-completion status', () => {
+    const journey = read('src/components/purchase/PurchaseJourney.tsx')
+    expect(journey).toContain('footerSlot')
+    expect(journey).toContain('<Step5CompletionActions horseSlug={preview.horse.slug} />')
+    expect(journey).toContain("label: 'Refresh status'")
+    expect(journey).not.toContain('Check purchase status')
+  })
+})

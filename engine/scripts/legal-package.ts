@@ -40,6 +40,7 @@ const { values } = parseArgs({
     stake: { type: 'string' },
     'executed-date': { type: 'string' },
     'created-at': { type: 'string' },
+    'document-status': { type: 'string' },
     'out-dir': { type: 'string' },
   },
   strict: true,

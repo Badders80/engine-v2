@@ -676,7 +676,7 @@ locked tokens above — never a second palette or prototype radius.
 **Sheet contract — what every step inherits (locked 2026-12-08):**
 
 - **One title, one eyebrow.** The sheet title is the horse's legal name on every step; the step
-  itself is named by the micro eyebrow only — `Investment terms`, `Verify & sign`, `Identity check`,
+  itself is named by the micro eyebrow only — `Investment terms`, `Identity check`, `Verify & sign`,
   `Payment`, `Ownership active`. A step never writes its own page-scale heading.
 - **One back control.** `← Back` is the only way back: Step 1 returns to the horse page, Steps 2–4
   return to the previous step, Step 5 returns to the horse page. `✕` closes the sheet from any step.
@@ -696,24 +696,34 @@ locked tokens above — never a second palette or prototype radius.
 - **Step 1's fine print points at the documents.** The Product Disclosure Statement and Syndicate
   Agreement links open Step 2, because the compiled Investor Pack is the only place those documents
   exist.
+- **Identity comes before documents.** The buyer's legal name must be verified before the
+  Investor Pack can be compiled, so the step order is Terms → Identity → Verify & sign → Payment →
+  Ownership active. Step 2 is the identity gate and Step 3 is the documents; a Step 2 that asks for
+  a name the buyer has not verified is not allowed to exist.
 
 **Step compositions:**
 
 - **Step 1 — Terms:** Two-up top card grid (`Price` and `Your stake`, `bg-raised border-border`) with
   `44px` (`min-h-11 min-w-11`) `+` / `−` stake steppers beside the live figure, followed by the
   four-row `<dl>` (`status-active` return emphasis) and the `bg-raised` Syndicate Governance card.
-- **Step 2 — Documents:** Confirmed legal name collapses to a single compact row with an `Edit` toggle
-  once verified (expanding only when unconfirmed or mismatched). Below it sit the two-sentence asset
-  intro and a two-panel `grid-rows` accordion (`1 Product Disclosure Statement`, `2 Syndicate Agreement`,
-  locked until PDS is signed). Opening a panel hides the intro and lets `.legal-doc` flex-fill the
-  pane. `.legal-doc` renders parsed HTML (headings, paragraphs, and `border-legal-border` tables —
-  never raw markdown) with a `bg-legal-surface-alt` `Scroll to read` bar at the foot of the paper,
-  name-bound acceptance (`I, <confirmed name>, agree to be bound by this document`), NZTR declarations
-  inside SA, and automatic PDS → SA advance.
-- **Step 3 — Identity gate:** Centered `.gate` stack (`flex-1 justify-center text-center`) with a
+- **Step 2 — Identity gate:** Centered `.gate` stack (`flex-1 justify-center text-center`) with a
   compact `max-w-[340px]` `bg-raised` summary card. Never render marketplace listing `StatusBadge`s
   (`available` / `completed`) on KYC states. Failed verification uses calm amber (`status-pending`,
-  never `destructive`) with Contact and Back exits.
+  never `destructive`) with Contact and Back exits. Once verified, the card collapses to a single
+  compact row carrying the KYC-verified legal name and one confirmation checkbox — there is no
+  inline name-edit control, because the buyer never retypes a name Stripe already verified. That
+  verified name is the contract name: it is what compiles into the PDS/SA and what the typed
+  signature must equal.
+- **Step 3 — Documents:** The KYC-verified contract name is read-only context above the panels; the
+  buyer never retypes it. Below it sit the two-sentence asset intro and a two-panel `grid-rows`
+  accordion (`1 Product Disclosure Statement`, `2 Syndicate Agreement`, locked until PDS is signed).
+  Both panels start closed and only one may be open at a time; accepting the PDS advances to the SA.
+  Opening a panel hides the intro and lets `.legal-doc` flex-fill the pane. `.legal-doc` renders
+  parsed HTML (headings, paragraphs, and `border-legal-border` tables — never raw markdown) with a
+  `bg-legal-surface-alt` `Scroll to read` bar at the foot of the paper, name-bound acceptance
+  (`I, <contract name>, agree to be bound by this document`), and the four NZTR declarations inside
+  the expanded SA, ticked individually with no bulk select. A collapsed panel is not rendered, or is
+  `hidden`/`inert`: clipped content must never stay keyboard-focusable.
 - **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[340px]` `bg-raised`
   settlement breakdown card (`Initial payment` at `--text-section-heading`), the `Secure Checkout by
   Stripe` trust card (no off-brand purple), and an inline `Try again` action on declined or cancelled
@@ -1035,7 +1045,7 @@ sprawling scroll.
 
 **30 · Don't style KYC failure as a destructive error or badge KYC with listing statuses. Do use
 `status-pending` amber with clear Contact/Back exits.**
-*Drift:* `Step3Kyc` used `destructive` red for failed identity checks and rendered marketplace
+*Drift:* `Step2Kyc` used `destructive` red for failed identity checks and rendered marketplace
 `StatusBadge` values (`AVAILABLE` / `COMPLETED`) for verification states.
 
 **31 · Don't dump wrapping SHA-256 hashes or duplicate exits on Step 5, and never show `MyStable`

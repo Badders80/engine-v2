@@ -1382,8 +1382,15 @@ export function PurchaseJourney({
       </p>
     )
 
+  const completedOwnership =
+    stage === 'confirm' && step5State === 'complete'
+      ? previewMode
+        ? PREVIEW_OWNERSHIP
+        : ownership
+      : null
+
   const footerSlot =
-    stage === 'confirm' && step5State === 'complete' ? (
+    completedOwnership !== null ? (
       <Step5CompletionActions horseSlug={preview.horse.slug} />
     ) : null
 
@@ -1580,7 +1587,7 @@ export function PurchaseJourney({
               <Step5Confirm
                 state={step5State}
                 sessionId={sessionId}
-                sale={previewMode && step5State === 'complete' ? PREVIEW_OWNERSHIP : ownership}
+                sale={completedOwnership}
                 pendingNotice={pendingNotice}
                 errorMessage={statusError}
                 horseSlug={preview.horse.slug}

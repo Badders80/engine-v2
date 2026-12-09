@@ -75,6 +75,9 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
   it('uses the pinned footer for the completion pair and pre-completion status', () => {
     const journey = read('src/components/purchase/PurchaseJourney.tsx')
     expect(journey).toContain('footerSlot')
+    expect(journey).toContain('const completedOwnership =')
+    expect(journey).toContain('completedOwnership !== null')
+    expect(journey).toContain('sale={completedOwnership}')
     expect(journey).toContain('<Step5CompletionActions horseSlug={preview.horse.slug} />')
     expect(journey).toContain("label: 'Refresh status'")
     expect(journey).not.toContain('Check purchase status')

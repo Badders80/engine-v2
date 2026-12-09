@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { sanitizeReturnPath } from '../../../lib/auth'
+import { authOverlayPath } from '../../../lib/authOverlay'
 import ForgotPasswordForm from '../ForgotPasswordForm'
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default async function ForgotPasswordPage({
   return (
     <main className="min-h-screen bg-canvas text-ink">
       <div className="mx-auto w-full max-w-6xl px-12 pt-32 pb-32 md:px-16 lg:px-20">
-        <Link href={`/login?next=${encodeURIComponent(returnPath)}`} className="label-action text-muted-foreground hover:text-heading">
+        <Link href={authOverlayPath(returnPath, 'signin')} className="label-action text-muted-foreground hover:text-heading">
           Return to sign in
         </Link>
         <div className="mt-12 max-w-lg rounded-lg border border-border bg-surface p-8 shadow-panel">

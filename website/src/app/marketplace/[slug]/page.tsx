@@ -16,6 +16,7 @@ import {
   PurchaseModalTrigger,
   type PurchaseModalEntry,
 } from '../../../components/purchase/PurchaseModalTrigger'
+import { authOverlayPath } from '../../../lib/authOverlay'
 import {
   canRenderBuyNow,
   requireInvestorSplit,
@@ -103,7 +104,7 @@ function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSumma
           ? `mailto:support@evolutionstables.nz?subject=${encodeURIComponent(`Keep me posted about ${listing.horse.legalName}`)}`
           : signedIn
             ? `/marketplace/${listing.horse.slug}/invest?view=terms`
-            : `/login?next=${encodeURIComponent(`/marketplace/${listing.horse.slug}`)}`,
+            : authOverlayPath(`/marketplace/${listing.horse.slug}`, 'signin'),
   }
 }
 

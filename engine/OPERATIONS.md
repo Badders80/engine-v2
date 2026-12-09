@@ -61,7 +61,7 @@ After cleanup, `dsls` and `horses` both returned to 0 rows.
 
 ## Identity and private files
 
-Signup and login are Supabase Auth, Google or email. Email signup collects no name. A Google profile name may populate the account's display fields; the legal contract name comes only from KYC (`accounts.kyc_verified_name`).
+Signup and login are Supabase Auth, Google or email. Account entry is one centred overlay over the current route; `/login` is only a compatibility redirect into that overlay. Email signup collects no name. A Google profile name may populate the account's display fields; the legal contract name comes only from KYC (`accounts.kyc_verified_name`).
 
 KYC is Stripe Identity on that account. It is not an NZTR membership check. A buyer who is already verified confirms their name and continues. A buyer who is not verified is sent to Stripe Identity before Checkout. A failure stops the sale, sends the buyer the KYC-failed email, and does not open Checkout.
 

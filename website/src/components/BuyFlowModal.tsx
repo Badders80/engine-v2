@@ -118,7 +118,14 @@ export default function BuyFlowModal({
 
   async function handleProceedToDocuments() {
     if (!accountId) {
-      window.location.assign(`/login?next=${encodeURIComponent(`/marketplace/${horseSlug}`)}`)
+      window.dispatchEvent(
+        new CustomEvent('open-entry-gate', {
+          detail: {
+            mode: 'signin',
+            returnPath: `${window.location.pathname}${window.location.search}`,
+          },
+        }),
+      )
       return
     }
     setBusy(true)

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { sanitizeReturnPath } from '../../../lib/auth'
+import { authOverlayPath } from '../../../lib/authOverlay'
 import { createSupabaseServerClient } from '../../../utils/supabase/server'
 
 /**
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   const code = searchParams.get('code')
   const oauthError = searchParams.get('error') ?? searchParams.get('error_code')
   const failureNotice = oauthError === 'access_denied' ? 'google-cancelled' : 'google-unavailable'
-  const failurePath = `/login?next=${encodeURIComponent(next)}&notice=${failureNotice}`
+  const failurePath = authOverlayPath(next, 'signin', failureNotice)
   const supabase = await createSupabaseServerClient()
 
   if (!code) redirect(failurePath)

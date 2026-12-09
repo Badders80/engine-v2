@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
 import { sanitizeReturnPath } from '@/lib/auth'
+import { authOverlayPath } from '@/lib/authOverlay'
 import {
   GOOGLE_CSRF_COOKIE,
   GOOGLE_NONCE_COOKIE,
@@ -35,13 +36,17 @@ export async function GET(request: Request) {
   let next = sanitizeReturnPath(intended)
 
   const fail = (code: string) => {
-    const qs = new URLSearchParams({
-      error: code,
-      notice: code === 'google_denied' ? 'google-cancelled' : 'google-unavailable',
-    })
-    if (debug) qs.set('debug', '1')
-    if (intended != null) qs.set('next', next)
-    return NextResponse.redirect(`${origin}/login?${qs.toString()}`)
+    const failure = new URL(
+      authOverlayPath(
+        next,
+        'signin',
+        code === 'google_denied' ? 'google-cancelled' : 'google-unavailable',
+      ),
+      origin,
+    )
+    failure.searchParams.set('error', code)
+    if (debug) failure.searchParams.set('debug', '1')
+    return NextResponse.redirect(failure)
   }
 
   const config = getGoogleOAuthConfig()

@@ -13,6 +13,7 @@ import {
   validateSignupInput,
   type AuthFormState,
 } from '../../lib/auth'
+import { authOverlayPath } from '../../lib/authOverlay'
 import { readAccountProfile } from '../../lib/mystable'
 import { createSupabaseServerClient } from '../../utils/supabase/server'
 
@@ -174,7 +175,7 @@ export async function confirmLegalNameAction(
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
-    redirect(`/login?next=${encodeURIComponent(next)}`)
+    redirect(authOverlayPath(next, 'signin'))
   }
 
   const { error } = await supabase.rpc('confirm_account_legal_name', {
@@ -200,7 +201,7 @@ export async function enterVerifyAction(input: { slug: string; stake: number }):
   const investPath = investVerifyPath(slug, stake)
 
   if (decision.kind === 'login') {
-    redirect(`/login?next=${encodeURIComponent(investPath)}`)
+    redirect(authOverlayPath(investPath, 'signin'))
   }
 
   redirect(investPath)
@@ -212,5 +213,5 @@ export async function signOutAction(formData: FormData): Promise<void> {
   const supabase = await createSupabaseServerClient()
   await supabase.auth.signOut()
 
-  redirect(`/login?next=${encodeURIComponent(next)}&notice=signed-out`)
+  redirect(authOverlayPath(next, 'signin', 'signed-out'))
 }

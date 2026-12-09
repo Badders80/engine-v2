@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 
 import { signOutAction } from '../app/login/actions'
+import { parseAuthOverlayMode, withoutAuthOverlaySearch } from '../lib/authOverlay'
 import EntryGateModal, { type EntryGateView } from './auth/EntryGateModal'
 
 const NAV_LINKS = [
@@ -22,31 +23,72 @@ type NavBarProps = {
   firstName: string | null
 }
 
+type EntryGateMode = Exclude<EntryGateView, 'forgot'>
+
+type EntryGateOpenDetail = {
+  mode: EntryGateMode
+  returnPath: string
+  notice?: string | null
+}
+
+function AuthOverlayUrlSync({ onOpen }: { onOpen: (detail: EntryGateOpenDetail) => void }) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  useEffect(() => {
+    const mode = parseAuthOverlayMode(searchParams.get('auth'))
+    if (!mode) return
+
+    const cleanSearch = withoutAuthOverlaySearch(`?${searchParams.toString()}`)
+    onOpen({
+      mode,
+      returnPath: `${pathname}${cleanSearch}`,
+      notice: searchParams.get('notice'),
+    })
+  }, [onOpen, pathname, searchParams])
+
+  return null
+}
+
 export function NavBar({ signedIn, firstName }: NavBarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [entryGateOpen, setEntryGateOpen] = useState(false)
   const [entryReturnPath, setEntryReturnPath] = useState('/mystable')
-  const [entryGateMode, setEntryGateMode] = useState<Exclude<EntryGateView, 'forgot'>>('signin')
+  const [entryGateMode, setEntryGateMode] = useState<EntryGateMode>('signin')
+  const [entryGateNotice, setEntryGateNotice] = useState<string | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
   const accountLabel = firstName ? `Hi, ${firstName}` : 'Hi'
   const signOutReturnPath = pathname || '/'
 
+  const openEntryGateWithDetail = useCallback((detail: EntryGateOpenDetail) => {
+    setEntryReturnPath(detail.returnPath)
+    setEntryGateMode(detail.mode)
+    setEntryGateNotice(detail.notice ?? null)
+    setMobileMenuOpen(false)
+    setEntryGateOpen(true)
+  }, [])
+
   useEffect(() => {
     function handleOpenEntryGate(event: Event) {
-      const detail = (event as CustomEvent<{ returnPath?: unknown; mode?: unknown }>).detail
-      const returnPath = detail?.returnPath
-      if (typeof returnPath === 'string' && returnPath.startsWith('/')) {
-        setEntryReturnPath(returnPath)
-      }
-      setEntryGateMode(detail?.mode === 'signup' ? 'signup' : 'signin')
-      setMobileMenuOpen(false)
-      setEntryGateOpen(true)
+      const detail = (
+        event as CustomEvent<{ returnPath?: unknown; mode?: unknown; notice?: unknown }>
+      ).detail
+      const currentScreen = `${window.location.pathname}${withoutAuthOverlaySearch(window.location.search)}`
+      const returnPath =
+        typeof detail?.returnPath === 'string' && detail.returnPath.startsWith('/')
+          ? detail.returnPath
+          : currentScreen
+      openEntryGateWithDetail({
+        mode: detail?.mode === 'signup' ? 'signup' : 'signin',
+        returnPath,
+        notice: typeof detail?.notice === 'string' ? detail.notice : null,
+      })
     }
 
     window.addEventListener('open-entry-gate', handleOpenEntryGate)
     return () => window.removeEventListener('open-entry-gate', handleOpenEntryGate)
-  }, [])
+  }, [openEntryGateWithDetail])
 
   useEffect(() => {
     if (!mobileMenuOpen) return
@@ -64,15 +106,28 @@ export function NavBar({ signedIn, firstName }: NavBarProps) {
 
   const closeMenu = () => setMobileMenuOpen(false)
   const openEntryGate = useCallback(() => {
-    setEntryReturnPath(`${window.location.pathname}${window.location.search}` || '/mystable')
-    setEntryGateMode('signup')
-    setMobileMenuOpen(false)
-    setEntryGateOpen(true)
+    openEntryGateWithDetail({
+      mode: 'signup',
+      returnPath:
+        `${window.location.pathname}${withoutAuthOverlaySearch(window.location.search)}` || '/',
+    })
+  }, [openEntryGateWithDetail])
+  const closeEntryGate = useCallback(() => {
+    setEntryGateOpen(false)
+    const cleanSearch = withoutAuthOverlaySearch(window.location.search)
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${cleanSearch}${window.location.hash}`,
+    )
   }, [])
-  const closeEntryGate = useCallback(() => setEntryGateOpen(false), [])
 
   return (
     <>
+      <Suspense fallback={null}>
+        <AuthOverlayUrlSync onOpen={openEntryGateWithDetail} />
+      </Suspense>
+
       <header className="fixed inset-x-0 top-0 z-nav min-h-28 w-full overflow-hidden">
         <div
           aria-hidden="true"
@@ -232,6 +287,7 @@ export function NavBar({ signedIn, firstName }: NavBarProps) {
         onClose={closeEntryGate}
         returnPath={entryReturnPath}
         initialView={entryGateMode}
+        initialNotice={entryGateNotice}
       />
     </>
   )

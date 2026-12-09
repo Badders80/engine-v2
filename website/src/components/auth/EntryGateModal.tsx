@@ -7,6 +7,7 @@ import ForgotPasswordForm from '../../app/login/ForgotPasswordForm'
 import GoogleButton from '../../app/login/GoogleButton'
 import LoginForm from '../../app/login/LoginForm'
 import { AUTH_TEXT_LINK_CLASS } from '../../app/login/authFormStyles'
+import { resolveAuthNotice } from '../../lib/auth'
 
 export type EntryGateView = 'signin' | 'signup' | 'forgot'
 
@@ -46,11 +47,13 @@ export default function EntryGateModal({
   onClose,
   returnPath,
   initialView = 'signin',
+  initialNotice = null,
 }: {
   open: boolean
   onClose: () => void
   returnPath: string
   initialView?: Exclude<EntryGateView, 'forgot'>
+  initialNotice?: string | null
 }) {
   const [view, setView] = useState<EntryGateView>('signin')
   const panelRef = useRef<HTMLDivElement>(null)
@@ -114,10 +117,11 @@ export default function EntryGateModal({
   if (!open) return null
 
   const copy = COPY[view]
+  const authNotice = resolveAuthNotice(initialNotice)
 
   return createPortal(
     <div
-      className="fixed inset-0 z-modal flex items-stretch justify-center bg-canvas/80 backdrop-blur-md sm:items-center sm:p-8"
+      className="fixed inset-0 z-modal grid place-items-center overflow-y-auto bg-canvas/80 p-4 backdrop-blur-md sm:p-8"
       onMouseDown={(event) => {
         if (event.target !== event.currentTarget) return
         event.preventDefault()
@@ -132,7 +136,7 @@ export default function EntryGateModal({
         aria-label="Sign in or create an account"
         aria-describedby="entry-gate-description"
         tabIndex={-1}
-        className="relative h-dvh w-full overflow-y-auto border-border bg-surface/80 p-6 shadow-modal outline-none backdrop-blur-md duration-modal-enter sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:max-w-md sm:rounded-3xl sm:border sm:p-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[520px] overflow-y-auto rounded-3xl border border-border bg-surface/95 p-6 shadow-modal outline-none backdrop-blur-md duration-modal-enter sm:p-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
       >
         <button
           type="button"
@@ -152,6 +156,25 @@ export default function EntryGateModal({
             {copy.description}
           </p>
         </div>
+
+        {authNotice ? (
+          <div
+            role={authNotice.tone === 'alert' ? 'alert' : 'status'}
+            className={`mt-6 rounded-sm border px-4 py-3 ${
+              authNotice.tone === 'alert'
+                ? 'border-destructive/40 bg-destructive/10'
+                : 'border-border bg-raised'
+            }`}
+          >
+            <p
+              className={`text-body-small font-medium ${
+                authNotice.tone === 'alert' ? 'text-destructive' : 'text-heading'
+              }`}
+            >
+              {authNotice.message}
+            </p>
+          </div>
+        ) : null}
 
         {view !== 'forgot' ? (
           <div className="mt-7 flex justify-center gap-2 border-b border-border pb-4" role="group" aria-label="Account mode">

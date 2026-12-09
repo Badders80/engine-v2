@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 
 import { sanitizeReturnPath } from '@/lib/auth'
+import { authOverlayPath } from '@/lib/authOverlay'
 import {
   GOOGLE_AUTH_URL,
   GOOGLE_CSRF_COOKIE,
@@ -23,12 +24,12 @@ export async function GET(request: Request) {
 
   const config = getGoogleOAuthConfig()
   if (!config) {
-    const qs = new URLSearchParams({
-      error: 'google_not_configured',
-      notice: 'google-unavailable',
-    })
-    if (rawNext) qs.set('next', next)
-    return NextResponse.redirect(`${origin}/login?${qs.toString()}`)
+    const failure = new URL(
+      authOverlayPath(next, 'signin', 'google-unavailable'),
+      origin,
+    )
+    failure.searchParams.set('error', 'google_not_configured')
+    return NextResponse.redirect(failure)
   }
 
   const { raw: csrf, hashed: csrfHash } = newNoncePair()

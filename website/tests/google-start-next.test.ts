@@ -18,10 +18,13 @@ describe('Slice E — Google start route return path', () => {
 
     expect(response.status).toBe(307)
     const location = response.headers.get('location') ?? ''
-    expect(location).toContain('/login?')
-    expect(location).toContain('error=google_not_configured')
-    expect(location).toContain('notice=google-unavailable')
-    expect(new URL(location).searchParams.get('next')).toBe(flow)
+    const target = new URL(location)
+    expect(target.pathname).toBe('/marketplace/mulan-the-brave')
+    expect(target.searchParams.get('open')).toBe('1')
+    expect(target.searchParams.get('stake')).toBe('1')
+    expect(target.searchParams.get('auth')).toBe('signin')
+    expect(target.searchParams.get('error')).toBe('google_not_configured')
+    expect(target.searchParams.get('notice')).toBe('google-unavailable')
   })
 
   it('does not invent a destination for a bare request', async () => {
@@ -29,7 +32,10 @@ describe('Slice E — Google start route return path', () => {
       new Request('https://www.evolutionstables.nz/api/auth/google'),
     )
     const location = response.headers.get('location') ?? ''
-    expect(location).not.toContain('next=')
+    const target = new URL(location)
+    expect(target.pathname).toBe('/mystable')
+    expect(target.searchParams.get('auth')).toBe('signin')
+    expect(target.searchParams.get('notice')).toBe('google-unavailable')
   })
 
   it('does not forward an off-site destination raw', async () => {
@@ -38,8 +44,8 @@ describe('Slice E — Google start route return path', () => {
         `https://www.evolutionstables.nz/api/auth/google?next=${encodeURIComponent('//evil.example')}`,
       ),
     )
-    const next = new URL(response.headers.get('location') ?? '').searchParams.get('next')
-    expect(next).not.toBe('//evil.example')
-    expect(next).toBe('/mystable')
+    const target = new URL(response.headers.get('location') ?? '')
+    expect(target.pathname).toBe('/mystable')
+    expect(target.searchParams.get('auth')).toBe('signin')
   })
 })

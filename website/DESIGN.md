@@ -129,6 +129,7 @@ components:
   button:           { variants: [solid, ghost], treatments: [SolidPill, GhostPill, GlowPill] }
   figure-row:       { variants: [default, money], unit: [stacked, inline] }
   form-field:       { variants: [field, capsule] }
+  auth-dialog:      { variants: [signin, signup, forgot] }
 ---
 
 # Evolution Stables — Design System
@@ -504,7 +505,7 @@ fourth opacity, and a check that flags it is a false positive. What is banned is
 
 ## 8 · Components
 
-Nine components are locked. Each has a **closed** variant list: a new variant is an architectural
+Ten components are locked. Each has a **closed** variant list: a new variant is an architectural
 ruling, not a local decision.
 
 | Component | Variants (closed) | Production call sites |
@@ -518,6 +519,7 @@ ruling, not a local decision.
 | Button | `solid` · `ghost` | The purchase flow, the nav CTA |
 | Figure row | `default` · `money` × `stacked` · `inline` | Cards, the rail, MyStable |
 | Form field | `field` · `capsule` | The sign-in card, the purchase flow |
+| Auth dialog | `signin` · `signup` · `forgot` | Global account entry over any route |
 
 ### Shared rulings
 
@@ -1052,6 +1054,13 @@ while settling. Do keep the confirmation card scannable with one ranked exit pai
 *Drift:* three `break-all` hash rows wrapped across 390px rows, `PurchaseJourney`'s sticky footer
 duplicated `Open MyStable` beneath `Step5Confirm`'s own buttons, and `settling` offered an exit to
 a holding not yet written.
+
+**32 · Don't route sign-in or account creation to a second page, and don't turn the dialog into a
+full-screen mobile sheet. Do open one global, centred account overlay over the screen the visitor is
+already using.**
+*Drift:* `/login` still rendered a separate page, mobile removed the card geometry entirely, and the
+Google action was reduced to plain text. Legacy entry kept a centred card over the current screen and
+an official four-colour Google mark.
 
 ---
 

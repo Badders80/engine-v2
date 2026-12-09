@@ -30,7 +30,7 @@ describe('Slice B — entry gate contract', () => {
     expect(nav.match(/onClick=\{openEntryGate\}/g)).toHaveLength(2)
     expect(nav.match(/Get Started/g)).toHaveLength(2)
     expect(nav).toContain('aria-haspopup="dialog"')
-    expect(nav).toContain("setEntryGateMode('signup')")
+    expect(nav).toContain("setEntryGateMode(detail.mode)")
     expect(nav).toContain('initialView={entryGateMode}')
   })
 
@@ -45,9 +45,32 @@ describe('Slice B — entry gate contract', () => {
     expect(form).not.toContain('name="lastName"')
     expect(modal).toContain('GoogleButton')
     expect(modal).toContain('ForgotPasswordForm')
-    expect(modal).toContain('sm:max-w-md')
-    expect(modal).toContain('h-dvh')
+    expect(modal).toContain('grid place-items-center')
+    expect(modal).toContain('max-h-[calc(100dvh-2rem)]')
+    expect(modal).toContain('max-w-[520px]')
+    expect(modal).not.toContain('items-stretch')
+    expect(modal).not.toContain('h-dvh')
     expect(modal).toContain("initialView = 'signin'")
+  })
+
+  it('renders the approved four-colour Google mark on the dark CTA', () => {
+    const google = read('src/app/login/GoogleButton.tsx')
+    expect(google).toContain('/brand/providers/google-g.svg')
+    expect(google).toContain('Continue with Google')
+    expect(google).toContain('bg-canvas')
+    expect(google).toContain('text-heading')
+  })
+
+  it('drives the shared overlay from the current screen rather than a login page', () => {
+    const nav = read('src/components/NavBar.tsx')
+    const login = read('src/app/login/page.tsx')
+    expect(nav).toContain('AuthOverlayUrlSync')
+    expect(nav).toContain('parseAuthOverlayMode')
+    expect(nav).toContain('withoutAuthOverlaySearch')
+    expect(login).toContain('redirect(')
+    expect(login).toContain('authOverlayPath(')
+    expect(login).not.toContain('<LoginForm')
+    expect(login).not.toContain('<GoogleButton')
   })
 
   it('sends no name metadata and never confirms a legal name at signup', () => {

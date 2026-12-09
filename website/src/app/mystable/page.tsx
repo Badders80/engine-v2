@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { PageContainer, PageIntro, PageShell } from '../../components/PagePrimitives'
 import { resolveAccountFirstName } from '../../lib/accountDisplayName'
+import { authOverlayPath } from '../../lib/authOverlay'
 import { readMyStable, type SaleRecord } from '../../lib/mystable'
 import { formatMoney } from '../../lib/purchasePreview'
 import { createSupabaseServerClient } from '../../utils/supabase/server'
@@ -166,7 +167,7 @@ export default async function MyStablePage({
             </Link>
             {!view.account ? (
               <Link
-                href="/login?next=%2Fmystable"
+                href={authOverlayPath('/mystable', 'signin')}
                 className="label-action min-h-11 inline-flex items-center rounded-pill border border-border bg-surface px-5 py-2 text-heading"
               >
                 Sign in

@@ -78,7 +78,29 @@ Prefer the Fly dashboard rollback when the previous image reference is already k
 
 It runs release checks and the local SQL gate, links project `sjzhbssggonojtodcuzb`, creates and uploads a verified database dump, lists pending migrations, lints the production schema, and only then runs one `supabase db push`.
 
-Secrets required by the workflow are `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`. The Owner must add them before the workflow can run. Supabase MCP, when used, remains read-only for diagnosis and is never a production write path.
+Secrets required by the workflow are `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`. Both are configured in GitHub Actions. Supabase MCP, when used, remains read-only for diagnosis and is never a production write path.
+
+## Credential ownership
+
+Provider storage is authoritative; local copies exist only for authenticated operator tooling. Never copy a value into source, a receipt or a workflow log.
+
+GitHub Actions, used only by release automation:
+
+- `FLY_API_TOKEN` — sourced from the authenticated Fly CLI profile in `~/.fly/config.yml`. Rotate with `fly tokens create deploy --app engine-curious-dew-5954`, then replace this secret.
+- `SUPABASE_ACCESS_TOKEN` — sourced from `~/.supabase/access-token`. Rotate through the Supabase account access-token settings, then replace this file and the GitHub secret.
+- `SUPABASE_DB_PASSWORD` — sourced from `~/.supabase/pilots/sjzhbssggonojtodcuzb.dbpass`. Rotate through Supabase database settings, then update this file, the GitHub secret and any runtime that connects directly to Postgres.
+- `ENGINE_EXPIRE_URL` and `ENGINE_EXPIRE_TOKEN` — the scheduled hold-expiry endpoint and its bearer token. Rotate the token on Fly, then update this secret.
+
+Runtime:
+
+- Vercel project `evolution-3-0` owns the website's production environment, including Supabase public keys, Google OAuth, Cloudflare Access service credentials and the engine bridge token.
+- Fly app `engine-curious-dew-5954` owns the engine's Supabase service role, Stripe, Resend and operator credentials.
+- Supabase owns database, Auth, Storage and provider secrets. Database schema remains migration-owned, not dashboard-owned.
+
+Local operator files:
+
+- Ignored `.env.local` files and credential stores must remain mode `0600`.
+- `pnpm verify` and release checks inspect names and contracts, never secret values.
 
 ## Release receipt
 

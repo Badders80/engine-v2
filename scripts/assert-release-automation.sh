@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SHIP="$ROOT/scripts/ship.sh"
 ENGINE="$ROOT/.github/workflows/deploy-engine.yml"
 MIGRATIONS="$ROOT/.github/workflows/production-migrations.yml"
+CI="$ROOT/.github/workflows/ci.yml"
 DOC="$ROOT/website/docs/RELEASE-PROCESS.md"
 fail=0
 
@@ -37,6 +38,16 @@ if [ -f "$SHIP" ]; then
   [ "$fail" -eq 0 ] && ok "ship command contract"
 fi
 
+if [ -f "$CI" ] && [ -f "$MIGRATIONS" ]; then
+  for workflow in "$CI" "$MIGRATIONS"; do
+    grep -q 'version: 2.113.0' "$workflow" || bad "${workflow#"$ROOT"/} must pin the verified Supabase CLI version"
+    if grep -q 'version: latest' "$workflow"; then
+      bad "${workflow#"$ROOT"/} must not resolve the Supabase CLI as latest"
+    fi
+  done
+  [ "$fail" -eq 0 ] && ok "Supabase CLI version pin"
+fi
+
 if [ -f "$ENGINE" ]; then
   grep -q 'workflow_run:' "$ENGINE" || bad "engine deploy must follow a workflow run"
   grep -q 'workflows: \["ci"\]' "$ENGINE" || bad "engine deploy must follow CI"
@@ -59,7 +70,7 @@ if [ -f "$MIGRATIONS" ]; then
 fi
 
 if [ -f "$DOC" ]; then
-  for heading in 'Protected branch flow' 'Ship command' 'Vercel deployment ownership' 'Fly engine deployment' 'Production migration boundary' 'Rollback' 'Release receipt'; do
+  for heading in 'Protected branch flow' 'Ship command' 'Vercel deployment ownership' 'Fly engine deployment' 'Production migration boundary' 'Credential ownership' 'Rollback' 'Release receipt'; do
     grep -q "$heading" "$DOC" || bad "release documentation is missing '$heading'"
   done
   [ "$fail" -eq 0 ] && ok "release documentation"

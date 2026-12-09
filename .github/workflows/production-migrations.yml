@@ -61,7 +61,7 @@ jobs:
       - uses: extractions/setup-just@v2
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.113.0
 
       - name: Require production secrets
         run: |

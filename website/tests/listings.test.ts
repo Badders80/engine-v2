@@ -45,6 +45,10 @@ const PURCHASE_SHEET_STATUS_USES: Record<string, string[]> = {
     'border-status-pending/40',
     'text-status-pending',
   ],
+  [join(SRC, 'components', 'purchase', 'Step5Confirm.tsx')]: [
+    'border-status-active',
+    'text-status-active',
+  ],
 }
 
 function sourceFiles(dir: string): string[] {

@@ -110,6 +110,8 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('sr-only')
     expect(journey).not.toContain('flex-wrap items-center gap-x-6 gap-y-3')
     // A completed segment and the active one must be told apart by colour.
+    expect(journey).toContain("const finalStage = stage === 'confirm'")
+    expect(journey).toContain('const complete = finalStage || index < activeIndex')
     expect(journey).toContain("complete ? 'bg-status-active' : active ? 'bg-gold' : 'bg-border'")
     expect(journey).toContain('h-0.5 rounded-pill')
     for (const label of [
@@ -224,7 +226,7 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
   })
 
   it('keeps the footer on every step and points Step 1 fine print at the documents', () => {
-    expect(journey).toContain('<SheetFooter action={action}>{finePrint}</SheetFooter>')
+    expect(journey).toContain('footerSlot={footerSlot}')
     expect(journey).toContain('Product Disclosure Statement')
     expect(journey).toContain('Syndicate Agreement')
     expect(journey).toContain("label: 'Investment terms & conditions'")
@@ -398,14 +400,15 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
   const statusRoute = read('src/app/api/purchase/status/route.ts')
   const checkoutRoute = read('src/app/api/purchase/checkout/route.ts')
 
-  it('extracts the Step 5 confirmation with both exits', () => {
-    expect(journey).toMatch(/import \{ Step5Confirm[^}]*\} from '\.\/Step5Confirm'/)
+  it('extracts the Step 5 confirmation and its footer-owned exits', () => {
+    expect(journey).toContain('Step5CompletionActions')
     expect(journey).toContain("from './Step5Confirm'")
     expect(journey).not.toContain('function OutcomeStep')
     expect(step5).toContain('export function Step5Confirm')
+    expect(step5).toContain('export function Step5CompletionActions')
     expect(step5).toContain('View MyStable')
     expect(step5).toContain('Back to horse')
-    expect(step5).toContain('Refresh status')
+    expect(journey).toContain("label: 'Refresh status'")
     expect(step5).toContain('font-mono')
   })
 

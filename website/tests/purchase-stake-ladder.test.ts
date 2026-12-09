@@ -11,8 +11,13 @@ describe('purchase stake ladder', () => {
     ])
   })
 
-  it('uses the temporary one-cent testing increments in the visual fixture', () => {
+  it('uses the one-cent testing controls without rounding the first stake to zero', () => {
     expect(MULAN_PURCHASE_PREVIEW.offer.minimumStake).toBe(0.01)
     expect(MULAN_PURCHASE_PREVIEW.offer.step).toBe(0.01)
+    expect(MULAN_PURCHASE_PREVIEW.quotes).toHaveLength(450)
+    expect(MULAN_PURCHASE_PREVIEW.quotes[0].stake).toBe(0.01)
+    expect(MULAN_PURCHASE_PREVIEW.quotes.at(-1)?.stake).toBe(4.5)
+    expect(MULAN_PURCHASE_PREVIEW.quotes.every((quote) => quote.initialNzd > 0)).toBe(true)
+    expect(MULAN_PURCHASE_PREVIEW.quotes.every((quote) => quote.monthlyNzd > 0)).toBe(true)
   })
 })

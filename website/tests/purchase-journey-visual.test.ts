@@ -66,6 +66,7 @@ describe('purchase journey 09A foundation contract', () => {
       'payment-declined',
       'payment-cancelled',
       'confirming',
+      'settling',
       'complete',
       'exception',
     ]) {
@@ -224,7 +225,7 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
   })
 
   it('keeps the footer on every step and points Step 1 fine print at the documents', () => {
-    expect(journey).toContain('<SheetFooter action={action}>{finePrint}</SheetFooter>')
+    expect(journey).toContain('footerSlot={footerSlot}')
     expect(journey).toContain('Product Disclosure Statement')
     expect(journey).toContain('Syndicate Agreement')
     expect(journey).toContain("label: 'Investment terms & conditions'")
@@ -398,14 +399,15 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
   const statusRoute = read('src/app/api/purchase/status/route.ts')
   const checkoutRoute = read('src/app/api/purchase/checkout/route.ts')
 
-  it('extracts the Step 5 confirmation with both exits', () => {
-    expect(journey).toMatch(/import \{ Step5Confirm[^}]*\} from '\.\/Step5Confirm'/)
+  it('extracts the Step 5 confirmation and its footer-owned exits', () => {
+    expect(journey).toContain('Step5CompletionActions')
     expect(journey).toContain("from './Step5Confirm'")
     expect(journey).not.toContain('function OutcomeStep')
     expect(step5).toContain('export function Step5Confirm')
+    expect(step5).toContain('export function Step5CompletionActions')
     expect(step5).toContain('View MyStable')
     expect(step5).toContain('Back to horse')
-    expect(step5).toContain('Refresh status')
+    expect(journey).toContain("label: 'Refresh status'")
     expect(step5).toContain('font-mono')
   })
 

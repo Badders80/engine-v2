@@ -22,7 +22,7 @@ import { Step1Terms } from './Step1Terms'
 import { Step2Kyc } from './Step2Kyc'
 import { Step3Documents } from './Step3Documents'
 import { Step4Checkout } from './Step4Checkout'
-import { Step5Confirm, type OwnershipRecord } from './Step5Confirm'
+import { Step5CompletionActions, Step5Confirm, type OwnershipRecord } from './Step5Confirm'
 import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
 import { REDIRECT_GRACE_MS } from '../../lib/beatTiming'
 import { signOutAction } from '../../app/login/actions'
@@ -257,6 +257,7 @@ function currentStage(view: PurchasePreviewState): PurchaseStage {
     case 'payment-cancelled':
       return 'pay'
     case 'confirming':
+    case 'settling':
     case 'complete':
     case 'exception':
       return 'confirm'
@@ -273,6 +274,7 @@ function currentKyc(view: PurchasePreviewState): PurchaseKycState {
     view === 'payment-declined' ||
     view === 'payment-cancelled' ||
     view === 'confirming' ||
+    view === 'settling' ||
     view === 'complete' ||
     view === 'exception'
   ) {
@@ -423,9 +425,11 @@ function SheetHeader({
 function SheetFooter({
   action,
   children,
+  footerSlot,
 }: {
   action: SheetAction | null
   children: ReactNode
+  footerSlot?: ReactNode
 }) {
   return (
     <footer
@@ -433,7 +437,7 @@ function SheetFooter({
       className="shrink-0 border-t border-border bg-surface/95 px-4 pt-3 backdrop-blur-md sm:px-6"
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
-      {action ? (
+      {footerSlot ?? (action ? (
         action.href ? (
           <Link href={action.href} className={ACTION_CLASS}>
             {action.label}
@@ -450,7 +454,7 @@ function SheetFooter({
             <ArrowIcon />
           </button>
         )
-      ) : null}
+      ) : null)}
       {children}
     </footer>
   )
@@ -514,7 +518,9 @@ export function PurchaseJourney({
       : previewMode
         ? view === 'complete'
           ? 'complete'
-          : 'confirming'
+          : view === 'settling'
+            ? 'settling'
+            : 'confirming'
         : settlementState
 
   const readSettlement = useCallback(async (checkoutSessionId: string) => {
@@ -1288,9 +1294,8 @@ export function PurchaseJourney({
       }
     }
     if (stage === 'confirm') {
-      // Step 5 owns the ownership exits in its body; the footer only carries
-      // the settlement status and the support exit. A payment that has not
-      // settled never claims ownership.
+      // A payment that has not settled never claims ownership. Complete state
+      // renders its ranked pair through footerSlot.
       if (step5State === 'exception') {
         return { label: 'Contact support', onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
       }
@@ -1298,7 +1303,7 @@ export function PurchaseJourney({
         return null
       }
       return {
-        label: 'Check purchase status',
+        label: 'Refresh status',
         onClick: () => {
           if (sessionId !== null) {
             void readSettlement(sessionId)
@@ -1365,12 +1370,17 @@ export function PurchaseJourney({
         </button>
         .
       </p>
-    ) : (
+    ) : stage === 'confirm' ? null : (
       <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
         {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}
         Your acceptance is recorded before payment.
       </p>
     )
+
+  const footerSlot =
+    stage === 'confirm' && step5State === 'complete' ? (
+      <Step5CompletionActions horseSlug={preview.horse.slug} />
+    ) : null
 
   return (
     <Shell className={shellClass}>
@@ -1407,6 +1417,7 @@ export function PurchaseJourney({
               <option value="payment-declined">4 · Payment declined</option>
               <option value="payment-cancelled">4 · Payment cancelled</option>
               <option value="confirming">5 · Confirming</option>
+              <option value="settling">5 · Settling</option>
               <option value="complete">5 · Complete</option>
               <option value="exception">5 · Exception</option>
             </select>
@@ -1568,18 +1579,16 @@ export function PurchaseJourney({
                 sale={previewMode && step5State === 'complete' ? PREVIEW_OWNERSHIP : ownership}
                 pendingNotice={pendingNotice}
                 errorMessage={statusError}
-                busy={statusBusy}
                 horseSlug={preview.horse.slug}
-                onRefresh={() => {
-                  if (sessionId !== null) void readSettlement(sessionId)
-                }}
               />
             ) : null}
         </div>
         )}
       </div>
 
-      <SheetFooter action={action}>{finePrint}</SheetFooter>
+      <SheetFooter action={action} footerSlot={footerSlot}>
+        {finePrint}
+      </SheetFooter>
     </Shell>
   )
 }

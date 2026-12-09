@@ -34,7 +34,7 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
           <p className="label-eyebrow text-gold">Recorded Leasehold Sale</p>
           <h2 className="mt-2 text-card-heading font-medium text-heading">{sale.printedName}</h2>
         </div>
-        <span className="label-spec text-muted-foreground">Session {sale.stripeSessionId}</span>
+        <span className="label-spec break-all text-muted-foreground">Session {sale.stripeSessionId}</span>
       </div>
 
       <dl className="mt-6 grid gap-8 sm:grid-cols-3">
@@ -65,13 +65,13 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-raised p-5">
         <div className="min-w-0">
           <p className="label-spec text-muted-foreground">Executed Investor Pack (PDF)</p>
-          <p className="mt-1 font-mono text-micro break-all text-legal-ink">
+          <p className="mt-1 font-mono text-micro break-all text-heading">
             SHA-256: {sale.executedPackPdfHash}
           </p>
         </div>
         <Link
           href={`/api/mystable/pack?session_id=${encodeURIComponent(sale.stripeSessionId)}`}
-          className="label-action inline-flex min-h-11 items-center rounded-pill bg-gold px-6 py-3 text-on-gold"
+          className="label-action inline-flex min-h-11 items-center justify-center rounded-pill bg-heading px-6 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
         >
           Download Investor Pack
         </Link>
@@ -116,7 +116,12 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
               SHA-256: {sale.pdsHash}
             </p>
           </div>
-          <pre className="mt-4 max-h-80 overflow-y-auto font-mono text-micro whitespace-pre-wrap text-legal-ink">
+          <pre
+            tabIndex={0}
+            role="region"
+            aria-label="Product Disclosure Statement frozen document"
+            className="mt-4 max-h-80 overflow-y-auto font-mono text-micro whitespace-pre-wrap text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          >
             {sale.pdsMarkdown}
           </pre>
         </div>
@@ -128,7 +133,12 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
               SHA-256: {sale.saHash}
             </p>
           </div>
-          <pre className="mt-4 max-h-80 overflow-y-auto font-mono text-micro whitespace-pre-wrap text-legal-ink">
+          <pre
+            tabIndex={0}
+            role="region"
+            aria-label="Syndicate Agreement frozen document"
+            className="mt-4 max-h-80 overflow-y-auto font-mono text-micro whitespace-pre-wrap text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          >
             {sale.saMarkdown}
           </pre>
         </div>
@@ -171,7 +181,7 @@ export default async function MyStablePage({
               </Link>
             ) : (
               <span className="label-spec text-muted-foreground">
-                {view.account.fullName} · KYC: {view.account.kycStatus}
+                Welcome, {view.account.firstName || view.account.fullName}
               </span>
             )}
           </>
@@ -186,9 +196,32 @@ export default async function MyStablePage({
           >
             <p className="label-eyebrow text-gold">Checkout Return — Pending Confirmation</p>
             <p className="mt-3 text-body text-heading">{view.pendingNotice}</p>
-            <p className="mt-2 font-mono text-micro text-muted-foreground">
+            <p className="mt-2 break-all font-mono text-micro text-muted-foreground">
               Stripe Session: {view.pendingSessionId}
             </p>
+          </div>
+        ) : null}
+
+        {view.account?.kycStatus === 'failed' ? (
+          <div
+            role="status"
+            className="mt-10 rounded-lg border border-gold/40 bg-raised p-6 text-heading"
+          >
+            <p className="label-eyebrow text-gold">Identity check</p>
+            <h2 className="mt-2 text-card-heading font-light leading-heading text-heading">
+              Your identity check needs attention
+            </h2>
+            <p className="mt-3 text-body-small font-light leading-body text-ink">
+              {view.account.kycFailureNotifiedAt !== null
+                ? 'Evolution Stables has been notified and will follow up. No new ownership is shown until identity and payment records are complete.'
+                : 'No new ownership is shown until identity and payment records are complete. Contact support if you need help continuing.'}
+            </p>
+            <a
+              href="mailto:support@evolutionstables.nz?subject=Identity%20check%20help"
+              className="mt-4 inline-flex min-h-11 items-center text-body-small font-medium text-heading underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            >
+              Contact support
+            </a>
           </div>
         ) : null}
 

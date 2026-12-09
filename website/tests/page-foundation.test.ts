@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -66,5 +66,14 @@ describe('shared page foundation', () => {
     expect(tablistMatch?.[0]).toContain('flex-wrap')
     expect(tablistMatch?.[0]).not.toContain('overflow-x-auto')
     expect(tabs).not.toContain('-mb-px')
+  })
+
+  it('publishes a cache-busted tab icon and a conventional ico fallback', () => {
+    const icon = read('src/app/icon.svg')
+
+    expect(icon).toContain('<svg')
+    expect(icon).toContain('viewBox=')
+    expect(icon).toContain('fill="#d4a964"')
+    expect(statSync(resolve(APP_ROOT, 'src/app/favicon.ico')).size).toBeGreaterThan(0)
   })
 })

@@ -36,6 +36,8 @@ The production project is `evolution-3-0`, connected to `Badders80/engine-v2`, w
 
 Pull requests receive previews. A merge to `main` triggers a production deployment only after branch protection has required successful CI. Production is `https://www.evolutionstables.nz`.
 
+The smoke contract accepts the login entry resolving to `/login` or the canonical `/mystable?auth=signup` destination.
+
 Rollback:
 
 ```bash

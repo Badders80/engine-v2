@@ -344,7 +344,7 @@ if [ "$mode" != "engine" ]; then
   login_url="${login_result#* }"
   [ "$login_status" = "200" ] || die "login route returned $login_result"
   case "$login_url" in
-    https://www.evolutionstables.nz/login*) ;;
+    https://www.evolutionstables.nz/login*|https://www.evolutionstables.nz/mystable?auth=signup*) ;;
     *) die "login route resolved unexpectedly: $login_url" ;;
   esac
 fi

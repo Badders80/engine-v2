@@ -59,7 +59,7 @@ if [ -f "$MIGRATIONS" ]; then
 fi
 
 if [ -f "$DOC" ]; then
-  for heading in 'Protected branch flow' 'Ship command' 'Vercel deployment ownership' 'Fly engine deployment' 'Production migration boundary' 'Rollback' 'Release receipt'; do
+  for heading in 'Protected branch flow' 'Ship command' 'Vercel deployment ownership' 'Fly engine deployment' 'Production migration boundary' 'Credential ownership' 'Rollback' 'Release receipt'; do
     grep -q "$heading" "$DOC" || bad "release documentation is missing '$heading'"
   done
   [ "$fail" -eq 0 ] && ok "release documentation"

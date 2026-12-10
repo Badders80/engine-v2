@@ -7,6 +7,7 @@ SHIP="$ROOT/scripts/ship.sh"
 ENGINE="$ROOT/.github/workflows/deploy-engine.yml"
 MIGRATIONS="$ROOT/.github/workflows/production-migrations.yml"
 CI="$ROOT/.github/workflows/ci.yml"
+TREE="$ROOT/scripts/verify-main-tree.sh"
 DOC="$ROOT/website/docs/RELEASE-PROCESS.md"
 fail=0
 
@@ -20,6 +21,7 @@ require_file() {
 require_file "$SHIP"
 require_file "$ENGINE"
 require_file "$MIGRATIONS"
+require_file "$TREE"
 require_file "$DOC"
 
 if [ -f "$SHIP" ]; then
@@ -36,6 +38,29 @@ if [ -f "$SHIP" ]; then
     bad "ship.sh must never apply production migrations"
   fi
   [ "$fail" -eq 0 ] && ok "ship command contract"
+fi
+
+if [ -f "$TREE" ]; then
+  bash -n "$TREE" || bad "scripts/verify-main-tree.sh does not parse"
+  grep -q 'merge-tree --write-tree' "$TREE" || bad "main tree check must recompute the merge tree"
+  grep -q 'commits/.*/pulls' "$TREE" || bad "main tree check must resolve the merged PR"
+  grep -q 'check-runs' "$TREE" || bad "main tree check must require the successful PR verify check"
+  [ "$fail" -eq 0 ] && ok "main tree identity contract"
+fi
+
+if [ -f "$CI" ]; then
+  grep -q 'branches: \[main, dsl-sidequest\]' "$CI" || bad "push CI must be limited to main and dsl-sidequest"
+  grep -q 'pull_request:' "$CI" || bad "CI must run on pull requests"
+  for job in repo-verify sql-verify main-tree; do
+    grep -q "^  $job:" "$CI" || bad "ci workflow is missing $job"
+  done
+  grep -q 'needs: \[repo-verify, sql-verify, main-tree\]' "$CI" || bad "aggregate verify must wait for every gate"
+  grep -q 'needs.repo-verify.result' "$CI" || bad "aggregate verify must check repo-verify"
+  grep -q 'needs.sql-verify.result' "$CI" || bad "aggregate verify must check sql-verify"
+  grep -q 'needs.main-tree.result' "$CI" || bad "aggregate verify must check main-tree"
+  grep -q 'just release-check' "$CI" || bad "repo-verify must run the full release checks"
+  grep -q 'just verify-db' "$CI" || bad "sql-verify must run the SQL gate"
+  [ "$fail" -eq 0 ] && ok "single full gate plus main tree identity"
 fi
 
 if [ -f "$CI" ] && [ -f "$MIGRATIONS" ]; then

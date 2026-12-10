@@ -1,11 +1,17 @@
 name: ci
 
-# PRs and every branch push. Chunk work merges into `dsl-sidequest` before
-# `main`, so main-only would let a branch pass unseen.
+# PRs run the one full release gate. Pushes are limited to main and the
+# long-lived integration branch; the merged main tree gets an identity check,
+# not a second test/build/migration pass.
 on:
   push:
-    branches: ['**']
+    branches: [main, dsl-sidequest]
   pull_request:
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
 
 # One run per ref; a superseded push cancels the older runner.
 concurrency:
@@ -13,7 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  repo-verify:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dsl-sidequest'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -40,14 +47,24 @@ jobs:
           sudo apt-get install -y poppler-utils
           python3 -m pip install -r engine/requirements-legal.txt
 
-      # One command shared with local development. It runs the DB-free repo
-      # gate and the real document package gate in the same order.
-      - name: Release checks
+      - name: Full release checks
         run: just release-check
 
-      # The SQL gate. Same job, after the repo gate, so a red on either stops
-      # the run. No secrets: the local stack uses the CLI's own demo keys and
-      # works on a fork PR.
+  sql-verify:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dsl-sidequest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - uses: extractions/setup-just@v2
+
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
@@ -58,3 +75,52 @@ jobs:
         run: supabase db reset --local
       - name: SQL gate
         run: just verify-db
+
+  main-tree:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify the merged tree identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REQUIRED_CHECK_NAME: verify
+          EXPECTED_BASE_BRANCH: main
+        run: bash scripts/verify-main-tree.sh "$GITHUB_SHA"
+
+  verify:
+    name: verify
+    needs: [repo-verify, sql-verify, main-tree]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require the applicable gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref }}
+          REPO_RESULT: ${{ needs.repo-verify.result }}
+          SQL_RESULT: ${{ needs.sql-verify.result }}
+          MAIN_TREE_RESULT: ${{ needs.main-tree.result }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_NAME" = "refs/heads/main" ]; then
+            test "$MAIN_TREE_RESULT" = "success" || {
+              echo "main tree identity failed: $MAIN_TREE_RESULT" >&2
+              exit 1
+            }
+          else
+            test "$REPO_RESULT" = "success" || {
+              echo "repository verification failed: $REPO_RESULT" >&2
+              exit 1
+            }
+            test "$SQL_RESULT" = "success" || {
+              echo "SQL verification failed: $SQL_RESULT" >&2
+              exit 1
+            }
+          fi
+          echo "ci gate: PASS"

@@ -25,9 +25,9 @@ const render = (patch: Partial<Step2KycProps> = {}) =>
   renderToStaticMarkup(createElement(Step2Kyc, { ...base, ...patch }))
 
 describe('Sprint 12 Slice 12D identity gate', () => {
-  it('uses one centred 360px gate with no outer card and no duplicate step or status badge', () => {
+  it('uses one centred 416px gate with no outer card and no duplicate step or status badge', () => {
     const html = render()
-    expect(html).toContain('mx-auto flex min-h-full w-full max-w-[360px] flex-col justify-center')
+    expect(html).toContain('mx-auto flex min-h-full w-full max-w-[416px] flex-col justify-center')
     expect(html).not.toContain('rounded-lg border border-border bg-surface p-5')
     expect(html).not.toContain('Step 2 · Identity')
     expect(html).not.toContain('COMPLETED')

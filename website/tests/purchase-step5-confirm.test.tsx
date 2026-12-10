@@ -84,7 +84,7 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     expect(journey).toContain('completedOwnership !== null')
     expect(journey).toContain('sale={completedOwnership}')
     expect(journey).toContain("stage === 'confirm'")
-    expect(journey).toContain('flex min-h-full flex-col transition duration-step')
+    expect(journey).toContain('flex min-h-0 flex-1 flex-col transition duration-step')
     expect(journey).toContain('<Step5CompletionActions />')
     expect(journey).toContain("label: 'Refresh status'")
     expect(journey).not.toContain('Check purchase status')

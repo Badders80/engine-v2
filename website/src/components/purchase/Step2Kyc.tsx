@@ -43,7 +43,7 @@ export function Step2Kyc({
 
   return (
     <section
-      className="mx-auto flex min-h-full w-full max-w-[360px] flex-col justify-center gap-6 text-center"
+      className="mx-auto flex min-h-full w-full max-w-[416px] flex-col justify-center gap-6 text-center"
       aria-labelledby="identity-gate-heading"
     >
       <div>

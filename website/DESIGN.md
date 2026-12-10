@@ -717,7 +717,9 @@ locked tokens above — never a second palette or prototype radius.
   four-row `<dl>` (`status-active` return emphasis) and the `bg-raised` Syndicate Governance card.
   Category labels use `.label-action` at weight 500; the `75% Gross Stakes` group uses the same role.
   Figures use the inherited UI face with `tabular-nums`.
-- **Step 2 — Identity gate:** Centered `.gate` stack at `max-w-[360px]` with no outer card; the
+  The Terms grid is capped by the same shared 416px step column, leaving 48px
+  desktop margins inside the 464px pane while the mobile width remains full.
+- **Step 2 — Identity gate:** Centered `.gate` stack at `max-w-[416px]` with no outer card; the
   provider block and raised state panel are the only two bordered surfaces. Never render marketplace listing `StatusBadge`s
   (`available` / `completed`) on KYC states, and do not repeat the step number inside the step. The
   heading is `Confirm your identity` before verification and `Identity verified` after it. Required
@@ -729,7 +731,7 @@ locked tokens above — never a second palette or prototype radius.
   there is no inline name-edit control, because the buyer never retypes a name Stripe already
   verified. That verified name is the contract name: it is what compiles into the PDS/SA and what the
   typed signature must equal.
-- **Step 3 — Documents:** The single-column list is centred at `max-w-[360px]`; the open document uses
+- **Step 3 — Documents:** The single-column list is centred at `max-w-[416px]`; the open document uses
   the full 464px pane width. The KYC-verified contract name is read-only context above the panels; the
   buyer never retypes it. Below it sit the two-sentence asset intro and two document rows
   (`1 Product Disclosure Statement`, `2 Syndicate Agreement`, locked until PDS is signed). Both rows
@@ -748,7 +750,7 @@ locked tokens above — never a second palette or prototype radius.
   (`I, <contract name>, agree to be bound by this document`). No bulk declaration select exists. A
   collapsed panel is not rendered, or is `hidden`/`inert`: clipped content must never stay
   keyboard-focusable.
-- **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[360px]` `bg-raised`
+- **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[416px]` `bg-raised`
   settlement breakdown card (`Initial payment` at `--text-section-heading`) and one Stripe provider
   trust block using the official unmodified white wordmark on the dark surface. The trust copy is
   factual: payments are processed by Stripe and card details stay on its hosted checkout. No Stripe

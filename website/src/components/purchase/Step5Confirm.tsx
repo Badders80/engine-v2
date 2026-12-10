@@ -83,7 +83,7 @@ export function Step5Confirm({
   if (state === 'complete' && sale !== null) {
     return (
       <section
-        className="mx-auto flex min-h-full w-full max-w-[360px] flex-col items-center justify-center gap-5 text-center"
+        className="mx-auto flex min-h-full w-full max-w-[416px] flex-col items-center justify-center gap-5 text-center"
         aria-labelledby="confirm-heading"
       >
         <CompletionTick />
@@ -139,7 +139,7 @@ export function Step5Confirm({
   if (state === 'settling') {
     return (
       <section
-        className="mx-auto flex min-h-full w-full max-w-[360px] flex-col items-center justify-center gap-5 text-center"
+        className="mx-auto flex min-h-full w-full max-w-[416px] flex-col items-center justify-center gap-5 text-center"
         aria-labelledby="confirm-heading"
         aria-live="polite"
       >
@@ -166,7 +166,7 @@ export function Step5Confirm({
   if (state === 'exception') {
     return (
       <section
-        className="mx-auto flex min-h-full w-full max-w-[360px] flex-col items-center justify-center gap-5 text-center"
+        className="mx-auto flex min-h-full w-full max-w-[416px] flex-col items-center justify-center gap-5 text-center"
         aria-labelledby="confirm-heading"
         role="alert"
       >
@@ -191,7 +191,7 @@ export function Step5Confirm({
 
   return (
     <section
-      className="mx-auto flex min-h-full w-full max-w-[360px] flex-col items-center justify-center gap-5 text-center"
+      className="mx-auto flex min-h-full w-full max-w-[416px] flex-col items-center justify-center gap-5 text-center"
       aria-labelledby="confirm-heading"
       aria-live="polite"
     >

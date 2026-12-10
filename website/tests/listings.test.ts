@@ -41,6 +41,11 @@ const STATUS_MODULE = join(SRC, 'lib', 'status.ts')
 const PURCHASE_SHEET_STATUS_USES: Record<string, string[]> = {
   [join(SRC, 'components', 'purchase', 'PurchaseJourney.tsx')]: ['bg-status-active'],
   [join(SRC, 'components', 'purchase', 'Step1Terms.tsx')]: ['text-status-active'],
+  [join(SRC, 'components', 'purchase', 'Step2Kyc.tsx')]: [
+    'border-status-pending/40',
+    'bg-status-pending/10',
+    'text-status-pending',
+  ],
   [join(SRC, 'components', 'purchase', 'Step4Checkout.tsx')]: [
     'border-status-pending/40',
     'text-status-pending',

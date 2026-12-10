@@ -1,6 +1,8 @@
 'use client'
 
-import StatusBadge from '../StatusBadge'
+import Image from 'next/image'
+import React from 'react'
+
 import { SECONDARY_CLASS } from './purchaseUi'
 import type { PurchaseKycState } from '../../lib/purchasePreview'
 
@@ -14,6 +16,9 @@ export type Step2KycProps = {
   identityConfirmed: boolean
   onIdentityConfirmed: (confirmed: boolean) => void
 }
+
+const SUPPORT_HREF =
+  'mailto:support@evolutionstables.nz?subject=Identity%20verification%20support'
 
 /**
  * Step 2 — the identity gate.
@@ -38,30 +43,44 @@ export function Step2Kyc({
 
   return (
     <section
-      className="mx-auto w-full max-w-[360px] rounded-lg border border-border bg-surface p-5"
+      className="mx-auto flex min-h-full w-full max-w-[360px] flex-col justify-center gap-6 text-center"
       aria-labelledby="identity-gate-heading"
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="label-eyebrow text-gold">Step 2 · Identity</p>
-          <h2
-            id="identity-gate-heading"
-            className="mt-2 text-card-heading font-light leading-heading text-heading"
-          >
-            Confirm your identity
-          </h2>
-        </div>
-        {verified ? <StatusBadge status="completed" /> : null}
-        {!verified && !failed && !pending ? <StatusBadge status="available" /> : null}
+      <div>
+        <h2
+          id="identity-gate-heading"
+          className="text-card-heading font-light leading-heading text-heading"
+        >
+          {verified ? 'Identity verified' : 'Confirm your identity'}
+        </h2>
+        <p className="mt-3 text-body-small font-light leading-body text-ink">
+          Stripe Identity verifies your live driver licence or passport photo and biometric selfie
+          before payment.
+        </p>
       </div>
 
-      <p className="mt-3 text-body-small font-light leading-body text-ink">
-        Stripe Identity verifies your live driver licence or passport photo and biometric selfie
-        before payment. Nothing is charged.
-      </p>
+      {!verified && !failed ? (
+        <div className="rounded-lg border border-border bg-raised p-5 text-left">
+          <Image
+            src="/brand/providers/stripe-wordmark.svg"
+            alt=""
+            aria-hidden="true"
+            width={120}
+            height={50}
+            unoptimized
+            className="h-5 w-auto"
+          />
+          <p className="mt-3 text-body font-medium text-heading">
+            Identity verification powered by Stripe
+          </p>
+          <p className="mt-2 text-body-small font-light leading-body text-ink">
+            Stripe checks your identity document and selfie. Nothing is charged at this step.
+          </p>
+        </div>
+      ) : null}
 
       {verified ? (
-        <div className="mt-5 rounded-lg border border-border bg-raised p-5">
+        <div className="rounded-lg border border-border bg-raised p-5 text-left">
           <p className="text-body font-medium text-heading">
             Your identity is verified on this account.
           </p>
@@ -95,9 +114,12 @@ export function Step2Kyc({
       ) : null}
 
       {failed ? (
-        <div className="mt-5 rounded-lg border border-border bg-raised p-5">
-          <p className="text-body font-medium text-heading">
-            We couldn’t complete your identity check today.
+        <div
+          className="rounded-lg border border-status-pending/40 bg-status-pending/10 p-5 text-left"
+          aria-live="polite"
+        >
+          <p className="text-body font-medium text-status-pending">
+            We couldn’t verify your identity today.
           </p>
           <p className="mt-2 text-body-small font-light leading-body text-ink">
             No payment has been taken.
@@ -105,13 +127,19 @@ export function Step2Kyc({
           <p className="mt-2 text-body-small font-light leading-body text-ink">
             {failureNotified
               ? 'Evolution Stables has been notified and will review what happened.'
-              : 'Evolution Stables could not record the notification yet. Please return to the Marketplace and contact support.'}
+              : 'Evolution Stables could not record the notification yet. Please contact support.'}
           </p>
+          <a
+            href={SUPPORT_HREF}
+            className="label-action mt-4 inline-flex min-h-11 items-center text-status-pending transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          >
+            Contact support
+          </a>
         </div>
       ) : null}
 
       {handoff ? (
-        <div className="mt-5 rounded-lg border border-border bg-raised p-5">
+        <div className="rounded-lg border border-border bg-raised p-5 text-left">
           <p className="label-eyebrow text-muted-foreground">Stripe Identity session</p>
           <p className="mt-2 text-body-small font-light leading-body text-ink">
             Open this session on the device you want to verify with. Copy the link to your phone, or
@@ -137,7 +165,7 @@ export function Step2Kyc({
       ) : null}
 
       {!verified && !failed && !handoff && pending ? (
-        <div className="mt-5 rounded-lg border border-border bg-raised p-5">
+        <div className="rounded-lg border border-border bg-raised p-5 text-left">
           <p className="text-body font-medium text-heading">Verification is in progress.</p>
           <p className="mt-2 text-body-small font-light leading-body text-ink">
             Check the retained Stripe session to continue where you left off.
@@ -146,7 +174,7 @@ export function Step2Kyc({
       ) : null}
 
       {!verified && !failed && !handoff && !pending ? (
-        <div className="mt-5 rounded-lg border border-border bg-raised p-5">
+        <div className="rounded-lg border border-border bg-raised p-5 text-left">
           <p className="text-body font-medium text-heading">Ready when you are.</p>
           <p className="mt-2 text-body-small font-light leading-body text-ink">
             Nothing leaves this page until you start. Identity is confirmed once.
@@ -157,13 +185,13 @@ export function Step2Kyc({
       {documentsMessage !== null ? (
         <div
           role="alert"
-          className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3"
+          className="rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3 text-left"
         >
           <p className="text-body-small font-medium text-destructive">{documentsMessage}</p>
         </div>
       ) : null}
 
-      <p className="mt-4 text-micro font-light leading-body text-muted-foreground">
+      <p className="text-micro font-light leading-body text-muted-foreground">
         Encrypted and handled under the NZ Privacy Act 2020.
       </p>
     </section>

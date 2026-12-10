@@ -300,7 +300,7 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
     expect(journey).not.toContain('function IdentityGate')
     expect(step3).toContain('export function Step2Kyc')
     expect(step3).toContain('Open Stripe Identity')
-    expect(step3).toContain('StatusBadge')
+    expect(step3).not.toContain('StatusBadge')
     // One action per state, and it lives in the journey's sticky footer.
     expect(journey).toContain("label: 'Start identity verification'")
     expect(journey).toContain("label: 'Check status'")
@@ -325,7 +325,7 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
     expect(step3).not.toContain('An operator resolves this manually')
     expect(step3).toContain('Evolution Stables has been notified')
     expect(journey).toContain("label: 'Return to Marketplace'")
-    expect(journey).toContain('href: `/marketplace/${preview.horse.slug}`')
+    expect(journey).toContain("href: '/marketplace'")
     expect(journey).toContain('horseLegalName: preview.horse.legalName')
     expect(journey).toContain('stake: quote.stake')
   })
@@ -453,7 +453,7 @@ describe('Sprint 12 Block 1 — shared content width', () => {
   const design = read('DESIGN.md')
 
   it('centres Steps 2, the Step 3 list, Step 4 and Step 5 at 360px', () => {
-    expect(step2).toContain('mx-auto w-full max-w-[360px]')
+    expect(step2).toContain('max-w-[360px]')
     expect(step3).toContain("documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[360px]'")
     expect(step4).toContain('max-w-[360px]')
     expect(step5).toContain('max-w-[360px]')

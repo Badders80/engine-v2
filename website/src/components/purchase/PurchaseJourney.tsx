@@ -1230,7 +1230,7 @@ export function PurchaseJourney({
         return {
           label: 'Return to Marketplace',
           onClick: null,
-          href: `/marketplace/${preview.horse.slug}`,
+          href: '/marketplace',
           disabled: false,
         }
       }
@@ -1375,7 +1375,11 @@ export function PurchaseJourney({
         </button>
         .
       </p>
-    ) : stage === 'confirm' ? null : (
+    ) : stage === 'confirm' ? null : stage === 'kyc' ? (
+      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+        Identity verification is handled by Stripe. No payment is taken at this step.
+      </p>
+    ) : (
       <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
         {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}
         Your acceptance is recorded before payment.

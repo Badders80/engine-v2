@@ -214,7 +214,7 @@ export function Step3Documents({
 
   return (
     <section
-      className={`flex min-h-full flex-col gap-4 ${documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[360px]'}`}
+      className={`flex ${documentOpen ? 'min-h-0 flex-1' : 'min-h-full'} flex-col gap-4 ${documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[416px]'}`}
       aria-labelledby="investor-pack-heading"
     >
       {!documentOpen ? (

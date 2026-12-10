@@ -211,5 +211,7 @@ describe('Sprint 12 Slice 12E document flow', () => {
     expect(source).toContain("setOpenDocument(null)")
     expect(journey).toContain('documentPaneOpen')
     expect(journey).toContain('overflow-hidden')
+    expect(journey).toContain('flex min-h-0 flex-1 flex-col transition duration-step')
+    expect(source).toContain("documentOpen ? 'min-h-0 flex-1' : 'min-h-full'")
   })
 })

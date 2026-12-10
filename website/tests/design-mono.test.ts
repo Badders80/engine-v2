@@ -20,8 +20,8 @@ describe('Sprint 12 design authority and mono boundary', () => {
     expect(designLower).toContain('tables are the only numeric exception')
   })
 
-  it('records the shared 360px width and sans step counter', () => {
-    expect(design).toContain('max-w-[360px]')
+  it('records the shared 416px width and sans step counter', () => {
+    expect(design).toContain('max-w-[416px]')
     expect(design).not.toContain('max-w-[340px]')
     expect(design).toContain('label-eyebrow` eyebrow (`STEP X OF 5 · ...`)')
   })

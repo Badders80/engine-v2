@@ -57,7 +57,7 @@ export function Step4Checkout({
 
   return (
     <section
-      className="mx-auto flex min-h-full w-full max-w-[360px] flex-col justify-center gap-4"
+      className="mx-auto flex min-h-full w-full max-w-[416px] flex-col justify-center gap-4"
       aria-labelledby="payment-heading"
     >
       <div className="text-center">

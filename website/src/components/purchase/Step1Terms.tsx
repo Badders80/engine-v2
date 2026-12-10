@@ -67,7 +67,7 @@ export function Step1Terms({
   }
 
   return (
-    <section aria-labelledby="investment-terms-heading">
+    <section className="mx-auto w-full max-w-[416px]" aria-labelledby="investment-terms-heading">
       <h2 id="investment-terms-heading" className="sr-only">
         Investment terms for {offer.horseName}
       </h2>

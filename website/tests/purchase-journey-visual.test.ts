@@ -101,7 +101,9 @@ describe('purchase journey 09A foundation contract', () => {
     // The footer is pinned by the sheet, not by a sticky offset inside a
     // scrolling page.
     expect(journey).not.toContain('sticky bottom-0')
-    expect(journey).toContain('flex-1 min-h-0 overflow-y-auto')
+    expect(journey).toContain('flex min-h-0 flex-1 flex-col')
+    expect(journey).toContain('overflow-y-auto')
+    expect(journey).toContain('data-purchase-stage-stack')
     expect(journey).toContain('duration-step')
   })
 
@@ -194,7 +196,8 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(modal).not.toContain('overflow-y-auto')
     expect(journey).toContain('data-purchase-pane=""')
     expect(journey).toContain('data-purchase-footer=""')
-    expect(journey).toContain('flex-1 min-h-0 overflow-y-auto')
+    expect(journey).toContain('flex min-h-0 flex-1 flex-col')
+    expect(journey).toContain('overflow-y-auto')
     expect(journey).toContain('shrink-0 border-t border-border bg-surface/95')
   })
 
@@ -453,18 +456,19 @@ describe('Sprint 12 Block 1 — shared content width', () => {
   const step5 = read('src/components/purchase/Step5Confirm.tsx')
   const design = read('DESIGN.md')
 
-  it('centres Steps 2, the Step 3 list, Step 4 and Step 5 at 360px', () => {
-    expect(step2).toContain('max-w-[360px]')
-    expect(step3).toContain("documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[360px]'")
-    expect(step4).toContain('max-w-[360px]')
-    expect(step5).toContain('max-w-[360px]')
+  it('centres Steps 1–5 on the shared 416px column', () => {
+    expect(step2).toContain('max-w-[416px]')
+    expect(step3).toContain("documentOpen ? 'min-h-0 flex-1' : 'min-h-full'")
+    expect(step3).toContain("documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[416px]'")
+    expect(step4).toContain('max-w-[416px]')
+    expect(step5).toContain('max-w-[416px]')
     expect(design).not.toContain('max-w-[340px]')
   })
 
   it('keeps the open legal reader full-pane and the Step 1 grid full width', () => {
     expect(step3).toContain('w-full max-w-none')
-    expect(step3).not.toContain('max-w-[360px] max-h-[55dvh]')
+    expect(step3).not.toContain('max-w-[416px] max-h-[55dvh]')
     expect(read('src/components/purchase/Step1Terms.tsx')).toContain('sm:grid-cols-2')
-    expect(read('src/components/purchase/Step1Terms.tsx')).not.toContain('max-w-[360px]')
+    expect(read('src/components/purchase/Step1Terms.tsx')).toContain('max-w-[416px]')
   })
 })

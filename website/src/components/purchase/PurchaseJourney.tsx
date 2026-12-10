@@ -1434,11 +1434,9 @@ export function PurchaseJourney({
       <div
         data-purchase-pane=""
         data-document-open={documentPaneOpen ? 'true' : undefined}
-        className={
-          documentPaneOpen
-            ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6'
-            : 'flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6'
-        }
+        className={`flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6 ${
+          documentPaneOpen ? 'overflow-hidden' : 'overflow-y-auto'
+        }`}
       >
         {previewMode ? (
           <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
@@ -1508,11 +1506,7 @@ export function PurchaseJourney({
         ) : (
           <div
             key={stage}
-            className={
-              stage === 'confirm'
-                ? 'flex min-h-full flex-col transition duration-step starting:opacity-0'
-                : 'transition duration-step starting:opacity-0'
-            }
+            className="flex min-h-0 flex-1 flex-col transition duration-step starting:opacity-0"
           >
             {stage === 'terms' ? (
               <Step1Terms
@@ -1527,7 +1521,7 @@ export function PurchaseJourney({
             ) : null}
 
             {(stage === 'accept' || stage === 'kyc') ? (
-              <div className={stage === 'accept' ? 'flex min-h-full flex-col' : 'space-y-6'}>
+              <div data-purchase-stage-stack="" className="flex min-h-0 flex-1 flex-col">
                 {stage === 'accept' ? (
                   nameReady ? (
                     documentsState === 'ready' && documents !== null ? (

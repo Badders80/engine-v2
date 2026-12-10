@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { takePrewarmedPurchaseQuote, type PurchaseQuote } from '../../lib/purchaseQuote'
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
+  MULAN_PURCHASE_DOCUMENTS,
   PURCHASE_STAGES,
   buildStakeLadder,
   formatMoney,
@@ -76,7 +77,7 @@ class EngineApiErrorWithStatus extends Error {
 
 type CompiledDocs = {
   stake: number
-  quote: ServerQuote
+  quote?: ServerQuote
   pack: { pds: { markdown: string; hash: string }; sa: { markdown: string; hash: string }; version: string }
   declarations: readonly string[]
 }
@@ -583,7 +584,9 @@ export function PurchaseJourney({
   const nameReady = previewMode || (signedIn && account !== null && nameBlockReason === null)
 
   // KYC is the legal-name authority for the contract and signature.
-  const confirmedFullName = account?.kycVerifiedName ?? ''
+  const confirmedFullName = previewMode
+    ? 'ALEXANDER BADDELEY'
+    : account?.kycVerifiedName ?? ''
   const signatureReady = confirmedFullName.trim() !== ''
 
   // — Slice B: the engine is the only price authority. The fixture ladder is
@@ -980,8 +983,17 @@ export function PurchaseJourney({
   const [saRead, setSaRead] = useState(false)
   const [saAccepted, setSaAccepted] = useState(false)
   const [declarationsAccepted, setDeclarationsAccepted] = useState<string[]>([])
-  const [documents, setDocuments] = useState<CompiledDocs | null>(null)
-  const [documentsState, setDocumentsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const previewDocuments: CompiledDocs | null = previewMode
+    ? {
+        stake: preview.quotes[selectedIndex].stake,
+        pack: MULAN_PURCHASE_DOCUMENTS.pack,
+        declarations: MULAN_PURCHASE_DOCUMENTS.declarations,
+      }
+    : null
+  const [documents, setDocuments] = useState<CompiledDocs | null>(previewDocuments)
+  const [documentsState, setDocumentsState] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    previewMode ? 'ready' : 'idle',
+  )
   const [documentsMessage, setDocumentsMessage] = useState<string | null>(null)
   const documentsRequestSeq = useRef(0)
 
@@ -1111,7 +1123,9 @@ export function PurchaseJourney({
 
   // Reset documents when the stake changes away from the compiled one.
   useEffect(() => {
-    const stake = quoteState.quote?.stake
+    const stake = previewMode
+      ? preview.quotes[selectedIndex]?.stake
+      : quoteState.quote?.stake
     if (stake === undefined) {
       setDocuments(null)
       documentsLoadRef.current = ''
@@ -1129,7 +1143,7 @@ export function PurchaseJourney({
       setDeclarationsAccepted([])
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteState.quote])
+  }, [preview.quotes, previewMode, quoteState.quote, selectedIndex])
 
   const serverQuote = quoteState.quote
   const stakeQuote: StakeQuote | null = previewMode
@@ -1362,7 +1376,7 @@ export function PurchaseJourney({
 
   const finePrint =
     stage === 'terms' ? (
-      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         For full investment details, see{' '}
         <button
           type="button"
@@ -1382,11 +1396,11 @@ export function PurchaseJourney({
         .
       </p>
     ) : stage === 'confirm' ? null : stage === 'kyc' ? (
-      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         Identity verification is handled by Stripe. No payment is taken at this step.
       </p>
     ) : (
-      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}
         Your acceptance is recorded before payment.
       </p>

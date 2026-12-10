@@ -268,7 +268,8 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
 
   it('signs name-bound from the KYC-verified legal name', () => {
     expect(journey).not.toContain('Type your full legal name to sign')
-    expect(journey).toContain("const confirmedFullName = account?.kycVerifiedName ?? ''")
+    expect(journey).toContain('const confirmedFullName = previewMode')
+    expect(journey).toContain(": account?.kycVerifiedName ?? ''")
     expect(journey).toContain('typedSignature: confirmedFullName')
     expect(step3Docs).toContain('Legal name from identity · {legalName}')
   })

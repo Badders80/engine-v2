@@ -258,8 +258,11 @@ export function Step3Documents({
                   <span className="block text-body font-medium text-heading group-hover:text-hover">
                     Product Disclosure Statement
                   </span>
-                  <span className="mt-1 block label-spec text-muted-foreground">
-                    Version {pack.version} · Read to the end to accept
+                  <span className="mt-1 block">
+                    <span className="label-spec text-muted-foreground">Version {pack.version}</span>
+                    <span className="text-micro font-light leading-body text-muted-foreground">
+                      {' · '}Read to the end to accept
+                    </span>
                   </span>
                 </span>
                 <span className="flex items-center gap-3">
@@ -288,9 +291,13 @@ export function Step3Documents({
                   <span className={`block text-body font-medium text-heading ${saLocked ? '' : 'group-hover:text-hover'}`}>
                     Syndicate Agreement
                   </span>
-                  <span className="mt-1 block label-spec text-muted-foreground">
-                    Version {pack.version}
-                    {saLocked ? ' · Locked until the PDS is read and accepted' : ' · Read to the end to accept'}
+                  <span className="mt-1 block">
+                    <span className="label-spec text-muted-foreground">Version {pack.version}</span>
+                    <span className="text-micro font-light leading-body text-muted-foreground">
+                      {saLocked
+                        ? ' · Locked until the PDS is read and accepted'
+                        : ' · Read to the end to accept'}
+                    </span>
                   </span>
                 </span>
                 <span className="flex items-center gap-3">

@@ -65,4 +65,12 @@ describe('Sprint 12 design authority and mono boundary', () => {
     expect(step5).toContain('font-mono text-body font-medium break-all text-heading')
     expect(step5).toContain('Session {sessionId}')
   })
+
+
+  it('keeps Step 3 version metadata mono while instructions use the UI face', () => {
+    const step3 = source('components/purchase/Step3Documents.tsx')
+    expect(step3).toContain('<span className="label-spec text-muted-foreground">Version {pack.version}</span>')
+    expect(step3).not.toMatch(/label-spec[^<]*Read to the end to accept/)
+    expect(step3).toContain('Read to the end to accept')
+  })
 })

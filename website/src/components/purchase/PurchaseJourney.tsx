@@ -503,6 +503,7 @@ export function PurchaseJourney({
   })
   const [account, setAccount] = useState(accountSummary)
   const [identityConfirmed, setIdentityConfirmed] = useState(false)
+  const [documentPaneOpen, setDocumentPaneOpen] = useState(false)
   const [sessionId] = useState<string | null>(initialSessionId ?? null)
 
   useEffect(() => {
@@ -1165,6 +1166,11 @@ export function PurchaseJourney({
   const quoteUnavailable = isLiveFlow && (!stakeQuote || !resolvedOffer) && !previewMode
   const quoteFailed = quoteUnavailable && quoteState.status === 'error' && quoteState.message !== null
   const stage = currentStage(view)
+
+  useEffect(() => {
+    if (stage !== 'accept') setDocumentPaneOpen(false)
+  }, [stage])
+
   const kycState: PurchaseKycState = previewMode
     ? currentKyc(view)
     : (() => {
@@ -1411,7 +1417,15 @@ export function PurchaseJourney({
         closeHref={closeHref}
       />
 
-      <div data-purchase-pane="" className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6">
+      <div
+        data-purchase-pane=""
+        data-document-open={documentPaneOpen ? 'true' : undefined}
+        className={
+          documentPaneOpen
+            ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6'
+            : 'flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6'
+        }
+      >
         {previewMode ? (
           <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
             <label htmlFor="preview-state" className="label-eyebrow text-muted-foreground">
@@ -1512,6 +1526,7 @@ export function PurchaseJourney({
                         onSaRead={setSaRead}
                         onSaAccepted={setSaAccepted}
                         onToggleDeclaration={toggleDeclaration}
+                        onDocumentOpenChange={setDocumentPaneOpen}
                         legalName={confirmedFullName}
                       />
                     ) : (

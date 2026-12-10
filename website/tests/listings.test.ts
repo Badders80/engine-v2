@@ -46,6 +46,9 @@ const PURCHASE_SHEET_STATUS_USES: Record<string, string[]> = {
     'bg-status-pending/10',
     'text-status-pending',
   ],
+  [join(SRC, 'components', 'purchase', 'Step3Documents.tsx')]: [
+    'text-status-active',
+  ],
   [join(SRC, 'components', 'purchase', 'Step4Checkout.tsx')]: [
     'border-status-pending/40',
     'text-status-pending',

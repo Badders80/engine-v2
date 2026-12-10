@@ -28,6 +28,7 @@ export type Step3DocumentsProps = {
   onSaRead: (value: boolean) => void
   onSaAccepted: (value: boolean) => void
   onToggleDeclaration: (declaration: string) => void
+  onDocumentOpenChange?: (open: boolean) => void
   legalName: string
 }
 
@@ -40,12 +41,14 @@ export function LegalReader({
   label,
   read,
   onRead,
+  scrollRootRef,
 }: {
   markdown: string
   hash: string
   label: string
   read: boolean
   onRead: (value: boolean) => void
+  scrollRootRef?: React.RefObject<HTMLDivElement | null>
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const previousHashRef = useRef(hash)
@@ -60,9 +63,9 @@ export function LegalReader({
   }, [hash, onRead])
 
   useEffect(() => {
-    const element = containerRef.current
-    if (element === null) return
-    const scroller: HTMLDivElement = element
+    const candidate = scrollRootRef?.current ?? containerRef.current
+    if (candidate === null) return
+    const scroller: HTMLDivElement = candidate
 
     function unlock() {
       setReachedEnd(true)
@@ -90,7 +93,7 @@ export function LegalReader({
     )
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [markdown, onRead])
+  }, [markdown, onRead, scrollRootRef])
 
   return (
     <div
@@ -99,7 +102,7 @@ export function LegalReader({
       role="region"
       aria-label={`${label} document`}
       aria-describedby={statusId}
-      className="legal-doc mt-3 min-h-[22rem] max-h-[55dvh] flex-1 overflow-y-auto rounded-sm border border-legal-border bg-legal-surface p-5 text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+      className="legal-doc rounded-sm border border-legal-border bg-legal-surface p-5 text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
     >
       <div className="border-b border-legal-border pb-3">
         <p className="text-body font-medium text-legal-ink">{label}</p>
@@ -127,8 +130,8 @@ export function LegalReader({
 /**
  * Step 3 — the Investor Pack.
  *
- * PDS and SA are native disclosure rows. Only the active panel is mounted, so
- * collapsed document controls can never remain in the keyboard tab order.
+ * The list owns the pane. Opening a document replaces that list with one
+ * panel-owned scroller containing the paper, declarations and acceptance.
  */
 export function Step3Documents({
   horse,
@@ -146,11 +149,45 @@ export function Step3Documents({
   onSaRead,
   onSaAccepted,
   onToggleDeclaration,
+  onDocumentOpenChange,
   legalName,
 }: Step3DocumentsProps) {
   const [openDocument, setOpenDocument] = useState<'pds' | 'sa' | null>(null)
+  const [pdsShimmer, setPdsShimmer] = useState(true)
+  const [saShimmer, setSaShimmer] = useState(false)
+  const previousSaLocked = useRef(true)
+  const scrollerRef = useRef<HTMLDivElement>(null)
   const saLocked = !(pdsRead && pdsAccepted)
   const documentOpen = openDocument !== null
+  const pdsComplete = pdsRead && pdsAccepted
+  const saComplete =
+    saRead &&
+    saAccepted &&
+    declarations.length > 0 &&
+    declarations.every((declaration) => declarationsAccepted.includes(declaration))
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPdsShimmer(false), 2100)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    if (previousSaLocked.current && !saLocked) {
+      setSaShimmer(true)
+      const timer = window.setTimeout(() => setSaShimmer(false), 2100)
+      previousSaLocked.current = false
+      return () => window.clearTimeout(timer)
+    }
+    previousSaLocked.current = saLocked
+  }, [saLocked])
+
+  useEffect(() => {
+    onDocumentOpenChange?.(documentOpen)
+  }, [documentOpen, onDocumentOpenChange])
+
+  useEffect(() => {
+    if (openDocument === 'sa' && saComplete) setOpenDocument(null)
+  }, [openDocument, saComplete])
 
   function acceptPds(value: boolean) {
     onPdsAccepted(value)
@@ -163,117 +200,148 @@ export function Step3Documents({
     setOpenDocument((current) => (current === document ? null : document))
   }
 
+  function reviewLabel(complete: boolean, locked: boolean) {
+    if (complete) return 'Complete'
+    if (locked) return 'Locked'
+    return 'Review'
+  }
+
+  function reviewClass(complete: boolean, locked: boolean, shimmer: boolean) {
+    if (complete) return 'label-action text-status-active'
+    if (locked) return 'label-action text-muted-foreground'
+    return `label-action text-gold ${shimmer ? 'document-review-shimmer' : ''}`
+  }
+
   return (
     <section
       className={`flex min-h-full flex-col gap-4 ${documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[360px]'}`}
       aria-labelledby="investor-pack-heading"
     >
-      <div>
-        <h2 id="investor-pack-heading" className="text-card-heading font-light leading-heading text-heading">
-          Review your Investor Pack
-        </h2>
-        <p className="mt-2 text-body-small font-light leading-body text-ink">
-          The legal pack is tied to your selected stake and the published offer. Read both documents,
-          accept the declarations, and your acceptance is recorded before payment.
-        </p>
-      </div>
-
-      <p className="text-micro font-light leading-body text-muted-foreground">
-        Legal name from identity · {legalName}
-      </p>
-
       {!documentOpen ? (
-        <div className="rounded-lg border border-border bg-raised p-5">
-          <p className="label-eyebrow text-muted-foreground">The asset</p>
-          <p className="mt-2 text-body font-medium text-heading">{horse.legalName}</p>
-          <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
-            Barn name {horse.barnName}
-            {horse.trainer ? ` · ${horse.trainer}` : ''} · Campaign ends {campaignEnd}
-          </p>
-          <p className="mt-3 text-body-small font-light leading-body text-ink">
-            You are acquiring a {investorSplit}% share of the stakes won from this leasehold interest.
-          </p>
-        </div>
-      ) : null}
+        <>
+          <div>
+            <h2 id="investor-pack-heading" className="text-card-heading font-light leading-heading text-heading">
+              Review your Investor Pack
+            </h2>
+            <p className="mt-2 text-body-small font-light leading-body text-ink">
+              The legal pack is tied to your selected stake and the published offer. Read both documents,
+              accept the declarations, and your acceptance is recorded before payment.
+            </p>
+          </div>
 
-      <div className="flex min-h-0 flex-1 flex-col border-t border-border">
-        <div className="border-b border-border">
-          <button
-            type="button"
-            onClick={() => toggleDocument('pds')}
-            aria-expanded={openDocument === 'pds'}
-            aria-controls="pds-panel"
-            className="flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-          >
-            <span>
-              <span className="block text-body font-medium text-heading">Product Disclosure Statement</span>
-              <span className="mt-1 block label-spec text-muted-foreground">
-                Version {pack.version} · Read to the end to accept
-              </span>
-            </span>
-            <span className="label-action text-gold">{openDocument === 'pds' ? 'Close' : 'Review'}</span>
-          </button>
-          {openDocument === 'pds' ? (
-            <div id="pds-panel" className="flex min-h-0 flex-1 flex-col pb-4">
-              <LegalReader
-                markdown={pack.pds.markdown}
-                hash={pack.pds.hash}
-                label="Product Disclosure Statement"
-                read={pdsRead}
-                onRead={onPdsRead}
-              />
-              <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={pdsAccepted}
-                  disabled={!pdsRead}
-                  onChange={(event) => acceptPds(event.target.checked)}
-                  aria-describedby={`pds-read-state`}
-                  className={CHECKBOX_CLASS}
-                />
-                <span className="text-body-small font-light leading-body text-ink">
-                  I, {legalName}, agree to be bound by this document.
+          <p className="text-micro font-light leading-body text-muted-foreground">
+            Legal name from identity · {legalName}
+          </p>
+
+          <div className="rounded-lg border border-border bg-raised p-5">
+            <p className="label-eyebrow text-muted-foreground">The asset</p>
+            <p className="mt-2 text-body font-medium text-heading">{horse.legalName}</p>
+            <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
+              Barn name {horse.barnName}
+              {horse.trainer ? ` · ${horse.trainer}` : ''} · Campaign ends {campaignEnd}
+            </p>
+            <p className="mt-3 text-body-small font-light leading-body text-ink">
+              You are acquiring a {investorSplit}% share of the stakes won from this leasehold interest.
+            </p>
+          </div>
+
+          <div className="flex flex-col border-t border-border">
+            <div className="border-b border-border">
+              <button
+                type="button"
+                onClick={() => toggleDocument('pds')}
+                aria-expanded={false}
+                aria-controls="pds-panel"
+                className="group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left transition-colors duration-hover hover:bg-raised focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+              >
+                <span>
+                  <span className="block text-body font-medium text-heading group-hover:text-hover">
+                    Product Disclosure Statement
+                  </span>
+                  <span className="mt-1 block label-spec text-muted-foreground">
+                    Version {pack.version} · Read to the end to accept
+                  </span>
                 </span>
-              </label>
-              <p id="pds-read-state" className="sr-only">
-                {pdsRead
-                  ? 'You have reached the end of this document.'
-                  : 'Scroll to the end of this document to enable acceptance.'}
-              </p>
+                <span className="flex items-center gap-3">
+                  <span className={reviewClass(pdsComplete, false, pdsShimmer)}>
+                    {reviewLabel(pdsComplete, false)}
+                  </span>
+                  <span aria-hidden="true" className="text-body-small text-muted-foreground transition-transform duration-hover group-hover:translate-x-0.5">
+                    →
+                  </span>
+                </span>
+              </button>
             </div>
-          ) : null}
-        </div>
 
-        <div className="border-b border-border">
-          <button
-            type="button"
-            onClick={() => toggleDocument('sa')}
-            disabled={saLocked}
-            aria-expanded={openDocument === 'sa'}
-            aria-controls="sa-panel"
-            className="flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <span>
-              <span className="block text-body font-medium text-heading">Syndicate Agreement</span>
-              <span className="mt-1 block label-spec text-muted-foreground">
-                Version {pack.version}
-                {saLocked ? ' · Locked until the PDS is read and accepted' : ' · Read to the end to accept'}
-              </span>
+            <div className="border-b border-border">
+              <button
+                type="button"
+                onClick={() => toggleDocument('sa')}
+                disabled={saLocked}
+                aria-expanded={false}
+                aria-controls="sa-panel"
+                className={`group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left transition-colors duration-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45 ${
+                  saLocked ? '' : 'hover:bg-raised focus-visible:bg-raised'
+                }`}
+              >
+                <span>
+                  <span className={`block text-body font-medium text-heading ${saLocked ? '' : 'group-hover:text-hover'}`}>
+                    Syndicate Agreement
+                  </span>
+                  <span className="mt-1 block label-spec text-muted-foreground">
+                    Version {pack.version}
+                    {saLocked ? ' · Locked until the PDS is read and accepted' : ' · Read to the end to accept'}
+                  </span>
+                </span>
+                <span className="flex items-center gap-3">
+                  <span className={reviewClass(saComplete, saLocked, saShimmer)}>
+                    {reviewLabel(saComplete, saLocked)}
+                  </span>
+                  {saLocked ? null : (
+                    <span aria-hidden="true" className="text-body-small text-muted-foreground transition-transform duration-hover group-hover:translate-x-0.5">
+                      →
+                    </span>
+                  )}
+                </span>
+              </button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col" data-purchase-document-open="true">
+          <div className="flex min-h-12 shrink-0 items-center justify-between gap-4 border-b border-border">
+            <span className="text-body font-medium text-heading">
+              {openDocument === 'pds' ? 'Product Disclosure Statement' : 'Syndicate Agreement'}
             </span>
-            <span className="label-action text-gold">{openDocument === 'sa' ? 'Close' : 'Review'}</span>
-          </button>
-          {openDocument === 'sa' ? (
-            <div id="sa-panel" className="flex min-h-0 flex-1 flex-col pb-4">
-              <LegalReader
-                markdown={pack.sa.markdown}
-                hash={pack.sa.hash}
-                label="Syndicate Agreement"
-                read={saRead}
-                onRead={onSaRead}
-              />
+            <button
+              type="button"
+              onClick={() => setOpenDocument(null)}
+              className="label-action min-h-11 text-gold transition-colors duration-hover hover:text-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            >
+              Close
+            </button>
+          </div>
 
-              <div className="mt-4 rounded-sm border border-legal-border bg-legal-surface-alt p-4">
-                <p className="label-eyebrow text-legal-ink">Statutory declarations</p>
+          <div
+            ref={scrollerRef}
+            data-testid="legal-panel-scroller"
+            tabIndex={0}
+            role="region"
+            aria-label={`${openDocument === 'pds' ? 'Product Disclosure Statement' : 'Syndicate Agreement'} document and acceptance`}
+            className="min-h-0 flex-1 overflow-y-auto px-1 pb-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          >
+            <LegalReader
+              markdown={openDocument === 'pds' ? pack.pds.markdown : pack.sa.markdown}
+              hash={openDocument === 'pds' ? pack.pds.hash : pack.sa.hash}
+              label={openDocument === 'pds' ? 'Product Disclosure Statement' : 'Syndicate Agreement'}
+              read={openDocument === 'pds' ? pdsRead : saRead}
+              onRead={openDocument === 'pds' ? onPdsRead : onSaRead}
+              scrollRootRef={scrollerRef}
+            />
+
+            {openDocument === 'sa' ? (
+              <div className="mt-4 rounded-md border border-border bg-raised p-4">
+                <p className="label-eyebrow text-muted-foreground">Statutory declarations</p>
                 <div className="mt-2 space-y-1">
                   {declarations.map((declaration) => (
                     <label
@@ -287,36 +355,38 @@ export function Step3Documents({
                         onChange={() => onToggleDeclaration(declaration)}
                         className={CHECKBOX_CLASS}
                       />
-                      <span className="text-body-small font-light leading-body text-legal-ink">
+                      <span className="text-body-small font-light leading-body text-ink">
                         {declaration}
                       </span>
                     </label>
                   ))}
                 </div>
               </div>
+            ) : null}
 
-              <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={saAccepted}
-                  disabled={!saRead}
-                  onChange={(event) => onSaAccepted(event.target.checked)}
-                  aria-describedby={`sa-read-state`}
-                  className={CHECKBOX_CLASS}
-                />
-                <span className="text-body-small font-light leading-body text-ink">
-                  I, {legalName}, agree to be bound by this document.
-                </span>
-              </label>
-              <p id="sa-read-state" className="sr-only">
-                {saRead
-                  ? 'You have reached the end of this document.'
-                  : 'Scroll to the end of this document to enable acceptance.'}
-              </p>
-            </div>
-          ) : null}
+            <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={openDocument === 'pds' ? pdsAccepted : saAccepted}
+                disabled={openDocument === 'pds' ? !pdsRead : !saRead}
+                onChange={(event) =>
+                  openDocument === 'pds' ? acceptPds(event.target.checked) : onSaAccepted(event.target.checked)
+                }
+                aria-describedby={`${openDocument}-read-state`}
+                className={CHECKBOX_CLASS}
+              />
+              <span className="text-body-small font-light leading-body text-ink">
+                I, {legalName}, agree to be bound by this document.
+              </span>
+            </label>
+            <p id={`${openDocument}-read-state`} className="sr-only">
+              {(openDocument === 'pds' ? pdsRead : saRead)
+                ? 'You have reached the end of this document.'
+                : 'Scroll to the end of this document to enable acceptance.'}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   )
 }

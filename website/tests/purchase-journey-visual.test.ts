@@ -253,7 +253,7 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
     expect(step3Docs).toContain('saLocked')
     expect(step3Docs).toContain('Locked until the PDS is read and accepted')
     expect(step3Docs).toContain('disabled={saLocked}')
-    expect(step3Docs).toContain('disabled={!pdsRead}')
+    expect(step3Docs).toContain("disabled={openDocument === 'pds' ? !pdsRead : !saRead}")
   })
 
   it('renders the compiled declarations individually inside the SA', () => {

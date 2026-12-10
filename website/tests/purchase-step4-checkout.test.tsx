@@ -67,6 +67,8 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).toContain('You can try again, or contact Evolution Stables for help.')
     expect(html).toContain('Contact Evolution Stables')
     expect(html).toContain('Return to Marketplace')
+    expect(html).toContain('href="/marketplace"')
+    expect(html).not.toContain('href="/marketplace/mulan-the-brave"')
     expect(html).toContain('status-pending')
     expect(html).not.toContain('text-destructive')
   })

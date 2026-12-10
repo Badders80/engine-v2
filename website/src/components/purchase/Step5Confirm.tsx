@@ -40,14 +40,14 @@ export type Step5ConfirmProps = {
   horseSlug: string
 }
 
-export function Step5CompletionActions({ horseSlug }: { horseSlug: string }) {
+export function Step5CompletionActions() {
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Link href={`/marketplace/${horseSlug}`} className={`${SECONDARY_CLASS} w-full`}>
-        Back to horse
-      </Link>
       <Link href="/mystable" className={`${ACTION_CLASS} w-full`}>
         View MyStable
+      </Link>
+      <Link href="/marketplace" className={`${SECONDARY_CLASS} w-full`}>
+        Return to Marketplace
       </Link>
     </div>
   )

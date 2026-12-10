@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import React from 'react'
 
 import {
@@ -100,12 +101,12 @@ export function Step4Checkout({
             <a href={support} className={SECONDARY_CLASS}>
               Contact Evolution Stables
             </a>
-            <a
-              href={`/marketplace/${offer.slug}`}
+            <Link
+              href="/marketplace"
               className="inline-flex min-h-11 items-center justify-center text-body-small font-light text-ink underline underline-offset-2 transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
               Return to Marketplace
-            </a>
+            </Link>
           </div>
         </div>
       ) : null}

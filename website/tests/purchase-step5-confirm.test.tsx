@@ -48,15 +48,18 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     expect(html).toContain('<details')
     expect(html).not.toContain('View MyStable')
     expect(html).not.toContain('Back to horse')
+    expect(html).not.toContain('Return to Marketplace')
   })
 
   it('renders the ranked completion exits separately for the pinned footer', () => {
     const html = renderToStaticMarkup(
-      createElement(Step5CompletionActions, { horseSlug: 'mulan-the-brave' }),
+      createElement(Step5CompletionActions, {}),
     )
     expect(html).toContain('View MyStable')
-    expect(html).toContain('Back to horse')
-    expect(html.indexOf('Back to horse')).toBeLessThan(html.indexOf('View MyStable'))
+    expect(html).toContain('Return to Marketplace')
+    expect(html).toContain('href="/marketplace"')
+    expect(html).not.toContain('Back to horse')
+    expect(html.indexOf('View MyStable')).toBeLessThan(html.indexOf('Return to Marketplace'))
   })
 
   it('never offers MyStable while pending or in exception', () => {
@@ -78,7 +81,9 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     expect(journey).toContain('const completedOwnership =')
     expect(journey).toContain('completedOwnership !== null')
     expect(journey).toContain('sale={completedOwnership}')
-    expect(journey).toContain('<Step5CompletionActions horseSlug={preview.horse.slug} />')
+    expect(journey).toContain("stage === 'confirm'")
+    expect(journey).toContain('flex min-h-full flex-col transition duration-step')
+    expect(journey).toContain('<Step5CompletionActions />')
     expect(journey).toContain("label: 'Refresh status'")
     expect(journey).not.toContain('Check purchase status')
   })

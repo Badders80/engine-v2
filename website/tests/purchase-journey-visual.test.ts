@@ -407,7 +407,7 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
     expect(step5).toContain('export function Step5Confirm')
     expect(step5).toContain('export function Step5CompletionActions')
     expect(step5).toContain('View MyStable')
-    expect(step5).toContain('Back to horse')
+    expect(step5).toContain('Return to Marketplace')
     expect(journey).toContain("label: 'Refresh status'")
     expect(step5).toContain('font-mono')
   })

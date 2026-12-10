@@ -1401,7 +1401,7 @@ export function PurchaseJourney({
 
   const footerSlot =
     completedOwnership !== null ? (
-      <Step5CompletionActions horseSlug={preview.horse.slug} />
+      <Step5CompletionActions />
     ) : null
 
   return (
@@ -1492,7 +1492,14 @@ export function PurchaseJourney({
             )}
           </div>
         ) : (
-          <div key={stage} className="transition duration-step starting:opacity-0">
+          <div
+            key={stage}
+            className={
+              stage === 'confirm'
+                ? 'flex min-h-full flex-col transition duration-step starting:opacity-0'
+                : 'transition duration-step starting:opacity-0'
+            }
+          >
             {stage === 'terms' ? (
               <Step1Terms
                 ladder={ladder}

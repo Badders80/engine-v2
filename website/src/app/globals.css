@@ -241,6 +241,26 @@
            form-field [field, capsule]
    --------------------------------------------------------------------------- */
 
+@keyframes document-review-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+    text-shadow: 0 0 0 transparent;
+  }
+  50% {
+    opacity: 0.72;
+    text-shadow: 0 0 12px color-mix(in srgb, var(--color-gold) 35%, transparent);
+  }
+}
+
+@utility document-review-shimmer {
+  animation-name: document-review-shimmer;
+  animation-duration: var(--duration-shimmer);
+  animation-timing-function: ease-out;
+  animation-iteration-count: 1;
+  animation-fill-mode: none;
+}
+
 /* The "As Featured In" marquee. DESIGN.md's motion block carries no marquee
    duration, so this is a 6a-local constant and is named as such rather than
    dressed up as a token. */

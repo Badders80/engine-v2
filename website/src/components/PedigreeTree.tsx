@@ -54,12 +54,12 @@ function PedigreeNodeCard({
     >
       <div className="flex items-center justify-between gap-1">
         <span
-          className={`inline-flex shrink-0 items-center rounded-sm border px-1 py-0.5 font-mono text-micro uppercase tracking-tag leading-none ${pillClass}`}
+          className={`inline-flex shrink-0 items-center rounded-sm border px-1 py-0.5 label-eyebrow leading-none ${pillClass}`}
         >
           {roleLabel}
         </span>
         {parsed.country ? (
-          <span className="shrink-0 font-mono text-micro leading-none text-muted-foreground">
+          <span className="shrink-0 text-micro font-light leading-none text-muted-foreground">
             [{parsed.country}]
           </span>
         ) : null}
@@ -102,7 +102,7 @@ export function PedigreeTree({
   return (
     <div className="space-y-5">
       <div className="inline-flex flex-wrap items-center gap-3 rounded-pill border border-border bg-surface px-3.5 py-2">
-        <span className="rounded-pill border border-spot-mint/40 bg-spot-mint/10 px-2.5 py-0.5 font-mono text-micro uppercase tracking-tag text-spot-mint">
+        <span className="rounded-pill border border-spot-mint/40 bg-spot-mint/10 px-2.5 py-0.5 label-eyebrow text-spot-mint">
           Broodmare sire
         </span>
         <span className="text-body-small font-light text-heading">{broodmareSireDisplay}</span>
@@ -112,10 +112,10 @@ export function PedigreeTree({
         <div className="overflow-x-auto pb-2">
           <div className="min-w-[540px] lg:min-w-0">
             <div className="grid grid-cols-4 gap-2.5 pb-4 text-center">
-              <p className="label-spec truncate text-muted-foreground">Subject</p>
-              <p className="label-spec truncate text-muted-foreground">Parents</p>
-              <p className="label-spec truncate text-muted-foreground">Grandparents</p>
-              <p className="label-spec truncate text-muted-foreground">Great-grandparents</p>
+              <p className="label-eyebrow truncate text-muted-foreground">Subject</p>
+              <p className="label-eyebrow truncate text-muted-foreground">Parents</p>
+              <p className="label-eyebrow truncate text-muted-foreground">Grandparents</p>
+              <p className="label-eyebrow truncate text-muted-foreground">Great-grandparents</p>
             </div>
 
             <div className="grid grid-cols-4 items-stretch gap-2.5">

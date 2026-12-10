@@ -133,13 +133,13 @@ export function HorseGallery({
                 </>
               ) : null}
 
-              <p className="label-spec absolute bottom-4 right-4 rounded-sm border border-border bg-canvas/85 px-3 py-1.5 text-heading backdrop-blur-md">
+              <p className="absolute bottom-4 right-4 text-micro font-light tabular-nums rounded-sm border border-border bg-canvas/85 px-3 py-1.5 text-heading backdrop-blur-md">
                 {String(safeIndex + 1).padStart(2, '0')} · {String(images.length).padStart(2, '0')}
               </p>
             </>
           ) : (
             <div className="flex h-full items-center justify-center">
-              <p className="label-spec text-muted-foreground">No photograph published</p>
+              <p className="label-eyebrow text-muted-foreground">No photograph published</p>
             </div>
           )}
         </div>

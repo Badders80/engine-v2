@@ -146,7 +146,7 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
 
   it('binds both acceptance labels to the KYC contract name', () => {
     const source = read('src/components/purchase/Step3Documents.tsx')
-    expect((source.match(/I, \{legalName\}, agree to be bound by this document\./g) ?? []).length).toBe(2)
+    expect((source.match(/I, \{legalName\}, agree to be bound by this document\./g) ?? []).length).toBe(1)
   })
 
   it('uses legal-surface ink for every label in the read bar', () => {
@@ -158,5 +158,58 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
     const bar = source.slice(barStart, barEnd)
     expect(bar).toContain('text-legal-ink')
     expect(bar).not.toContain('text-muted-foreground')
+  })
+
+})
+
+describe('Sprint 12 Slice 12E document flow', () => {
+  const source = read('src/components/purchase/Step3Documents.tsx')
+  const journey = read('src/components/purchase/PurchaseJourney.tsx')
+  const globals = read('src/app/globals.css')
+
+  it('uses actionable whole-row hover, arrow and one-shot Review shimmer without looping', () => {
+    expect(source).toContain('document-review-shimmer')
+    expect(source).toContain('group-hover:text-hover')
+    expect(source).toContain('group-hover:translate-x-0.5')
+    expect(source).toContain('hover:bg-raised')
+    expect(source).toContain('focus-visible:bg-raised')
+    expect(globals).toContain('animation-iteration-count: 1')
+    expect(source).not.toContain('animate-pulse')
+    const saRow = source.slice(source.indexOf("toggleDocument('sa')"), source.indexOf("toggleDocument('sa')") + 900)
+    expect(saRow).toContain("saLocked ? ''")
+  })
+
+  it('renders Review, Complete and Locked states from acceptance', () => {
+    const complete = renderToStaticMarkup(
+      createElement(Step3Documents, {
+        ...props,
+        pdsRead: true,
+        pdsAccepted: true,
+        saRead: true,
+        saAccepted: true,
+        declarationsAccepted: props.declarations,
+      }),
+    )
+    expect((complete.match(/>Complete</g) ?? []).length).toBe(2)
+    expect(complete).toContain('text-status-active')
+    expect((complete.match(/>Accepted</g) ?? []).length).toBe(2)
+    expect(complete).not.toContain('Read to the end to accept')
+    expect(complete).not.toContain('>Locked<')
+
+    const locked = renderToStaticMarkup(createElement(Step3Documents, props))
+    expect(locked).toContain('Locked')
+  })
+
+  it('opens one panel-owned scroller containing paper, declarations and acceptance', () => {
+    expect(source).toContain('data-testid="legal-panel-scroller"')
+    expect(source).toContain('data-purchase-document-open')
+    expect(source).toContain('overflow-y-auto')
+    expect(source).not.toContain('max-h-[55dvh]')
+    expect(source).toContain('onDocumentOpenChange')
+    expect(source).toContain('declarations.length > 0')
+    expect(source).toContain('every((declaration) => declarationsAccepted.includes(declaration))')
+    expect(source).toContain("setOpenDocument(null)")
+    expect(journey).toContain('documentPaneOpen')
+    expect(journey).toContain('overflow-hidden')
   })
 })

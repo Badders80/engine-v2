@@ -150,8 +150,10 @@ being loud.
   hairlines, not from a shadow on everything.
 - **One chromatic accent.** Gold carries **3–5% of the viewport**. It is never a surface, never a
   button fill, and never the focus ring.
-- **Mono means money.** Geist Mono carries financials, hashes, countdowns and tabular figures — and the
-  editorial voice: standfirsts and secondary-page eyebrows.
+- **Mono is machine output.** Geist Mono carries hashes, session and contract IDs, version strings and
+  one-line machine metadata. Tables are the only numeric exception: mono may style numeric headers and
+  cells. Figures, percentages, steppers, category labels and prose use the inherited UI face;
+  figures add `tabular-nums` so columns still align.
 - **One serif word per page.** Instrument Serif, italic, gold. Nothing else.
 - **One container, everywhere.** `max-w-6xl` with `px-12 md:px-16 lg:px-20`, on every page and all
   chrome. There are no per-page widths.
@@ -268,8 +270,8 @@ a web font.
 | Role | Size | Weight | Tracking | Face | Used for |
 |---|---|---|---|---|---|
 | `.label-eyebrow` | 11px | 300 | 0.2em | sans | Section labels, eyebrows — the workhorse |
-| `.label-action` | 11px | 500 | 0.2em | sans | Caps that are clicked, and gold status |
-| `.label-spec` | 10px | **400** | 0.2em | **mono** | Card titles, spec strips, cap table |
+| `.label-action` | 11px | 500 | 0.2em | sans | Caps that are clicked or promoted category/quantitative labels |
+| `.label-spec` | 10px | **400** | 0.2em | **mono** | Machine metadata and numeric table headers/cells |
 | `.label-badge` | 10px | 500 | **0.05em** | sans | Status pills and highlight tags |
 
 **The nav is not an eyebrow role.** Nav links are their own decision — `--text-label` at weight 300
@@ -287,7 +289,7 @@ pills), `-0.04em` (the display heading). A fifth is a ruling.
 | Face | Role | Delivery |
 |---|---|---|
 | **System sans stack** | Primary UI and body | No file. Inherited from `body` |
-| **Geist Mono** | Financials, hashes, countdowns, tabular figures — **and the editorial voice**: standfirsts, secondary-page eyebrows | `next/font`, as `var(--font-geist-mono)` |
+| **Geist Mono** | Machine output: hashes, session/contract IDs, version strings and table numeric cells | `next/font`, as `var(--font-geist-mono)` |
 | **Instrument Serif** | One italic gold word inside a page headline | `next/font`, as `var(--font-instrument-serif)`. Italic cut only |
 | **Bw Gradual** | Logo mark only. Not a web font | SVG vector paths |
 
@@ -343,13 +345,13 @@ marketing type; it is intended.
 
 ### Weights
 
-**300 · 400 · 500.** `400` belongs to the spec label role, which is mono and lives on cap tables and
-data rooms. **600 maps to 500** — there is no semibold in this system.
+**300 · 400 · 500.** `400` belongs to the `.label-spec` machine-output role. **600 maps to 500** —
+there is no semibold in this system.
 
 ### Principles
 
-1. **Size carries hierarchy, weight carries action.** Two weights do the work at the same size: 500
-   means *click this*, 300 means *read this*.
+1. **Size carries hierarchy; weight carries action or emphasis.** Two weights do the work at the same
+   size: 500 means *click this* or *this is the promoted category/figure*, 300 means *read this*.
 2. **Tracking widens as size drops.** `0.2em` at 10–11px, `0.15em` at the nav, `0.05em` on a pill, and
    `-0.04em` on the one very large heading. Small caps need air; large type needs tightening.
 3. **Mono is not decoration.** Geist Mono is where digits must align down a column. Reaching for it
@@ -572,11 +574,11 @@ an unsellable offering is a *status*, not an absent card.
 
 **Rules.** Siblings never differ in padding. The name never wraps and never truncates. The hook has a
 hard maximum and never expands the card. Tags are `rounded-pill` (`border-border bg-canvas/60`,
-`label-spec`) and describe the horse, never the offer's terms. **No price, no percentage, no figures
-inside the card** — financials belong to the horse page, where mono is the ruled face for them. **The
-card is never a link**: one `<Link>` inside `<article>`, extended across the full card and image frame
-via `after:absolute after:inset-0` so clicking the card or horse image navigates cleanly with zero
-nested links.
+`label-eyebrow`) and describe the horse, never the offer's terms. **No price, no percentage, no figures
+inside the card** — financials belong to the horse page, where figures use the UI face with
+`tabular-nums`. **The card is never a link**: one `<Link>` inside `<article>`, extended across the full
+card and image frame via `after:absolute after:inset-0` so clicking the card or horse image navigates
+cleanly with zero nested links.
 
 ### Status badge — one component, one map
 
@@ -667,7 +669,7 @@ locked tokens above — never a second palette or prototype radius.
   a `flex-1 min-h-0 overflow-y-auto` body pane (`duration-step ease-enter`), and a pinned footer.
 - **Compact pinned header:** one top utility row (`← Back` left, `✕` close right, both `min-h-11`),
   a single-line sans `font-light` heading (`--text-card-heading` / `text-2xl` — never `text-display`
-  or `Instrument Serif`), a micro `label-spec` eyebrow (`STEP X OF 5 · ...`), and a 5-segment `h-0.5`
+  or `Instrument Serif`), a micro `label-eyebrow` eyebrow (`STEP X OF 5 · ...`), and a 5-segment `h-0.5`
   progress track (`bg-status-active` for done, `bg-gold` for active, `bg-border` for upcoming).
   At Step 5 every segment is `bg-status-active`, including the current final segment.
 - **No duplicate summary banner.** Steps 2–5 do not repeat a persistent horse/pricing card above the
@@ -704,43 +706,65 @@ locked tokens above — never a second palette or prototype radius.
   Investor Pack can be compiled, so the step order is Terms → Identity → Verify & sign → Payment →
   Ownership active. Step 2 is the identity gate and Step 3 is the documents; a Step 2 that asks for
   a name the buyer has not verified is not allowed to exist.
+- **Fine print is step-specific.** Terms carries the PDS/SA links; Step 2 says identity is handled by
+  Stripe and no payment is taken; Steps 3–4 carry the legal-pack/acceptance line; Step 5 carries no
+  duplicated exit copy. Never claim acceptance happened on a step where none is recorded.
 
 **Step compositions:**
 
-- **Step 1 — Terms:** Two-up top card grid (`Price` and `Your stake`, `bg-raised border-border`) with
+- **Step 1 — Terms:** Two-up top card grid (`PRICE` and `YOUR STAKE`, `bg-raised border-border`) with
   `44px` (`min-h-11 min-w-11`) `+` / `−` stake steppers beside the live figure, followed by the
   four-row `<dl>` (`status-active` return emphasis) and the `bg-raised` Syndicate Governance card.
-- **Step 2 — Identity gate:** Centered `.gate` stack (`flex-1 justify-center text-center`) with a
-  compact `max-w-[340px]` `bg-raised` summary card. Never render marketplace listing `StatusBadge`s
-  (`available` / `completed`) on KYC states. Failed verification uses calm amber (`status-pending`,
-  never `destructive`) with Contact and Back exits. Once verified, the card collapses to a single
-  compact row carrying the KYC-verified legal name and one confirmation checkbox — there is no
-  inline name-edit control, because the buyer never retypes a name Stripe already verified. That
-  verified name is the contract name: it is what compiles into the PDS/SA and what the typed
-  signature must equal.
-- **Step 3 — Documents:** The KYC-verified contract name is read-only context above the panels; the
-  buyer never retypes it. Below it sit the two-sentence asset intro and a two-panel `grid-rows`
-  accordion (`1 Product Disclosure Statement`, `2 Syndicate Agreement`, locked until PDS is signed).
-  Both panels start closed and only one may be open at a time; accepting the PDS advances to the SA.
-  Opening a panel hides the intro and lets `.legal-doc` flex-fill the pane. `.legal-doc` renders
-  parsed HTML (headings, paragraphs, and `border-legal-border` tables — never raw markdown) with a
-  `bg-legal-surface-alt` `Scroll to read` bar at the foot of the paper, name-bound acceptance
-  (`I, <contract name>, agree to be bound by this document`), and the four NZTR declarations inside
-  the expanded SA, ticked individually with no bulk select. A collapsed panel is not rendered, or is
-  `hidden`/`inert`: clipped content must never stay keyboard-focusable.
-- **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[340px]` `bg-raised`
+  Category labels use `.label-action` at weight 500; the `75% Gross Stakes` group uses the same role.
+  Figures use the inherited UI face with `tabular-nums`.
+- **Step 2 — Identity gate:** Centered `.gate` stack at `max-w-[360px]` with no outer card; the
+  provider block and raised state panel are the only two bordered surfaces. Never render marketplace listing `StatusBadge`s
+  (`available` / `completed`) on KYC states, and do not repeat the step number inside the step. The
+  heading is `Confirm your identity` before verification and `Identity verified` after it. Required
+  and pending/handoff states carry the official unmodified Stripe wordmark with
+  `Identity verification powered by Stripe`; verified and failed states omit that provider block.
+  Failed verification uses calm amber (`status-pending`, never `destructive`), states that no payment
+  was taken, and carries a `Contact support` link plus Back and the footer `Return to Marketplace`
+  exit. Once verified, the panel carries the KYC-verified legal name and one confirmation checkbox —
+  there is no inline name-edit control, because the buyer never retypes a name Stripe already
+  verified. That verified name is the contract name: it is what compiles into the PDS/SA and what the
+  typed signature must equal.
+- **Step 3 — Documents:** The single-column list is centred at `max-w-[360px]`; the open document uses
+  the full 464px pane width. The KYC-verified contract name is read-only context above the panels; the
+  buyer never retypes it. Below it sit the two-sentence asset intro and two document rows
+  (`1 Product Disclosure Statement`, `2 Syndicate Agreement`, locked until PDS is signed). Both rows
+  start closed and only one may be open at a time. The whole actionable row uses the raised hover
+  surface, warm title colour, a 2px arrow nudge and the same treatment on focus; disabled rows do
+  neither. An actionable `Review` may carry one 2s, one-shot shimmer on entry or unlock, then stop.
+  `Review` is gold, a completed row reads `Complete` in `status-active`, and a locked row stays muted;
+  completed rows remain reopenable. Accepting the PDS advances directly to the SA.
+  While a document is open, the sheet pane does not scroll. The intro and the other row disappear;
+  the row header stays fixed above one panel-owned scroller containing the paper, the SA declarations
+  on the dark surface and the acceptance checkbox. The PDS → SA → complete flow returns to the list
+  only after the SA is read, all four declarations are individually ticked and acceptance is signed;
+  otherwise the open panel stays and identifies what remains. `.legal-doc` renders parsed HTML
+  (headings, paragraphs, and `border-legal-border` tables — never raw markdown) with a
+  `bg-legal-surface-alt` `Scroll to read` bar at the foot of the paper and name-bound acceptance
+  (`I, <contract name>, agree to be bound by this document`). No bulk declaration select exists. A
+  collapsed panel is not rendered, or is `hidden`/`inert`: clipped content must never stay
+  keyboard-focusable.
+- **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[360px]` `bg-raised`
   settlement breakdown card (`Initial payment` at `--text-section-heading`) and one Stripe provider
   trust block using the official unmodified white wordmark on the dark surface. The trust copy is
   factual: payments are processed by Stripe and card details stay on its hosted checkout. No Stripe
   purple UI tokens or partner claim. Pay and recovery Try again live in the pinned footer. A returned
   non-completed payment uses the calm amber recovery panel (`Payment wasn’t completed`, `No payment
-  was taken`) with secondary contact and tertiary return exits.
+  was taken`) with secondary contact and a tertiary `Return to Marketplace` exit whose destination is
+  `/marketplace`, never the horse page.
 - **Step 5 — Confirmation:** Centered celebration header with a `64px` `status-active` check seal
   (`shadow-glow-success`), `You’re in.`, and a concise `Ownership Record` card with document hashes
-  collapsed behind a disclosure so 390px rows never wrap. The ranked `Back to horse` (`ghost`) +
-  `View MyStable` (`solid`) pair lives in the pinned footer, fully visible at 390×844 without
-  scrolling. Confirming/settling show only `Refresh status`; exception shows only `Contact support`.
-  No MyStable exit appears until settlement is written.
+  collapsed behind a disclosure so 390px rows never wrap. The complete state is vertically centred in
+  the pane when it fits and top-aligns with normal scrolling when it does not; confirming, settling and
+  exception states use the same treatment. The ranked `View MyStable` (`solid`) +
+  `Return to Marketplace` (`ghost`, destination `/marketplace`) pair lives in the pinned footer, fully
+  visible at 390×844 without scrolling. Confirming/settling show only `Refresh status`; exception shows
+  only `Contact support`. No MyStable exit appears until settlement is written. A horse-page exit is
+  labelled `Back to horse`; every `Return to Marketplace` label goes to `/marketplace`.
 
 ### Mobile conversion bar
 
@@ -786,7 +810,8 @@ same size and tracking.
 **The third treatment is a separate component, not a variant.** `GlowPill` is the **chrome** button:
 `bg-surface` with a `border-edge/70` outline, a gold bottom hairline, a shimmer, and its own hover
 guard. It is the nav's CTA. **It never appears in the purchase flow, and it is not the marketing hero
-button** — the landing hero is a brand lockup with no button at all.
+button** — the landing hero is a brand lockup with no button at all. The separate one-shot
+`document-review-shimmer` text cue is the only shimmer permitted in the purchase flow.
 
 **States.** `hover` — **the lift rides the label, never the box.** A `w-full` button that scales its own
 box pushes past its container on every hover, and whether that overflows depends on the caller's
@@ -801,8 +826,8 @@ opposite of what is meant.
 
 ### Figure row
 
-**Anatomy:** label (required, the `label-spec` role) · value (required, one figure) · unit (optional) ·
-sub (optional, one qualifier line).
+**Anatomy:** label (required, the category-label role; `.label-action` when promoted) · value
+(required, one figure) · unit (optional) · sub (optional, one qualifier line).
 
 **Variants:** `default` (label muted, value in `heading`) and `money` (label and value in
 `status-active` — a positive return). A third colour variant is a ruling.
@@ -811,9 +836,8 @@ sub (optional, one qualifier line).
 `inline` (unit beside it) for the flow's rail. The unit is never inside the value string, so that it can
 be positioned at all.
 
-**The value is mono at weight 500.** This is a token decision, not a styling choice: a proportional
-face gives unequal digit widths, so figures stop aligning down a column — which is the entire reason
-the role exists.
+**The value uses the inherited UI face at weight 300 or 500 with `tabular-nums`.** Tabular numerals
+give equal digit widths without changing family, so figures still align down a column.
 
 **Rules.** One figure, never wrapped. **Green means a positive return, not merely a number** — zero and
 negative values take `heading` or the destructive token, never `status-active`. Never recolour from the
@@ -844,8 +868,10 @@ elevation value in a set of seven.
 ## 9 · Motion
 
 **Motion is CSS-first.** No motion library, no physics engine, no external animation package.
-**Transitions, not user-triggered keyframes**, because a transition can be interrupted and a keyframe
-cannot.
+**Transitions are the default, not user-triggered keyframes**, because a transition can be
+interrupted and a keyframe cannot. The sole keyframe exception is the 2s, one-shot
+`document-review-shimmer` on an actionable Step 3 `Review` label; it never loops, never runs on a
+disabled row and is zeroed under reduced motion.
 
 ### Tokens
 
@@ -1084,9 +1110,9 @@ same defect wearing a name.
 **2 · `body` owns the face.** Never set `font-sans` or `font-serif` on a component — the UI stack is
 inherited from `body`. **Instrument Serif** is reserved for one italic gold word per headline and is set
 strictly via `var(--font-instrument-serif)`, never `var(--font-serif)`, which carries an OS-dependent
-generic tail. **Geist Mono** carries the financials — tabular numbers, hashes, countdowns, the spec
-label role — **and the editorial voice**: standfirsts and secondary-page eyebrows. It is not
-financial-only.
+generic tail. **Geist Mono** carries machine output only: hashes, session/contract IDs, version
+strings and table numeric headers/cells. Figures use the inherited UI face with `tabular-nums`;
+category labels and prose never use mono.
 
 **3 · Closed component variants.** Never invent ad-hoc button, card, badge, or input styles. Every
 variant list is closed. Adding one requires an explicit architectural ruling, not a local decision.
@@ -1115,10 +1141,11 @@ dashboard and application headers run `pt-32 pb-24`. Never force the two into on
 invent a third — if a section feels wrong at its rhythm, fix the section, not the rhythm.
 
 **10 · Motion is CSS-first.** No motion library, no physics engine, no external animation package.
-Transitions, not user-triggered keyframes. Entrances are capped at 0.2s / 0.32s and nothing may hold the
-largest contentful paint invisible. Collapse animates `grid-template-rows: 0fr ↔ 1fr` with no JS
-measurement. Never gate a conversion step behind a minimum elapsed-time timer. Everything above is
-zeroed under `prefers-reduced-motion: reduce`.
+Transitions are the default, not user-triggered keyframes. The 2s, one-shot
+`document-review-shimmer` on an actionable Step 3 row is the sole keyframe exception. Entrances are
+capped at 0.2s / 0.32s and nothing may hold the largest contentful paint invisible. Collapse animates
+`grid-template-rows: 0fr ↔ 1fr` with no JS measurement. Never gate a conversion step behind a minimum
+elapsed-time timer. Everything above is zeroed under `prefers-reduced-motion: reduce`.
 
 **11 · The tokens, not the values.** When a token exists, use it. When one does not and the value would
 be reused, that is a gap to raise — not a literal to write.

@@ -70,6 +70,15 @@ while IFS= read -r f; do
     fail=1
   fi
 
+  # D7: mono is machine output, never the figure/heading voice.
+  # Mono is machine output (hash|session|contract|version metadata and numeric table cells),
+  # never the figure/heading voice.
+  if grep -nE '\bfont-mono\b.*\btext-(section|card)-heading\b|\btext-(section|card)-heading\b.*\bfont-mono\b' "$f" >/dev/null; then
+    printf '%sFAIL%s font-mono on figure-scale type in %s — use the UI face with tabular-nums\n' "$RED" "$OFF" "$rel"
+    grep -nE '\bfont-mono\b.*\btext-(section|card)-heading\b|\btext-(section|card)-heading\b.*\bfont-mono\b' "$f" | head -3
+    fail=1
+  fi
+
   # text-muted renders the raised SURFACE (#111111) as type. Near-black on near-black.
   if grep -nE '\btext-muted([^-a-z]|$)' "$f" >/dev/null; then
     printf '%sFAIL%s text-muted in %s — dim type is text-muted-foreground\n' "$RED" "$OFF" "$rel"

@@ -120,6 +120,55 @@ const PREVIEW_QUOTES: StakeQuote[] = Array.from(
   },
 )
 
+export const MULAN_PURCHASE_DOCUMENTS = {
+  pack: {
+    version: '1.0.5',
+    pds: {
+      markdown: `# Product Disclosure Statement
+
+## Offer summary
+
+This is a preview of the Product Disclosure Statement used by the purchase flow. It is not the executed legal pack.
+
+| Item | Detail |
+| :--- | :--- |
+| Horse | Mulan The Brave (NZ) |
+| Product | Subscription float |
+
+## Important information
+
+Review the complete document before accepting it.
+
+- The offer is linked to a published syndicate listing.
+- The displayed terms are a visual fixture.
+- Payment remains unavailable in preview mode.`,
+      hash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    },
+    sa: {
+      markdown: `# Syndicate Agreement
+
+## 1. Formation
+
+This is a preview of the Syndicate Agreement used by the purchase flow. It is not the executed legal pack.
+
+### 1.1 Parties
+
+The buyer and Evolution Stables are the parties to this agreement.
+
+1. The buyer confirms the declarations below.
+2. The buyer accepts the agreement online.
+3. The executed pack is issued after settlement.`,
+      hash: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    },
+  },
+  declarations: [
+    'I am at least 18 years of age.',
+    'I am not disqualified or excluded under NZTR rules.',
+    'I understand participation is a fixed-term leasehold interest.',
+    'I will provide proof of address when requested.',
+  ],
+} as const
+
 export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
   dslId: 'ff316bf4-dce2-4160-b502-c89b58adf632',
   horse: {

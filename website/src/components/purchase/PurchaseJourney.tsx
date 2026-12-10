@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { takePrewarmedPurchaseQuote, type PurchaseQuote } from '../../lib/purchaseQuote'
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
+  MULAN_PURCHASE_DOCUMENTS,
   PURCHASE_STAGES,
   buildStakeLadder,
   formatMoney,
@@ -76,7 +77,7 @@ class EngineApiErrorWithStatus extends Error {
 
 type CompiledDocs = {
   stake: number
-  quote: ServerQuote
+  quote?: ServerQuote
   pack: { pds: { markdown: string; hash: string }; sa: { markdown: string; hash: string }; version: string }
   declarations: readonly string[]
 }
@@ -413,7 +414,7 @@ function SheetHeader({
       </div>
 
       <h1 className="mt-1 truncate text-2xl font-light leading-heading text-heading">{title}</h1>
-      <p className="mt-1 label-spec text-muted-foreground">
+      <p className="mt-1 label-eyebrow text-muted-foreground">
         Step {activeIndex + 1} of {PURCHASE_STAGES.length} · {PURCHASE_STAGE_LABELS[activeIndex]}
       </p>
       <div className="mt-3 pb-3">
@@ -503,6 +504,7 @@ export function PurchaseJourney({
   })
   const [account, setAccount] = useState(accountSummary)
   const [identityConfirmed, setIdentityConfirmed] = useState(false)
+  const [documentPaneOpen, setDocumentPaneOpen] = useState(false)
   const [sessionId] = useState<string | null>(initialSessionId ?? null)
 
   useEffect(() => {
@@ -582,7 +584,9 @@ export function PurchaseJourney({
   const nameReady = previewMode || (signedIn && account !== null && nameBlockReason === null)
 
   // KYC is the legal-name authority for the contract and signature.
-  const confirmedFullName = account?.kycVerifiedName ?? ''
+  const confirmedFullName = previewMode
+    ? 'ALEXANDER BADDELEY'
+    : account?.kycVerifiedName ?? ''
   const signatureReady = confirmedFullName.trim() !== ''
 
   // — Slice B: the engine is the only price authority. The fixture ladder is
@@ -979,8 +983,17 @@ export function PurchaseJourney({
   const [saRead, setSaRead] = useState(false)
   const [saAccepted, setSaAccepted] = useState(false)
   const [declarationsAccepted, setDeclarationsAccepted] = useState<string[]>([])
-  const [documents, setDocuments] = useState<CompiledDocs | null>(null)
-  const [documentsState, setDocumentsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const previewDocuments: CompiledDocs | null = previewMode
+    ? {
+        stake: preview.quotes[selectedIndex].stake,
+        pack: MULAN_PURCHASE_DOCUMENTS.pack,
+        declarations: MULAN_PURCHASE_DOCUMENTS.declarations,
+      }
+    : null
+  const [documents, setDocuments] = useState<CompiledDocs | null>(previewDocuments)
+  const [documentsState, setDocumentsState] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    previewMode ? 'ready' : 'idle',
+  )
   const [documentsMessage, setDocumentsMessage] = useState<string | null>(null)
   const documentsRequestSeq = useRef(0)
 
@@ -1110,7 +1123,9 @@ export function PurchaseJourney({
 
   // Reset documents when the stake changes away from the compiled one.
   useEffect(() => {
-    const stake = quoteState.quote?.stake
+    const stake = previewMode
+      ? preview.quotes[selectedIndex]?.stake
+      : quoteState.quote?.stake
     if (stake === undefined) {
       setDocuments(null)
       documentsLoadRef.current = ''
@@ -1128,7 +1143,7 @@ export function PurchaseJourney({
       setDeclarationsAccepted([])
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteState.quote])
+  }, [preview.quotes, previewMode, quoteState.quote, selectedIndex])
 
   const serverQuote = quoteState.quote
   const stakeQuote: StakeQuote | null = previewMode
@@ -1165,6 +1180,11 @@ export function PurchaseJourney({
   const quoteUnavailable = isLiveFlow && (!stakeQuote || !resolvedOffer) && !previewMode
   const quoteFailed = quoteUnavailable && quoteState.status === 'error' && quoteState.message !== null
   const stage = currentStage(view)
+
+  useEffect(() => {
+    if (stage !== 'accept') setDocumentPaneOpen(false)
+  }, [stage])
+
   const kycState: PurchaseKycState = previewMode
     ? currentKyc(view)
     : (() => {
@@ -1230,7 +1250,7 @@ export function PurchaseJourney({
         return {
           label: 'Return to Marketplace',
           onClick: null,
-          href: `/marketplace/${preview.horse.slug}`,
+          href: '/marketplace',
           disabled: false,
         }
       }
@@ -1356,7 +1376,7 @@ export function PurchaseJourney({
 
   const finePrint =
     stage === 'terms' ? (
-      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         For full investment details, see{' '}
         <button
           type="button"
@@ -1375,8 +1395,12 @@ export function PurchaseJourney({
         </button>
         .
       </p>
-    ) : stage === 'confirm' ? null : (
-      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+    ) : stage === 'confirm' ? null : stage === 'kyc' ? (
+      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
+        Identity verification is handled by Stripe. No payment is taken at this step.
+      </p>
+    ) : (
+      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}
         Your acceptance is recorded before payment.
       </p>
@@ -1391,7 +1415,7 @@ export function PurchaseJourney({
 
   const footerSlot =
     completedOwnership !== null ? (
-      <Step5CompletionActions horseSlug={preview.horse.slug} />
+      <Step5CompletionActions />
     ) : null
 
   return (
@@ -1407,10 +1431,18 @@ export function PurchaseJourney({
         closeHref={closeHref}
       />
 
-      <div data-purchase-pane="" className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6">
+      <div
+        data-purchase-pane=""
+        data-document-open={documentPaneOpen ? 'true' : undefined}
+        className={
+          documentPaneOpen
+            ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6'
+            : 'flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6'
+        }
+      >
         {previewMode ? (
           <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
-            <label htmlFor="preview-state" className="label-spec text-muted-foreground">
+            <label htmlFor="preview-state" className="label-eyebrow text-muted-foreground">
               Preview state
             </label>
             <select
@@ -1474,7 +1506,14 @@ export function PurchaseJourney({
             )}
           </div>
         ) : (
-          <div key={stage} className="transition duration-step starting:opacity-0">
+          <div
+            key={stage}
+            className={
+              stage === 'confirm'
+                ? 'flex min-h-full flex-col transition duration-step starting:opacity-0'
+                : 'transition duration-step starting:opacity-0'
+            }
+          >
             {stage === 'terms' ? (
               <Step1Terms
                 ladder={ladder}
@@ -1508,6 +1547,7 @@ export function PurchaseJourney({
                         onSaRead={setSaRead}
                         onSaAccepted={setSaAccepted}
                         onToggleDeclaration={toggleDeclaration}
+                        onDocumentOpenChange={setDocumentPaneOpen}
                         legalName={confirmedFullName}
                       />
                     ) : (

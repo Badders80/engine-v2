@@ -285,7 +285,7 @@ export default async function HorsePage({
     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-md border border-border bg-surface px-5 py-4 sm:grid-cols-3 lg:grid-cols-[auto_auto_auto_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-8">
       {facts.map((fact) => (
         <div key={fact.label} className="min-w-0">
-          <dt className="label-spec text-muted-foreground">{fact.label}</dt>
+          <dt className="label-eyebrow text-muted-foreground">{fact.label}</dt>
           <dd className="mt-1.5 text-body-small font-light text-heading">{fact.value}</dd>
         </div>
       ))}

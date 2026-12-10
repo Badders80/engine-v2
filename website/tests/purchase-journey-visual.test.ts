@@ -253,7 +253,7 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
     expect(step3Docs).toContain('saLocked')
     expect(step3Docs).toContain('Locked until the PDS is read and accepted')
     expect(step3Docs).toContain('disabled={saLocked}')
-    expect(step3Docs).toContain('disabled={!pdsRead}')
+    expect(step3Docs).toContain("disabled={openDocument === 'pds' ? !pdsRead : !saRead}")
   })
 
   it('renders the compiled declarations individually inside the SA', () => {
@@ -268,7 +268,8 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
 
   it('signs name-bound from the KYC-verified legal name', () => {
     expect(journey).not.toContain('Type your full legal name to sign')
-    expect(journey).toContain("const confirmedFullName = account?.kycVerifiedName ?? ''")
+    expect(journey).toContain('const confirmedFullName = previewMode')
+    expect(journey).toContain(": account?.kycVerifiedName ?? ''")
     expect(journey).toContain('typedSignature: confirmedFullName')
     expect(step3Docs).toContain('Legal name from identity · {legalName}')
   })
@@ -300,7 +301,7 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
     expect(journey).not.toContain('function IdentityGate')
     expect(step3).toContain('export function Step2Kyc')
     expect(step3).toContain('Open Stripe Identity')
-    expect(step3).toContain('StatusBadge')
+    expect(step3).not.toContain('StatusBadge')
     // One action per state, and it lives in the journey's sticky footer.
     expect(journey).toContain("label: 'Start identity verification'")
     expect(journey).toContain("label: 'Check status'")
@@ -325,7 +326,7 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
     expect(step3).not.toContain('An operator resolves this manually')
     expect(step3).toContain('Evolution Stables has been notified')
     expect(journey).toContain("label: 'Return to Marketplace'")
-    expect(journey).toContain('href: `/marketplace/${preview.horse.slug}`')
+    expect(journey).toContain("href: '/marketplace'")
     expect(journey).toContain('horseLegalName: preview.horse.legalName')
     expect(journey).toContain('stake: quote.stake')
   })
@@ -407,7 +408,7 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
     expect(step5).toContain('export function Step5Confirm')
     expect(step5).toContain('export function Step5CompletionActions')
     expect(step5).toContain('View MyStable')
-    expect(step5).toContain('Back to horse')
+    expect(step5).toContain('Return to Marketplace')
     expect(journey).toContain("label: 'Refresh status'")
     expect(step5).toContain('font-mono')
   })
@@ -441,5 +442,29 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
     // The placeholder must stay literal — Stripe will not substitute an
     // encoded form.
     expect(checkoutRoute).not.toContain('%7BCHECKOUT_SESSION_ID%7D')
+  })
+})
+
+
+describe('Sprint 12 Block 1 — shared content width', () => {
+  const step2 = read('src/components/purchase/Step2Kyc.tsx')
+  const step3 = read('src/components/purchase/Step3Documents.tsx')
+  const step4 = read('src/components/purchase/Step4Checkout.tsx')
+  const step5 = read('src/components/purchase/Step5Confirm.tsx')
+  const design = read('DESIGN.md')
+
+  it('centres Steps 2, the Step 3 list, Step 4 and Step 5 at 360px', () => {
+    expect(step2).toContain('max-w-[360px]')
+    expect(step3).toContain("documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[360px]'")
+    expect(step4).toContain('max-w-[360px]')
+    expect(step5).toContain('max-w-[360px]')
+    expect(design).not.toContain('max-w-[340px]')
+  })
+
+  it('keeps the open legal reader full-pane and the Step 1 grid full width', () => {
+    expect(step3).toContain('w-full max-w-none')
+    expect(step3).not.toContain('max-w-[360px] max-h-[55dvh]')
+    expect(read('src/components/purchase/Step1Terms.tsx')).toContain('sm:grid-cols-2')
+    expect(read('src/components/purchase/Step1Terms.tsx')).not.toContain('max-w-[360px]')
   })
 })

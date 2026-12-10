@@ -41,32 +41,32 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
 
       <dl className="mt-6 grid gap-8 sm:grid-cols-3">
         <div>
-          <dt className="label-spec text-muted-foreground">Contract ID</dt>
+          <dt className="label-eyebrow text-muted-foreground">Contract ID</dt>
           <dd className="mt-2 font-mono text-body-small break-all text-heading">
             {sale.contractId}
           </dd>
         </div>
         <div>
-          <dt className="label-spec text-muted-foreground">Stake</dt>
-          <dd className="mt-2 font-mono text-card-heading font-medium text-heading">
+          <dt className="label-eyebrow text-muted-foreground">Stake</dt>
+          <dd className="mt-2 text-card-heading font-medium tabular-nums text-heading">
             {String(sale.stake)}%
           </dd>
         </div>
         <div>
-          <dt className="label-spec text-muted-foreground">Initial amount paid (NZD)</dt>
-          <dd className="mt-2 font-mono text-card-heading font-medium text-heading">
+          <dt className="label-eyebrow text-muted-foreground">Initial amount paid (NZD)</dt>
+          <dd className="mt-2 text-card-heading font-medium tabular-nums text-heading">
             {formatMoney(sale.amount)}
           </dd>
         </div>
         <div>
-          <dt className="label-spec text-muted-foreground">Recorded at</dt>
+          <dt className="label-eyebrow text-muted-foreground">Recorded at</dt>
           <dd className="mt-2 font-mono text-body-small text-ink">{sale.createdAt}</dd>
         </div>
       </dl>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-raised p-5">
         <div className="min-w-0">
-          <p className="label-spec text-muted-foreground">Executed Investor Pack (PDF)</p>
+          <p className="label-eyebrow text-muted-foreground">Executed Investor Pack (PDF)</p>
           <p className="mt-1 font-mono text-micro break-all text-heading">
             SHA-256: {sale.executedPackPdfHash}
           </p>
@@ -80,7 +80,7 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
       </div>
 
       <div className="mt-6 rounded-md border border-border bg-surface p-5">
-        <p className="label-spec text-muted-foreground">Delivery follow-ups</p>
+        <p className="label-eyebrow text-muted-foreground">Delivery follow-ups</p>
         {sale.followups.length === 0 ? (
           <p className="mt-2 text-body-small text-muted-foreground">No follow-up rows recorded yet.</p>
         ) : (
@@ -88,14 +88,14 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
             {sale.followups.map((followup) => (
               <li key={followup.kind} className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-medium text-heading">{followup.kind}</span>
-                <span className="font-mono text-micro text-muted-foreground">{followup.status}</span>
+                <span className="text-micro text-muted-foreground">{followup.status}</span>
                 {followup.resendMessageId ? (
                   <span className="font-mono text-micro text-muted-foreground">
                     resend {followup.resendMessageId}
                   </span>
                 ) : null}
                 {followup.operator ? (
-                  <span className="font-mono text-micro text-muted-foreground">
+                  <span className="text-micro text-muted-foreground">
                     operator {followup.operator}
                   </span>
                 ) : null}
@@ -113,7 +113,7 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <div className="legal-doc rounded-md border border-legal-border bg-legal-surface p-6 text-legal-ink">
           <div className="border-b border-legal-border pb-3">
-            <p className="label-spec text-legal-ink">Product Disclosure Statement (Frozen)</p>
+            <p className="label-eyebrow text-legal-ink">Product Disclosure Statement (Frozen)</p>
             <p className="mt-1 font-mono text-micro break-all text-legal-ink">
               SHA-256: {sale.pdsHash}
             </p>
@@ -122,7 +122,7 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
             tabIndex={0}
             role="region"
             aria-label="Product Disclosure Statement frozen document"
-            className="mt-4 max-h-80 overflow-y-auto font-mono text-micro whitespace-pre-wrap text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            className="mt-4 max-h-80 overflow-y-auto text-micro leading-body whitespace-pre-wrap text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           >
             {sale.pdsMarkdown}
           </pre>
@@ -130,7 +130,7 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
 
         <div className="legal-doc rounded-md border border-legal-border bg-legal-surface p-6 text-legal-ink">
           <div className="border-b border-legal-border pb-3">
-            <p className="label-spec text-legal-ink">Syndicate Agreement (Frozen)</p>
+            <p className="label-eyebrow text-legal-ink">Syndicate Agreement (Frozen)</p>
             <p className="mt-1 font-mono text-micro break-all text-legal-ink">
               SHA-256: {sale.saHash}
             </p>
@@ -139,7 +139,7 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
             tabIndex={0}
             role="region"
             aria-label="Syndicate Agreement frozen document"
-            className="mt-4 max-h-80 overflow-y-auto font-mono text-micro whitespace-pre-wrap text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            className="mt-4 max-h-80 overflow-y-auto text-micro leading-body whitespace-pre-wrap text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           >
             {sale.saMarkdown}
           </pre>
@@ -183,7 +183,7 @@ export default async function MyStablePage({
                 Sign in
               </Link>
             ) : (
-              <span className="label-spec text-muted-foreground">
+              <span className="label-eyebrow text-muted-foreground">
                 Welcome, {accountDisplayName ?? 'Investor'}
               </span>
             )}

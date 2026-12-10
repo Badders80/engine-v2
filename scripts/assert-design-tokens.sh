@@ -16,6 +16,28 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/website/src"
 THEME="$SRC/app/globals.css"
 
+# Temporary 12A migration list. Each file is owned by Slice 12C, which must remove
+# its heading-scale font-mono uses and then delete this allowlist before Block 1
+# closes. Allowed mono is limited to machine output such as hash|session|contract|version
+# metadata and numeric table cells; figures, prose and category labels stay sans.
+MONO_MIGRATION_FILES=(
+  "website/src/app/mystable/page.tsx"
+  "website/src/components/BuyFlowModal.tsx"
+  "website/src/components/purchase/Step1Terms.tsx"
+  "website/src/components/purchase/Step4Checkout.tsx"
+  "website/src/components/HorseDetailsTabs.tsx"
+  "website/src/components/HorseConversion.tsx"
+)
+
+is_mono_migration_file() {
+  local candidate="$1"
+  local allowed
+  for allowed in "${MONO_MIGRATION_FILES[@]}"; do
+    [ "$candidate" = "$allowed" ] && return 0
+  done
+  return 1
+}
+
 RED=$'\033[31m'; GREEN=$'\033[32m'; DIM=$'\033[2m'; OFF=$'\033[0m'
 fail=0
 scanned=0
@@ -68,6 +90,15 @@ while IFS= read -r f; do
     printf '%sFAIL%s generic font utility in %s — use a named role\n' "$RED" "$OFF" "$rel"
     grep -nE '\bfont-(sans|serif)\b' "$f" | head -3
     fail=1
+  fi
+
+  # D7: mono is machine output, never the figure/heading voice.
+  if grep -nE '\bfont-mono\b.*\btext-(section|card)-heading\b|\btext-(section|card)-heading\b.*\bfont-mono\b' "$f" >/dev/null; then
+    if ! is_mono_migration_file "$rel"; then
+      printf '%sFAIL%s font-mono on figure-scale type in %s — use the UI face with tabular-nums\n' "$RED" "$OFF" "$rel"
+      grep -nE '\bfont-mono\b.*\btext-(section|card)-heading\b|\btext-(section|card)-heading\b.*\bfont-mono\b' "$f" | head -3
+      fail=1
+    fi
   fi
 
   # text-muted renders the raised SURFACE (#111111) as type. Near-black on near-black.

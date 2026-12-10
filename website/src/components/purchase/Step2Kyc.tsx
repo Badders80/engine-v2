@@ -38,7 +38,7 @@ export function Step2Kyc({
 
   return (
     <section
-      className="rounded-lg border border-border bg-surface p-5"
+      className="mx-auto w-full max-w-[360px] rounded-lg border border-border bg-surface p-5"
       aria-labelledby="identity-gate-heading"
     >
       <div className="flex items-start justify-between gap-4">

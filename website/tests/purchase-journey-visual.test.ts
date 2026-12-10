@@ -443,3 +443,27 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
     expect(checkoutRoute).not.toContain('%7BCHECKOUT_SESSION_ID%7D')
   })
 })
+
+
+describe('Sprint 12 Block 1 — shared content width', () => {
+  const step2 = read('src/components/purchase/Step2Kyc.tsx')
+  const step3 = read('src/components/purchase/Step3Documents.tsx')
+  const step4 = read('src/components/purchase/Step4Checkout.tsx')
+  const step5 = read('src/components/purchase/Step5Confirm.tsx')
+  const design = read('DESIGN.md')
+
+  it('centres Steps 2, the Step 3 list, Step 4 and Step 5 at 360px', () => {
+    expect(step2).toContain('mx-auto w-full max-w-[360px]')
+    expect(step3).toContain("documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[360px]'")
+    expect(step4).toContain('max-w-[360px]')
+    expect(step5).toContain('max-w-[360px]')
+    expect(design).not.toContain('max-w-[340px]')
+  })
+
+  it('keeps the open legal reader full-pane and the Step 1 grid full width', () => {
+    expect(step3).toContain('w-full max-w-none')
+    expect(step3).not.toContain('max-w-[360px] max-h-[55dvh]')
+    expect(read('src/components/purchase/Step1Terms.tsx')).toContain('sm:grid-cols-2')
+    expect(read('src/components/purchase/Step1Terms.tsx')).not.toContain('max-w-[360px]')
+  })
+})

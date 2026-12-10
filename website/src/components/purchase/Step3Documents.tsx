@@ -164,7 +164,10 @@ export function Step3Documents({
   }
 
   return (
-    <section className="flex min-h-full flex-col gap-4" aria-labelledby="investor-pack-heading">
+    <section
+      className={`flex min-h-full flex-col gap-4 ${documentOpen ? 'w-full max-w-none' : 'mx-auto w-full max-w-[360px]'}`}
+      aria-labelledby="investor-pack-heading"
+    >
       <div>
         <h2 id="investor-pack-heading" className="text-card-heading font-light leading-heading text-heading">
           Review your Investor Pack

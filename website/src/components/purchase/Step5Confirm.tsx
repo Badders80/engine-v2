@@ -101,21 +101,21 @@ export function Step5Confirm({
           <p className="label-eyebrow text-gold">Ownership Record</p>
           <dl className="mt-3 divide-y divide-border border-y border-border">
             <div className="flex items-end justify-between gap-4 py-3">
-              <dt className="label-spec text-muted-foreground">Contract reference</dt>
+              <dt className="label-eyebrow text-muted-foreground">Contract reference</dt>
               <dd className="font-mono text-body font-medium break-all text-heading">{sale.contractId}</dd>
             </div>
             <div className="flex items-end justify-between gap-4 py-3">
-              <dt className="label-spec text-muted-foreground">Your stake</dt>
-              <dd className="font-mono text-body font-medium text-heading">{formatStake(sale.stake)}</dd>
+              <dt className="label-eyebrow text-muted-foreground">Your stake</dt>
+              <dd className="text-body font-medium tabular-nums text-heading">{formatStake(sale.stake)}</dd>
             </div>
             <div className="flex items-end justify-between gap-4 py-3">
-              <dt className="label-spec text-muted-foreground">Amount paid</dt>
-              <dd className="font-mono text-body font-medium text-heading">{formatAmount(sale.amount)}</dd>
+              <dt className="label-eyebrow text-muted-foreground">Amount paid</dt>
+              <dd className="text-body font-medium tabular-nums text-heading">{formatAmount(sale.amount)}</dd>
             </div>
           </dl>
 
           <details className="mt-4 border-t border-border pt-3">
-            <summary className="min-h-11 cursor-pointer py-3 label-spec text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
+            <summary className="min-h-11 cursor-pointer py-3 label-eyebrow text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
               Document hashes
             </summary>
             <dl className="mt-1 space-y-3">
@@ -125,7 +125,7 @@ export function Step5Confirm({
                 ['Executed pack', sale.executedPackPdfHash],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <dt className="label-spec text-muted-foreground">{label}</dt>
+                  <dt className="label-eyebrow text-muted-foreground">{label}</dt>
                   <dd className="mt-1 font-mono text-micro break-all text-ink">{value}</dd>
                 </div>
               ))}

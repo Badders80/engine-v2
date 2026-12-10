@@ -85,8 +85,8 @@ export function HorseOfferRail({
         <div className="mt-7 space-y-6">
           {offer.price ? (
             <div>
-              <p className="label-spec text-spot-mint">Price</p>
-              <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
+              <p className="label-action text-spot-mint">Price</p>
+              <p className="mt-1 tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
                 {offer.price}
                 <span className="ml-2 text-body-small font-light text-muted-foreground">
                   {offer.priceUnit}
@@ -107,8 +107,8 @@ export function HorseOfferRail({
 
           {offer.price && offer.investorReturn ? (
             <div>
-              <p className="label-spec text-spot-mint">Return</p>
-              <p className="mt-1 font-mono text-section-heading font-light leading-none tracking-tight text-heading">
+              <p className="label-action text-spot-mint">Return</p>
+              <p className="mt-1 tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
                 {offer.investorReturn}
               </p>
               <p className="mt-1.5 text-body-small font-light text-muted-foreground">
@@ -185,12 +185,12 @@ export function HorseMobileBar({
     >
       <div className="mx-auto flex max-w-6xl items-center gap-4">
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-body font-medium text-heading">
+          <p className="tabular-nums text-body font-medium text-heading">
             {offer.status === 'coming_soon'
               ? 'Coming soon'
               : offer.price ?? 'Completed record'}
           </p>
-          <p className="label-spec truncate text-muted-foreground">
+          <p className="label-eyebrow truncate text-muted-foreground">
             {offer.status === 'coming_soon'
               ? 'Pricing to be announced'
               : offer.price

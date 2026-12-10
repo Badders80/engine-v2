@@ -27,7 +27,7 @@ export default function ConfirmLegalNameForm({
       ) : null}
 
       <div>
-        <label htmlFor="legalName" className="label-spec block text-muted-foreground">
+        <label htmlFor="legalName" className="label-eyebrow block text-muted-foreground">
           Full legal name
         </label>
         <input

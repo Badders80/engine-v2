@@ -74,9 +74,9 @@ export function Step1Terms({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-eyebrow text-status-active">Price</p>
+          <p className="label-action text-status-active">Price</p>
           <p className="mt-3 flex items-baseline gap-1">
-            <span className="font-mono text-card-heading font-light leading-none text-heading">
+            <span className="tabular-nums text-card-heading font-light leading-none text-heading">
               {formatMoney(quote.monthlyNzd)}
             </span>
             <span className="text-body-small font-light leading-none text-muted-foreground">
@@ -89,7 +89,7 @@ export function Step1Terms({
         </div>
 
         <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-eyebrow text-status-active">Your stake</p>
+          <p className="label-action text-status-active">Your stake</p>
           <div className="mt-2 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -101,7 +101,7 @@ export function Step1Terms({
               −
             </button>
             <p
-              className="font-mono text-card-heading font-light leading-none text-heading"
+              className="tabular-nums text-card-heading font-light leading-none text-heading"
               aria-live="polite"
             >
               {formatStake(selectedStake)}
@@ -125,14 +125,14 @@ export function Step1Terms({
       <dl className="mt-6">
         <div className="flex items-end justify-between gap-4 border-b border-border py-3">
           <dt>
-            <p className="label-spec text-muted-foreground">Initial Payment</p>
+            <p className="label-eyebrow text-muted-foreground">Initial Payment</p>
             <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
               Five months upfront — three months deposit reserve plus two months prepaid
             </p>
           </dt>
           <dd className="shrink-0 text-right">
             <p className="flex items-baseline justify-end gap-1">
-              <span className="font-mono text-card-heading font-medium leading-none text-heading">
+              <span className="tabular-nums text-card-heading font-medium leading-none text-heading">
                 {formatMoney(quote.initialNzd)}
               </span>
               <span className="text-body-small font-light leading-none text-muted-foreground">
@@ -143,14 +143,14 @@ export function Step1Terms({
         </div>
         <div className="flex items-end justify-between gap-4 border-b border-border py-3">
           <dt>
-            <p className="label-spec text-muted-foreground">Monthly thereafter</p>
+            <p className="label-eyebrow text-muted-foreground">Monthly thereafter</p>
             <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
               Billed monthly on the 1st starting Month 3
             </p>
           </dt>
           <dd className="shrink-0 text-right">
             <p className="flex items-baseline justify-end gap-1">
-              <span className="font-mono text-card-heading font-medium leading-none text-heading">
+              <span className="tabular-nums text-card-heading font-medium leading-none text-heading">
                 {formatMoney(quote.monthlyNzd)}
               </span>
               <span className="text-body-small font-light leading-none text-muted-foreground">
@@ -161,27 +161,27 @@ export function Step1Terms({
         </div>
         <div className="flex items-end justify-between gap-4 border-b border-border py-3">
           <dt>
-            <p className="label-spec text-muted-foreground">Lease Term</p>
+            <p className="label-eyebrow text-muted-foreground">Lease Term</p>
           </dt>
           <dd className="shrink-0 text-right">
-            <p className="font-mono text-body font-medium leading-none text-heading">
+            <p className="tabular-nums text-body font-medium leading-none text-heading">
               {offer.campaignEnd}
             </p>
           </dd>
         </div>
         <div className="flex items-end justify-between gap-4 py-3">
           <dt>
-            <p className="label-spec text-muted-foreground">Investor Return</p>
+            <p className="label-action text-muted-foreground">Investor Return</p>
             <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
               of stakes won, from official NZTR results
             </p>
           </dt>
           <dd className="shrink-0 text-right">
             <p className="flex items-baseline justify-end gap-1">
-              <span className="font-mono text-card-heading font-medium leading-none text-status-active">
+              <span className="tabular-nums text-card-heading font-medium leading-none text-status-active">
                 {offer.investorSplit}%
               </span>
-              <span className="text-body-small font-light leading-none text-status-active">
+              <span className="label-action text-status-active">
                 Gross Stakes
               </span>
             </p>
@@ -199,11 +199,11 @@ export function Step1Terms({
         </p>
         <p className="mt-2 text-body-small font-light leading-body text-ink">{refundSentence}</p>
         {offer.retailPerPercentMonth !== undefined ? (
-          <p className="mt-3 label-spec text-muted-foreground">
+          <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
             {formatMoney(offer.retailPerPercentMonth)} per 1% per month retail rate
           </p>
         ) : null}
-        <p className="mt-3 label-spec text-muted-foreground">
+        <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
           Evolution Stables is an NZTR-authorised syndicator.
         </p>
       </div>

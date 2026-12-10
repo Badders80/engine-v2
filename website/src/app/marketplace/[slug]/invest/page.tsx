@@ -52,7 +52,7 @@ export default async function InvestPage({ params, searchParams }: InvestPagePro
   if (!isPurchaseEnabled()) {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-3xl flex-col justify-center px-6 py-24" data-purchase-state="disabled">
-        <p className="label-spec text-muted-foreground">Persistent preview</p>
+        <p className="label-eyebrow text-muted-foreground">Persistent preview</p>
         <h1 className="mt-5 text-section-heading font-light leading-display tracking-display text-heading">
           Buying is not available yet
         </h1>

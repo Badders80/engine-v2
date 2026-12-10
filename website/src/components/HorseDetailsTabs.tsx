@@ -161,7 +161,7 @@ export function HorseDetailsTabs({ details }: { details: HorseDetailsData }) {
             </h3>
             {details.trainer ? (
               <div className="mt-5 rounded-md border border-border bg-surface p-6">
-                <p className="label-spec text-muted-foreground">Licensed preparation</p>
+                <p className="label-eyebrow text-muted-foreground">Licensed preparation</p>
                 <h4 className="mt-2 text-2xl font-light leading-heading text-heading">
                   {details.trainer.displayName}
                 </h4>
@@ -180,7 +180,7 @@ export function HorseDetailsTabs({ details }: { details: HorseDetailsData }) {
                 ) : null}
                 {details.trainer.achievements ? (
                   <div className="mt-5 border-t border-border pt-5">
-                    <p className="label-spec text-muted-foreground">Achievements</p>
+                    <p className="label-eyebrow text-muted-foreground">Achievements</p>
                     <p className="mt-2 whitespace-pre-line text-body-small font-light leading-body text-ink">
                       {details.trainer.achievements}
                     </p>
@@ -188,7 +188,7 @@ export function HorseDetailsTabs({ details }: { details: HorseDetailsData }) {
                 ) : null}
                 {details.trainer.links.length > 0 ? (
                   <div className="mt-5 border-t border-border pt-5">
-                    <p className="label-spec text-muted-foreground">Official links</p>
+                    <p className="label-eyebrow text-muted-foreground">Official links</p>
                     <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
                       {details.trainer.links.map((link) => (
                         <li key={`${link.label}-${link.url}`}>
@@ -212,7 +212,7 @@ export function HorseDetailsTabs({ details }: { details: HorseDetailsData }) {
               </p>
             )}
             {details.breeder ? (
-              <p className="label-spec mt-5 text-muted-foreground">
+              <p className="label-eyebrow mt-5 text-muted-foreground">
                 Breeder: <span className="text-heading">{details.breeder}</span>
               </p>
             ) : null}
@@ -228,32 +228,32 @@ export function HorseDetailsTabs({ details }: { details: HorseDetailsData }) {
             {summary ? (
               <dl className="grid grid-cols-2 gap-4 rounded-md border border-border bg-surface p-5 sm:grid-cols-5">
                 <div>
-                  <dt className="label-spec text-muted-foreground">Starts</dt>
-                  <dd className="mt-1 font-mono text-card-heading font-light text-heading">
+                  <dt className="label-eyebrow text-muted-foreground">Starts</dt>
+                  <dd className="mt-1 tabular-nums text-card-heading font-light text-heading">
                     {String(summary.starts)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="label-spec text-muted-foreground">Wins</dt>
-                  <dd className="mt-1 font-mono text-card-heading font-light text-heading">
+                  <dt className="label-eyebrow text-muted-foreground">Wins</dt>
+                  <dd className="mt-1 tabular-nums text-card-heading font-light text-heading">
                     {String(summary.wins)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="label-spec text-muted-foreground">Seconds</dt>
-                  <dd className="mt-1 font-mono text-card-heading font-light text-heading">
+                  <dt className="label-eyebrow text-muted-foreground">Seconds</dt>
+                  <dd className="mt-1 tabular-nums text-card-heading font-light text-heading">
                     {String(summary.seconds)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="label-spec text-muted-foreground">Thirds</dt>
-                  <dd className="mt-1 font-mono text-card-heading font-light text-heading">
+                  <dt className="label-eyebrow text-muted-foreground">Thirds</dt>
+                  <dd className="mt-1 tabular-nums text-card-heading font-light text-heading">
                     {String(summary.thirds)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="label-spec text-muted-foreground">Stakes</dt>
-                  <dd className="mt-1 font-mono text-card-heading font-light text-heading">
+                  <dt className="label-eyebrow text-muted-foreground">Stakes</dt>
+                  <dd className="mt-1 tabular-nums text-card-heading font-light text-heading">
                     {formatStakesNzd(summary.stakesNzd)}
                   </dd>
                 </div>
@@ -267,11 +267,11 @@ export function HorseDetailsTabs({ details }: { details: HorseDetailsData }) {
                 <table className="w-full text-left text-body-small font-light">
                   <thead>
                     <tr className="border-b border-border text-muted-foreground">
-                      <th className="label-spec px-4 py-3 font-normal">Date</th>
-                      <th className="label-spec px-4 py-3 font-normal">Race</th>
-                      <th className="label-spec px-4 py-3 font-normal">Venue</th>
-                      <th className="label-spec px-4 py-3 font-normal">Dist.</th>
-                      <th className="label-spec px-4 py-3 text-right font-normal">Finish</th>
+                      <th className="label-eyebrow px-4 py-3 font-normal">Date</th>
+                      <th className="label-eyebrow px-4 py-3 font-normal">Race</th>
+                      <th className="label-eyebrow px-4 py-3 font-normal">Venue</th>
+                      <th className="label-eyebrow px-4 py-3 font-normal">Dist.</th>
+                      <th className="label-eyebrow px-4 py-3 text-right font-normal">Finish</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

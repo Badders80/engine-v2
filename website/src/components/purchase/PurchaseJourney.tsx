@@ -413,7 +413,7 @@ function SheetHeader({
       </div>
 
       <h1 className="mt-1 truncate text-2xl font-light leading-heading text-heading">{title}</h1>
-      <p className="mt-1 label-spec text-muted-foreground">
+      <p className="mt-1 label-eyebrow text-muted-foreground">
         Step {activeIndex + 1} of {PURCHASE_STAGES.length} · {PURCHASE_STAGE_LABELS[activeIndex]}
       </p>
       <div className="mt-3 pb-3">
@@ -1410,7 +1410,7 @@ export function PurchaseJourney({
       <div data-purchase-pane="" className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6">
         {previewMode ? (
           <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
-            <label htmlFor="preview-state" className="label-spec text-muted-foreground">
+            <label htmlFor="preview-state" className="label-eyebrow text-muted-foreground">
               Preview state
             </label>
             <select

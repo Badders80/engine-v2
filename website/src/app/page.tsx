@@ -264,7 +264,7 @@ export default function HomePage() {
                 <div className="flex h-28 flex-col justify-center border-b border-border bg-surface p-6">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="label-spec mb-2 text-muted-foreground">{card.tag}</p>
+                      <p className="label-eyebrow mb-2 text-muted-foreground">{card.tag}</p>
                       <h3 className="text-body font-light leading-heading text-heading">
                         {card.title}
                       </h3>

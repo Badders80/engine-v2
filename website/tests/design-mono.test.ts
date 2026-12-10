@@ -11,6 +11,7 @@ describe('Sprint 12 design authority and mono boundary', () => {
   const design = read('DESIGN.md').replace(/\s+/g, ' ')
   const designLower = design.toLowerCase()
   const guard = read('../scripts/assert-design-tokens.sh').replace(/\s+/g, ' ')
+  const source = (path: string) => read(`src/${path}`)
 
   it('defines mono as machine output rather than an editorial voice', () => {
     expect(design).not.toContain('Mono means money')
@@ -35,8 +36,33 @@ describe('Sprint 12 design authority and mono boundary', () => {
 
   it('guards figure-scale mono while preserving machine and table uses', () => {
     expect(guard).toMatch(/font-mono.*text-\(section\|card\)-heading/)
-    expect(guard).toContain('MONO_MIGRATION_FILES')
+    expect(guard).not.toContain('MONO_MIGRATION_FILES')
     expect(guard).toContain('hash|session|contract|version')
     expect(guard).toContain('numeric table cells')
+  })
+
+
+  it('uses the UI face for figures and category labels across shipped surfaces', () => {
+    expect(source('components/purchase/Step1Terms.tsx')).not.toContain('font-mono')
+    expect(source('components/purchase/Step4Checkout.tsx')).not.toContain('font-mono')
+    expect(source('components/HorseConversion.tsx')).not.toContain('font-mono')
+    expect(source('components/PedigreeTree.tsx')).not.toContain('font-mono')
+    expect(source('components/HorseDashboard.tsx'.replace('HorseDashboard', 'HorseDetailsTabs'))).not.toMatch(
+      /font-mono text-card-heading/,
+    )
+    expect(source('components/HorseGallery.tsx')).not.toContain('label-spec')
+    expect(source('app/page.tsx')).not.toContain('label-spec')
+    expect(source('app/marketplace/[slug]/page.tsx')).not.toContain('label-spec')
+    expect(source('components/MarketplaceBrowser.tsx')).not.toContain('label-spec')
+  })
+
+  it('keeps mono only on machine fields in Step 5 and MyStable', () => {
+    const step5 = source('components/purchase/Step5Confirm.tsx')
+    const mystable = source('app/mystable/page.tsx')
+    expect(step5).not.toMatch(/font-mono[^\n]*formatStake/)
+    expect(step5).not.toMatch(/font-mono[^\n]*formatAmount/)
+    expect(mystable).not.toContain('font-mono text-card-heading font-medium')
+    expect(step5).toContain('font-mono text-body font-medium break-all text-heading')
+    expect(step5).toContain('Session {sessionId}')
   })
 })

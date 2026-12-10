@@ -107,10 +107,10 @@ export function LegalReader({
       </div>
       <LegalMarkdown markdown={markdown} />
       <div className="sticky bottom-0 mt-5 flex min-h-11 items-center justify-between gap-3 border-t border-legal-border bg-legal-surface-alt px-3 py-2">
-        <span className="label-spec text-legal-ink">
+        <span className="label-eyebrow text-legal-ink">
           {reachedEnd ? 'Document complete' : 'Scroll to read'}
         </span>
-        <span aria-hidden="true" className="label-spec text-legal-ink">
+        <span aria-hidden="true" className="label-eyebrow text-legal-ink">
           {reachedEnd ? 'End reached' : 'Continue to the end'}
         </span>
       </div>
@@ -178,7 +178,7 @@ export function Step3Documents({
         </p>
       </div>
 
-      <p className="label-spec text-muted-foreground">
+      <p className="text-micro font-light leading-body text-muted-foreground">
         Legal name from identity · {legalName}
       </p>
 
@@ -186,7 +186,7 @@ export function Step3Documents({
         <div className="rounded-lg border border-border bg-raised p-5">
           <p className="label-eyebrow text-muted-foreground">The asset</p>
           <p className="mt-2 text-body font-medium text-heading">{horse.legalName}</p>
-          <p className="mt-1 label-spec text-muted-foreground">
+          <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
             Barn name {horse.barnName}
             {horse.trainer ? ` · ${horse.trainer}` : ''} · Campaign ends {campaignEnd}
           </p>
@@ -273,7 +273,7 @@ export function Step3Documents({
               />
 
               <div className="mt-4 rounded-sm border border-legal-border bg-legal-surface-alt p-4">
-                <p className="label-spec text-legal-ink">Statutory declarations</p>
+                <p className="label-eyebrow text-legal-ink">Statutory declarations</p>
                 <div className="mt-2 space-y-1">
                   {declarations.map((declaration) => (
                     <label

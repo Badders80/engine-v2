@@ -65,7 +65,7 @@ export function Step2Kyc({
           <p className="text-body font-medium text-heading">
             Your identity is verified on this account.
           </p>
-          <p className="mt-2 label-spec text-muted-foreground">
+          <p className="mt-2 text-micro font-light leading-body text-muted-foreground">
             Legal name from identity · {legalName ?? 'Unavailable'}
           </p>
           {legalName === null ? (
@@ -163,7 +163,7 @@ export function Step2Kyc({
         </div>
       ) : null}
 
-      <p className="mt-4 label-spec text-muted-foreground">
+      <p className="mt-4 text-micro font-light leading-body text-muted-foreground">
         Encrypted and handled under the NZ Privacy Act 2020.
       </p>
     </section>

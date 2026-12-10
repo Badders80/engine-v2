@@ -242,7 +242,7 @@ export default function BuyFlowModal({
                 {BUY_FLOW_SCREENS.map((stepName, index) => (
                   <span
                     key={stepName}
-                    className={`label-spec rounded-pill px-3 py-1 ${
+                    className={`label-eyebrow rounded-pill px-3 py-1 ${
                       screen === stepName
                         ? 'bg-raised text-gold border border-gold'
                         : 'text-muted-foreground'
@@ -281,11 +281,11 @@ export default function BuyFlowModal({
 
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-raised p-6">
                   <div>
-                    <p className="label-spec text-muted-foreground">Selected Leasehold Stake</p>
-                    <p className="mt-2 font-mono text-section-heading font-medium text-heading">
+                    <p className="label-eyebrow text-muted-foreground">Selected Leasehold Stake</p>
+                    <p className="mt-2 text-section-heading tabular-nums font-medium text-heading">
                       {String(quote.stake)}%
                     </p>
-                    <p className="label-spec mt-1 text-muted-foreground">
+                    <p className="label-eyebrow mt-1 text-muted-foreground">
                       Minimum {String(quote.effectiveMinStake)}% · Step {String(quote.step)}% · Remaining{' '}
                       {String(quote.maxStake)}%
                     </p>
@@ -312,11 +312,11 @@ export default function BuyFlowModal({
 
                 <dl className="divide-y divide-border rounded-md border border-border bg-raised px-6">
                   <div className="py-4">
-                    <dt className="label-spec text-muted-foreground">Initial payment</dt>
-                    <dd className="mt-1 font-mono text-card-heading font-medium text-heading">
+                    <dt className="label-eyebrow text-muted-foreground">Initial payment</dt>
+                    <dd className="mt-1 text-card-heading tabular-nums font-medium text-heading">
                       {formatMoney(quote.initialPaymentNzd)} NZD
                     </dd>
-                    <p className="label-spec mt-1 text-muted-foreground">
+                    <p className="label-eyebrow mt-1 text-muted-foreground">
                       {quote.paymentModel === 'upfront'
                         ? '100% of the lease term paid upfront at checkout'
                         : '5 months upfront (3 months deposit reserve + 2 months prepaid)'}
@@ -324,11 +324,11 @@ export default function BuyFlowModal({
                   </div>
 
                   <div className="py-4">
-                    <dt className="label-spec text-muted-foreground">Monthly thereafter</dt>
-                    <dd className="mt-1 font-mono text-card-heading font-medium text-heading">
+                    <dt className="label-eyebrow text-muted-foreground">Monthly thereafter</dt>
+                    <dd className="mt-1 text-card-heading tabular-nums font-medium text-heading">
                       {formatMoney(quote.monthlyPaymentNzd)} NZD
                     </dd>
-                    <p className="label-spec mt-1 text-muted-foreground">
+                    <p className="label-eyebrow mt-1 text-muted-foreground">
                       {quote.paymentModel === 'upfront'
                         ? 'Nothing further billed after checkout'
                         : 'Billed monthly on the 1st starting Month 3'}
@@ -336,15 +336,15 @@ export default function BuyFlowModal({
                   </div>
 
                   <div className="py-4">
-                    <dt className="label-spec text-muted-foreground">Lease period</dt>
-                    <dd className="mt-1 font-mono text-body text-heading">
+                    <dt className="label-eyebrow text-muted-foreground">Lease period</dt>
+                    <dd className="mt-1 text-body tabular-nums text-heading">
                       {quote.termStart} to {quote.endDate}
                     </dd>
                   </div>
 
                   <div className="py-4">
-                    <dt className="label-spec text-muted-foreground">Distribution share</dt>
-                    <dd className="mt-1 font-mono text-body text-heading">
+                    <dt className="label-eyebrow text-muted-foreground">Distribution share</dt>
+                    <dd className="mt-1 text-body tabular-nums text-heading">
                       {String(split)}% of stakes won, from official NZTR results
                     </dd>
                   </div>
@@ -356,7 +356,7 @@ export default function BuyFlowModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-                  <p className="label-spec text-muted-foreground">
+                  <p className="label-eyebrow text-muted-foreground">
                     Evolution Stables is an NZTR-authorised syndicator.
                   </p>
                   <button
@@ -382,7 +382,7 @@ export default function BuyFlowModal({
 
                 <div className="legal-doc rounded-md border border-legal-border bg-legal-surface p-6 text-legal-ink">
                   <div className="border-b border-legal-border pb-3">
-                    <p className="label-spec text-legal-ink">1. Product Disclosure Statement</p>
+                    <p className="label-eyebrow text-legal-ink">1. Product Disclosure Statement</p>
                     <p className="mt-1 font-mono text-micro break-all text-legal-ink">
                       SHA-256: {compiled.pack.pds.hash}
                     </p>
@@ -403,7 +403,7 @@ export default function BuyFlowModal({
 
                 <div className="legal-doc rounded-md border border-legal-border bg-legal-surface p-6 text-legal-ink">
                   <div className="border-b border-legal-border pb-3">
-                    <p className="label-spec text-legal-ink">2. Syndicate Agreement</p>
+                    <p className="label-eyebrow text-legal-ink">2. Syndicate Agreement</p>
                     <p className="mt-1 font-mono text-micro break-all text-legal-ink">
                       SHA-256: {compiled.pack.sa.hash}
                     </p>
@@ -422,7 +422,7 @@ export default function BuyFlowModal({
                   </label>
 
                   <div className="mt-4 space-y-2 rounded border border-legal-border bg-legal-surface-alt p-4">
-                    <p className="label-spec text-legal-ink">Mandatory Declarations</p>
+                    <p className="label-eyebrow text-legal-ink">Mandatory Declarations</p>
                     {BUY_FLOW_SA_DECLARATIONS.map((declaration) => (
                       <label
                         key={declaration}
@@ -439,7 +439,7 @@ export default function BuyFlowModal({
                     ))}
                   </div>
 
-                  <label htmlFor="typedSignature" className="label-spec mt-4 block text-legal-ink">
+                  <label htmlFor="typedSignature" className="label-eyebrow mt-4 block text-legal-ink">
                     Type your full legal name to sign
                   </label>
                   <input
@@ -453,7 +453,7 @@ export default function BuyFlowModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-                  <p className="label-spec text-muted-foreground">
+                  <p className="label-eyebrow text-muted-foreground">
                     Signed documents are hashed and stored for MyStable.
                   </p>
                   <button
@@ -483,7 +483,7 @@ export default function BuyFlowModal({
                       Your identity is verified on this account. Confirm your full legal name to
                       continue to payment:
                     </p>
-                    <label htmlFor="confirmFullName" className="label-spec mt-4 block text-muted-foreground">
+                    <label htmlFor="confirmFullName" className="label-eyebrow mt-4 block text-muted-foreground">
                       Full legal name
                     </label>
                     <input
@@ -510,7 +510,7 @@ export default function BuyFlowModal({
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-                  <p className="label-spec text-muted-foreground">
+                  <p className="label-eyebrow text-muted-foreground">
                     Encrypted and handled under the NZ Privacy Act 2020.
                   </p>
                   <button
@@ -543,26 +543,26 @@ export default function BuyFlowModal({
 
                 <dl className="divide-y divide-border rounded-md border border-border bg-raised px-6">
                   <div className="py-4">
-                    <dt className="label-spec text-muted-foreground">Initial payment due today</dt>
-                    <dd className="mt-1 font-mono text-card-heading font-medium text-heading">
+                    <dt className="label-eyebrow text-muted-foreground">Initial payment due today</dt>
+                    <dd className="mt-1 text-card-heading tabular-nums font-medium text-heading">
                       {formatMoney(quote.initialPaymentNzd)} NZD
                     </dd>
                   </div>
                   <div className="py-4">
-                    <dt className="label-spec text-muted-foreground">Monthly amount</dt>
-                    <dd className="mt-1 font-mono text-card-heading font-medium text-heading">
+                    <dt className="label-eyebrow text-muted-foreground">Monthly amount</dt>
+                    <dd className="mt-1 text-card-heading tabular-nums font-medium text-heading">
                       {formatMoney(quote.monthlyPaymentNzd)} NZD
                     </dd>
                   </div>
                   <div className="py-4">
-                    <dt className="label-spec text-muted-foreground">Lease period</dt>
-                    <dd className="mt-1 font-mono text-body text-heading">
+                    <dt className="label-eyebrow text-muted-foreground">Lease period</dt>
+                    <dd className="mt-1 text-body tabular-nums text-heading">
                       {quote.termStart} to {quote.endDate}
                     </dd>
                   </div>
                   <div className="py-4">
-                    <dt className="label-spec text-muted-foreground">Investor split</dt>
-                    <dd className="mt-1 font-mono text-body text-heading">
+                    <dt className="label-eyebrow text-muted-foreground">Investor split</dt>
+                    <dd className="mt-1 text-body tabular-nums text-heading">
                       {String(split)}% of stakes won
                     </dd>
                   </div>
@@ -574,7 +574,7 @@ export default function BuyFlowModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-                  <span className="label-spec text-muted-foreground">
+                  <span className="label-eyebrow text-muted-foreground">
                     Cancelling Checkout returns to {horseLegalName} and writes no sale.
                   </span>
                   <button

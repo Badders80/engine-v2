@@ -44,7 +44,7 @@ function ListingCard({ card, priority }: { card: MarketplaceCard; priority: bool
           </div>
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-border text-center">
-            <span className="label-spec text-muted-foreground">
+            <span className="label-eyebrow text-muted-foreground">
               {card.isPlaceholder ? 'Preview card slot' : 'No photograph'}
             </span>
           </div>
@@ -70,7 +70,7 @@ function ListingCard({ card, priority }: { card: MarketplaceCard; priority: bool
             {card.tags.map((tag) => (
               <li
                 key={tag}
-                className="label-spec rounded-pill border border-border bg-canvas/60 px-3 py-1 text-muted-foreground"
+                className="label-eyebrow rounded-pill border border-border bg-canvas/60 px-3 py-1 text-muted-foreground"
               >
                 {tag}
               </li>
@@ -92,7 +92,7 @@ function ListingCard({ card, priority }: { card: MarketplaceCard; priority: bool
             </span>
           </Link>
         ) : (
-          <p className="label-spec mt-7 inline-flex min-h-11 items-center text-muted-foreground">
+          <p className="label-eyebrow mt-7 inline-flex min-h-11 items-center text-muted-foreground">
             Layout preview only · not published
           </p>
         )}

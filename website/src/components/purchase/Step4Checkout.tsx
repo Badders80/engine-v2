@@ -114,24 +114,24 @@ export function Step4Checkout({
         <p className="text-body font-medium text-heading">{offer.horseName}</p>
         <dl className="mt-3 divide-y divide-border border-y border-border">
           <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-spec text-muted-foreground">Your stake</dt>
-            <dd className="font-mono text-body font-medium text-heading">{formatStake(quote.stake)}</dd>
+            <dt className="label-action text-muted-foreground">Your stake</dt>
+            <dd className="tabular-nums text-body font-medium text-heading">{formatStake(quote.stake)}</dd>
           </div>
           <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-spec text-muted-foreground">Initial payment</dt>
-            <dd className="font-mono text-section-heading font-light leading-none tracking-tight text-heading">
+            <dt className="label-action text-muted-foreground">Initial payment</dt>
+            <dd className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
               {formatMoney(quote.initialNzd)}
             </dd>
           </div>
           <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-spec text-muted-foreground">Monthly from month three</dt>
-            <dd className="font-mono text-body font-medium text-heading">
+            <dt className="label-action text-muted-foreground">Monthly from month three</dt>
+            <dd className="tabular-nums text-body font-medium text-heading">
               {formatMoney(quote.monthlyNzd)}
             </dd>
           </div>
           <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-spec text-muted-foreground">Investor split</dt>
-            <dd className="font-mono text-body font-medium text-heading">{offer.investorSplit}%</dd>
+            <dt className="label-action text-muted-foreground">Investor split</dt>
+            <dd className="tabular-nums text-body font-medium text-heading">{offer.investorSplit}%</dd>
           </div>
         </dl>
         <p className="mt-4 text-body-small font-light leading-body text-ink">{refundSentence}</p>

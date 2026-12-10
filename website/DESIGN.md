@@ -717,8 +717,8 @@ locked tokens above — never a second palette or prototype radius.
   four-row `<dl>` (`status-active` return emphasis) and the `bg-raised` Syndicate Governance card.
   Category labels use `.label-action` at weight 500; the `75% Gross Stakes` group uses the same role.
   Figures use the inherited UI face with `tabular-nums`.
-- **Step 2 — Identity gate:** Centered `.gate` stack at `max-w-[360px]` with no outer card; the raised
-  state panel is the only bordered block. Never render marketplace listing `StatusBadge`s
+- **Step 2 — Identity gate:** Centered `.gate` stack at `max-w-[360px]` with no outer card; the
+  provider block and raised state panel are the only two bordered surfaces. Never render marketplace listing `StatusBadge`s
   (`available` / `completed`) on KYC states, and do not repeat the step number inside the step. The
   heading is `Confirm your identity` before verification and `Identity verified` after it. Required
   and pending/handoff states carry the official unmodified Stripe wordmark with

@@ -32,6 +32,7 @@ describe('Sprint 12 design authority and mono boundary', () => {
     expect(design).toContain('the sheet pane does not scroll')
     expect(design).toContain('a completed row reads `Complete`')
     expect(design).toContain('Return to Marketplace')
+    expect(design).toContain('provider block and raised state panel are the only two bordered surfaces')
   })
 
   it('guards figure-scale mono while preserving machine and table uses', () => {

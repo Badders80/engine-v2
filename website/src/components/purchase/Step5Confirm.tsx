@@ -42,7 +42,7 @@ export type Step5ConfirmProps = {
 
 export function Step5CompletionActions() {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
       <Link href="/mystable" className={`${ACTION_CLASS} w-full`}>
         View MyStable
       </Link>

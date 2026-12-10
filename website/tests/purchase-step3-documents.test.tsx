@@ -192,6 +192,8 @@ describe('Sprint 12 Slice 12E document flow', () => {
     )
     expect((complete.match(/>Complete</g) ?? []).length).toBe(2)
     expect(complete).toContain('text-status-active')
+    expect((complete.match(/>Accepted</g) ?? []).length).toBe(2)
+    expect(complete).not.toContain('Read to the end to accept')
     expect(complete).not.toContain('>Locked<')
 
     const locked = renderToStaticMarkup(createElement(Step3Documents, props))

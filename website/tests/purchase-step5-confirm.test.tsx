@@ -60,6 +60,8 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     expect(html).toContain('href="/marketplace"')
     expect(html).not.toContain('Back to horse')
     expect(html.indexOf('View MyStable')).toBeLessThan(html.indexOf('Return to Marketplace'))
+    expect(html).toContain('grid-cols-1')
+    expect(html).toContain('sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]')
   })
 
   it('never offers MyStable while pending or in exception', () => {

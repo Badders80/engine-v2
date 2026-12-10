@@ -261,7 +261,8 @@ export function Step3Documents({
                   <span className="mt-1 block">
                     <span className="label-spec text-muted-foreground">Version {pack.version}</span>
                     <span className="text-micro font-light leading-body text-muted-foreground">
-                      {' · '}Read to the end to accept
+                      {' · '}
+                      <span>{pdsComplete ? 'Accepted' : 'Read to the end to accept'}</span>
                     </span>
                   </span>
                 </span>
@@ -294,9 +295,14 @@ export function Step3Documents({
                   <span className="mt-1 block">
                     <span className="label-spec text-muted-foreground">Version {pack.version}</span>
                     <span className="text-micro font-light leading-body text-muted-foreground">
-                      {saLocked
-                        ? ' · Locked until the PDS is read and accepted'
-                        : ' · Read to the end to accept'}
+                      {' · '}
+                      <span>
+                        {saComplete
+                          ? 'Accepted'
+                          : saLocked
+                            ? 'Locked until the PDS is read and accepted'
+                            : 'Read to the end to accept'}
+                      </span>
                     </span>
                   </span>
                 </span>

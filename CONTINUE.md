@@ -2,8 +2,40 @@
 
 > Shape (LOCKED): **Next action · State · Ledger · Blocked**. Chat is not storage.
 
-**Next action:** Open `/home/evo/sandbox/mvp/CONTINUE.md` and run one real Stripe
-Identity name-capture walk on `sprint-11/integration` at `bc5a0f6`.
+**Next action:** Close Sprint 12 with Owner visual acceptance of the purchase flow
+on production `8483923`. Sprint 11 is merged and live, the real Stripe Identity
+name-capture walk passed, and the tracked polish items are closed in code.
+
+## State — 2026-12-11
+
+- **Production matches `main` (`8483923`); no deployment drift.**
+  - Website: Vercel production `dpl_hCqmVb9KsPPrard7sJx5NBH9QSQQ`, built from
+    `8483923`, aliased to `https://www.evolutionstables.nz`; GitHub Production
+    deployment reports `success` and the live site returns `200`.
+  - Engine: Fly `engine-curious-dew-5954` **`v36`** (rollback `v35`), image label
+    `GH_SHA=e2ba784`. `git diff e2ba784..main` over `engine/`, `Dockerfile`,
+    `fly.toml` and the package manifests is empty, so no engine change is
+    waiting to deploy.
+  - Prod Supabase `sjzhbssggonojtodcuzb` is at migration `00044`, identical to the
+    newest local migration (`kyc_outcomes`, `kyc_identity_name`).
+  - CI for `8483923` passed: both the `ci` gate and the `deploy-engine`
+    workflow completed `success`.
+- **Sprint 11 is merged and live.** PR #5 (`release/sprint-11-slice-5-promotion`,
+  `1562681` / `d089800`) carried the identity-first flow, KYC outcomes and
+  confirmation/MyStable treatment into `main`. Migrations `00043` and `00044`
+  are applied in production; the real Stripe Identity walk produced
+  `kyc_status = verified`, `kyc_identity_name = ALEXANDER RICHARD BADDELEY`
+  (audit source) and `kyc_verified_name = ALEXANDER BADDELEY` (contract name).
+- **Sprint 12 visual work is shipped.** PR #9 (`36dcbf1`) delivered the visual
+  contract, identity gate states, documents-own-the-pane, completion alignment
+  and typography/figure unification; PR #10 (`9aad718`) restored document
+  scrolling and step rhythm.
+- **Purchase sheet fixes are live.** PR #11 (`0247727`) gave the sheet one money
+  treatment; PR #12 (`8483923`) added `$` to the sheet figures and whitened the
+  breakdown labels, with matching test updates.
+- **CI was simplified** in PR #8 (`762b51e`): one full release gate on PRs and
+  `dsl-sidequest`, plus a tree-identity check on merged `main`. Engine buyer
+  transactional email polish shipped in PR #7 (`e2ba784`, Fly `v36`).
 
 ## State — 2026-12-08
 
@@ -394,7 +426,9 @@ continues through the horse-intake work above.**
 
 | date | what | repo | commit | state |
 |---|---|---|---|---|
-| 2026-12-08 | Sprint 11 integration: approved Slice 1 + identity-first flow, verified-name recovery, auth return fix; full gate PASS; production untouched | engine_v2/website (`sprint-11/integration`) + sandbox/mvp | `bcebcbb`, `bc5a0f6` | evidence ready; real Stripe KYC walk + Owner acceptance pending; not merged/deployed |
+| 2026-12-11 | Purchase sheet one-money treatment and labelled `$` figures (PR #11, #12); website live from `8483923` on Vercel `dpl_hCqmVb9KsPPrard7sJx5NBH9QSQQ`; engine unchanged at Fly `v36`; prod schema `00044` | engine_v2/website + sandbox/mvp | `e91649c`, `6030451` | done; live |
+| 2026-12-10 | Sprint 12 visual polish and scrolling/rhythm fix (PR #9, #10); Sprint 11 slice-5 promotion merged (PR #5); engine buyer-email polish live on Fly `v36`; single full CI gate (PR #8) | engine_v2/website + sandbox/mvp | `36dcbf1`, `9aad718`, `1562681`, `e2ba784`, `762b51e` | done; live |
+| 2026-12-08 | Sprint 11 integration: approved Slice 1 + identity-first flow, verified-name recovery, auth return fix; full gate PASS; production untouched | engine_v2/website (`sprint-11/integration`) + sandbox/mvp | `bcebcbb`, `bc5a0f6` | superseded 2026-12-10: merged in PR #5 and deployed |
 | 2026-12-08 | Post-cutover ops closeout: `ES-DSL-2026-900020` archived to R2 + delivered via Resend (`01a25251-23f6-7860-b8cf-13fd7f28c798`), `confirmation_email` outbox fix + Fly `v31` live `ENGINE_EMAIL_*` secrets, GitHub `expire-checkouts.yml` hold sweep (`4.8% → 4.9%`), synthetic `@example.com` prod accounts purged, Mulan kept at `0.1%` increments | engine_v2/website + sandbox/mvp | `c9d5fc1` | done; live |
 | 2026-12-07 | Launch Phase F live walk PASSED (`ES-DSL-2026-900020`, `0.1%`, `$33`, MyStable PDF verified); `00040` whole-dollar ceiling rounding, Stripe webhook repoint + live secrets, biometric KYC, Step 3 cross-tab persistence, contract-ID header propagation & legal pack `1.0.5` deployed to Fly `v30` + Vercel `evolution-3-0-d2x27q2i4` | engine_v2/website + sandbox/mvp | `794826a`, `ce55197`, `31ce3bb`, `a534d76`, `4c4537b` | done; live |
 | 2026-12-07 | MVP Sprint 09 COMPLETE (09A–09H + Round 1 audit PASS + Owner accepted); merged to `main`, deployed Fly `v23` + Vercel `www.evolutionstables.nz` (`039ef81` with mobile bar + `emailRedirectTo` fixes) | engine_v2/website + sandbox/mvp | `40f3007`, `039ef81`, `de43996` | live; blocked on Fly `STRIPE_SECRET_KEY` rotation + Owner live walk |
@@ -451,6 +485,8 @@ continues through the horse-intake work above.**
 
 ## Blocked
 
-- **Sprint 11 production release:** one real Stripe Identity document walk must prove `verified_outputs` returns the legal first/last name; then Owner accepts `bc5a0f6` before merge, push and deploy.
-- **Operational:** archive + manually email executed Investor Packs for new `ES-DSL-2026-900021+` sales. Pilot sale `ES-DSL-2026-900020` remains archived and delivered.
-- **Post-launch polish (non-blocking, tracked as Sprint 11 visual alignment):** 390px Step 5 contract wrap + duplicate MyStable CTA, raw markdown pipe tables in `.legal-doc`, `Step1Terms` `upfront` sub-caption branch, and `/mystable/page.tsx:73` legacy `bg-gold` download button.
+- **Sprint 12 final visual acceptance:** code is live on production (`8483923`);
+  Owner visual sign-off is the remaining gate per `/home/evo/sandbox/mvp/CONTINUE.md`.
+- **Operational:** archive + manually email executed Investor Packs for new `ES-DSL-2026-900021+` sales. Pilot sale `ES-DSL-2026-900020` remains archived and delivered; its `proof_of_address` follow-up stays manual.
+- **Pre-promotion:** key rotation remains the last action before public promotion (per MVP `CONTINUE.md`).
+- **Post-launch polish — closed in code 2026-12-11:** one money treatment and `$` figure labels (PR #11/#12), legal Markdown tables render as tables (`website/src/components/purchase/legalMarkdown.tsx`), the `Step1Terms` sub-caption is plain copy with no branch, and the legacy `bg-gold` MyStable download button is gone. Remaining work is acceptance, not code.

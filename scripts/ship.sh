@@ -17,6 +17,7 @@ Options:
   --engine-only             Release/verify the engine; skip website deployment.
   --allow-migration         Permit migration files in the PR. Applying them
                             remains a separate, manually approved workflow.
+  --full-check              Force full local `just release-check` even for web-only changes.
   --receipt-dir <path>      Receipt destination (default: out/releases).
   --merge-method <method>   merge, squash, or rebase (default: merge).
   -h, --help                Show this help.
@@ -36,6 +37,7 @@ commit_message=""
 dry_run=false
 mode="both"
 allow_migration=false
+full_check=false
 receipt_dir="$ROOT/out/releases"
 merge_method="${SHIP_MERGE_METHOD:-merge}"
 
@@ -51,6 +53,7 @@ while [ "$#" -gt 0 ]; do
       mode="engine"
       ;;
     --allow-migration) allow_migration=true ;;
+    --full-check) full_check=true ;;
     --receipt-dir)
       [ "$#" -ge 2 ] || die "--receipt-dir requires a path"
       receipt_dir="$2"
@@ -146,7 +149,7 @@ fi
 if grep -Eq '^(engine/|Dockerfile$|fly\.toml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)' <<<"$changed_paths"; then
   engine_changed=true
 fi
-if grep -Eq '^(website/(src|public|package\.json|next\.config)|pnpm-lock\.yaml$|package\.json$)' <<<"$changed_paths"; then
+if grep -Eq '^(website/(src|tests|public|package\.json|next\.config|tsconfig|eslint)|pnpm-lock\.yaml$|package\.json$)' <<<"$changed_paths"; then
   web_source_changed=true
 fi
 
@@ -170,7 +173,13 @@ if [ "$migration_changed" = true ]; then
 fi
 
 log "Release checks"
-just release-check
+if [ "$full_check" = true ] || [ "$engine_changed" = true ]; then
+  just release-check
+elif [ "$web_source_changed" = true ]; then
+  just check-web
+else
+  just check-fences
+fi
 
 if [ "$dry_run" = true ]; then
   log "Dry-run plan"

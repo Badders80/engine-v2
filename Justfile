@@ -1,4 +1,29 @@
-# Repo gate. `just check` is what dispatch runs on a worktree.
+# Fast structural fences (<2s). Safe default for docs/config changes.
+check-fences:
+	bash scripts/assert-no-anti-patterns.sh
+	bash scripts/assert-operations-doc.sh
+	bash scripts/assert-design-tokens.sh
+	bash scripts/assert-read-policies.sh
+	bash scripts/assert-search-layer.sh
+	bash scripts/assert-legal-templates.sh
+	bash scripts/assert-purchase-fences.sh
+	bash scripts/assert-email-fences.sh
+	bash scripts/assert-release-automation.sh
+
+# Fast website-only local gate (~3-5s). Let PR CI run the cold Next build.
+check-web: check-fences
+	pnpm --filter website run typecheck
+	pnpm --filter website run lint
+	pnpm --filter website run test
+
+# Fast engine-only local gate. Let PR CI run the cold build + SQL gate.
+check-engine: check-fences
+	pnpm --filter engine run typecheck
+	pnpm --filter engine run lint
+	pnpm --filter engine run test
+
+# Full repo gate (both Next builds + all tests). Reserve for cross-workspace,
+# root config, build, or contract changes.
 check:
 	pnpm verify
 

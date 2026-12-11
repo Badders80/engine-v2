@@ -11,10 +11,8 @@ belong to a later launch-assurance slice.
 
 ## Command roots
 
-- Implementation root: `/home/evo/evolution/engine_v2/website`
-- App directory: `/home/evo/evolution/engine_v2/website/website`
-- Sprint evidence root: `/home/evo/sandbox/mvp/sessions/sprints/03-persistent-website`
-- Sprint governance root: `/home/evo/sandbox/mvp`
+- Repository root: `.`
+- App directory: `./website`
 
 ## Preconditions
 
@@ -37,7 +35,7 @@ Slice C/D gate.
 1. Identify the current and previous deployments:
 
    ```bash
-   cd /home/evo/evolution/engine_v2/website/website
+   cd website
    vercel inspect <current-preview-url>
    vercel inspect <previous-known-good-preview-url>
    ```
@@ -71,23 +69,20 @@ to prove local development remains independent of cloud Preview configuration.
 1. Confirm the existing `website/.env.local` is unchanged. Do not copy Preview values
    into it.
 
-2. From the implementation root, confirm or start local Supabase:
+2. From the repository root, confirm or start local Supabase:
 
    ```bash
-   cd /home/evo/evolution/engine_v2/website
    supabase status
    supabase start
    ```
 
-3. Run the local engine and website in separate terminals:
+3. Run the local engine and website (via `just dev`, or in separate terminals):
 
    ```bash
-   cd /home/evo/evolution/engine_v2/website
    pnpm -C engine dev
    ```
 
    ```bash
-   cd /home/evo/evolution/engine_v2/website
    pnpm -C website dev
    ```
 

@@ -1,3 +1,12 @@
+# Boot local website (http://localhost:3000) and engine (http://127.0.0.1:3001) together.
+dev:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	trap 'kill 0 2>/dev/null || true' EXIT INT TERM
+	pnpm --filter engine dev &
+	pnpm --filter website dev &
+	wait
+
 # Fast structural fences (<2s). Safe default for docs/config changes.
 check-fences:
 	bash scripts/assert-no-anti-patterns.sh

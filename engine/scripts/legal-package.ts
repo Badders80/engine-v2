@@ -76,7 +76,7 @@ function numberArg(name: string): number | undefined {
 
 function defaultOutDir(): string {
   return resolve(
-    fileURLToPath(new URL('../../../../../sandbox/mvp/out/legal', import.meta.url)),
+    fileURLToPath(new URL('../../out/legal', import.meta.url)),
   )
 }
 

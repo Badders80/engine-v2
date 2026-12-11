@@ -104,7 +104,7 @@ Use one executor instruction per run:
 
 ```text
 Execute CHUNK N only from
-/home/evo/sandbox/mvp/docs/plans/CLOUD-SUPABASE-PILOT-DOD-2026-11-24.md.
+docs/plans/CLOUD-SUPABASE-PILOT-DOD-2026-11-24.md.
 Do not run another chunk. Follow the evidence contract. Stop with COMPLETE or
 BLOCKED after writing the evidence packet.
 ```

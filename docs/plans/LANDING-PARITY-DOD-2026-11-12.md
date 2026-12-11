@@ -17,8 +17,6 @@ components, with News & Updates represented by an honest “Coming soon” state
   model → divider → marketplace → divider → news → FAQ → footer CTA.
 - V2 source: `website/src/app/page.tsx`.
 - Design law: `website/DESIGN.md`.
-- Prior comparison:
-  `/home/evo/sandbox/mvp/audits/V2-VS-PRODUCTION-2026-11-11.md`.
 
 ## Acceptance criteria
 

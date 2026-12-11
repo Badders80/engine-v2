@@ -74,8 +74,7 @@ reproduce that chain.
 - Existing purchase endpoints for quote, documents, identity, checkout and Stripe
   webhook.
 - Sale, inventory, acceptance and ledger tests.
-- Purchase-flow contract at
-  `/home/evo/sandbox/mvp/docs/plans/PURCHASE-JOURNEY-VISUAL-CONTRACT-2026-11-27.md`.
+- Visual and purchase-flow rules enforced by `website/DESIGN.md`, `scripts/assert-design-tokens.sh` and `website/tests/purchase-*.test.*`.
 
 No testimonials, investor counts, market-performance claims or production
 conversion figures are available and none may be invented.

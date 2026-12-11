@@ -127,6 +127,15 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
     expect(html.indexOf('SHA-256:')).toBeLessThan(html.indexOf('data-testid="legal-read-end"'))
   })
 
+  it('returns the next document to the top before observing it', () => {
+    const source = read('src/components/purchase/Step3Documents.tsx')
+    const resetIndex = source.indexOf('previousHashRef.current === hash')
+    const observerIndex = source.indexOf('new IntersectionObserver')
+    expect(resetIndex).toBeGreaterThan(-1)
+    expect(observerIndex).toBeGreaterThan(resetIndex)
+    expect(source.slice(resetIndex, observerIndex)).toContain('scrollTop = 0')
+  })
+
   it('wires the observer, hash reset and individual declarations', () => {
     const source = read('src/components/purchase/Step3Documents.tsx')
     const journey = read('src/components/purchase/PurchaseJourney.tsx')

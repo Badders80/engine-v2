@@ -60,7 +60,9 @@ export function LegalReader({
     previousHashRef.current = hash
     setReachedEnd(false)
     onRead(false)
-  }, [hash, onRead])
+    const scroller = scrollRootRef?.current ?? containerRef.current
+    if (scroller !== null) scroller.scrollTop = 0
+  }, [hash, onRead, scrollRootRef])
 
   useEffect(() => {
     const candidate = scrollRootRef?.current ?? containerRef.current

@@ -2,11 +2,9 @@
 
 The how-to for running v2. Settled 2026-10-13. This is the one operator guide.
 
-It lives here until the build starts. On step 1 it moves to `engine/OPERATIONS.md` inside `Badders80/engine-v2`, whose local path is `evolution/engine_v2/website`. It does not go in the parent `evolution/engine_v2/` folder, and that folder is not made into a git repo. The website app does not get a second copy.
+This file lives at `engine/OPERATIONS.md` inside `Badders80/engine-v2`. The website app does not carry a second copy.
 
-`OUTCOME.md` is the product law. `PLAN.md` is the build law. This file is the operating law. If this file and `OUTCOME.md` disagree, `OUTCOME.md` wins and this file is corrected. Each build step adds the click-path for the thing it just made. A procedure is not written twice.
-
-The public host is `https://www.evolutionstables.nz`. Stripe stays in test mode until the buy path is flipped.
+The public host is `https://www.evolutionstables.nz`.
 
 ## Payments
 
@@ -14,7 +12,7 @@ The buyer pays by hosted Stripe Checkout, on the existing Evolution Stables Limi
 
 The first payment is the one the webhook records. Later monthly charges, failed invoices, and default handling are done by hand. "Billed monthly on the 1st" is a label on the buy screen. It is not an automated charge job.
 
-The price is the rules module, copied from `sandbox/rebuild/src/lib/pricing.ts`. Listed price is wholesale cost multiplied by 1 plus the summed expense rates, rounded up to the next whole dollar. The current rates are 5% Evolution margin + 3% platform fee, so the multiplier is 1.08. Rates are additive against wholesale, not compounded. The first payment is five months: 3 months reserve plus 2 months prepaid. Refunds follow the Refund section of `OUTCOME.md`.
+The price is computed by `engine/src/lib/pricing.ts`. Listed price is wholesale cost multiplied by 1 plus the summed expense rates, rounded up to the next whole dollar. The current rates are 5% Evolution margin + 3% platform fee, so the multiplier is 1.08. Rates are additive against wholesale, not compounded. The first payment is five months: 3 months reserve plus 2 months prepaid.
 
 ## Payment models
 

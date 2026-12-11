@@ -66,9 +66,9 @@ The workflow waits for `https://engine-curious-dew-5954.fly.dev/api/health` to r
 Rollback:
 
 ```bash
-/home/evo/.fly/bin/flyctl releases --app engine-curious-dew-5954
-/home/evo/.fly/bin/flyctl releases --app engine-curious-dew-5954 --json
-/home/evo/.fly/bin/flyctl deploy --image <previous-image> --app engine-curious-dew-5954
+flyctl releases --app engine-curious-dew-5954
+flyctl releases --app engine-curious-dew-5954 --json
+flyctl deploy --image <previous-image> --app engine-curious-dew-5954
 ```
 
 Prefer the Fly dashboard rollback when the previous image reference is already known.
@@ -112,7 +112,7 @@ Local operator files:
 Receipts are written under `out/releases/` by default. `out/` is gitignored. To place receipts in a record repository, pass an explicit directory:
 
 ```bash
-scripts/ship.sh "fix: release note" --receipt-dir /home/evo/sandbox/mvp/releases
+scripts/ship.sh "fix: release note" --receipt-dir /path/to/release-records
 ```
 
 No sprint `STATE.md` path is hard-coded. Updating another repository is always an explicit path choice.

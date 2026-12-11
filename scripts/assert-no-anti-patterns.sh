@@ -29,6 +29,8 @@ TOKENS=(
   REFUND_WINDOW_DAYS
   brand_dna
   orca
+  sandbox/mvp
+  /home/evo/sandbox
 )
 
 # Everything that would be committed: tracked files plus untracked files that

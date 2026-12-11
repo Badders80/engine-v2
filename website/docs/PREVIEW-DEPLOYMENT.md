@@ -10,20 +10,15 @@ read/auth/RLS/rollback work only: buying is disabled and the engine is not hoste
 
 Authority:
 
-- `/home/evo/sandbox/mvp/LAUNCH-DOD.md`
-- `/home/evo/sandbox/mvp/sessions/sprints/03-persistent-website/PLAN.md`
 - `website/PRODUCT.md`
+- `website/DESIGN.md`
 
 ## Command roots
 
-- Implementation root: `/home/evo/evolution/engine_v2/website`
-- Next.js app: `/home/evo/evolution/engine_v2/website/website`
-- Sprint root: `/home/evo/sandbox/mvp/sessions/sprints/03-persistent-website`
-- Sprint governance root: `/home/evo/sandbox/mvp`
+- Repository root: `.`
+- Next.js app: `./website`
 
-Run `pnpm`, build, repository and secret-scan commands from the implementation root.
-Run `just -f sessions/sprints/justfile ...` only from the MVP root. Run preview
-HTTP/HAR evidence commands from the Sprint root.
+Run `pnpm`, build, repository and secret-scan commands from the repository root.
 
 ## Environment matrix
 
@@ -68,7 +63,7 @@ metadata only; never record their values.
 Create or link the project from the app directory:
 
 ```bash
-cd /home/evo/evolution/engine_v2/website/website
+cd website
 vercel link
 ```
 
@@ -83,7 +78,7 @@ vercel env ls preview
 Deploy a preview only when Slice B has completed and been audited:
 
 ```bash
-cd /home/evo/evolution/engine_v2/website/website
+cd website
 vercel deploy
 vercel inspect <preview-url>
 ```

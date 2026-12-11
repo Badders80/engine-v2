@@ -316,8 +316,8 @@ if [ "$mode" != "engine" ]; then
 fi
 
 flyctl_bin="${FLYCTL:-$(command -v flyctl || true)}"
-if [ -z "$flyctl_bin" ] && [ -x /home/evo/.fly/bin/flyctl ]; then
-  flyctl_bin=/home/evo/.fly/bin/flyctl
+if [ -z "$flyctl_bin" ] && [ -x "${HOME:-}/.fly/bin/flyctl" ]; then
+  flyctl_bin="${HOME}/.fly/bin/flyctl"
 fi
 
 fly_version="not-deployed"

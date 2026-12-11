@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useRouter } from 'next/navigation'
 
 import { withPurchaseModal } from '../../lib/purchaseModal'
 import { prewarmPurchaseQuote } from '../../lib/purchaseQuote'
@@ -72,7 +71,6 @@ export function PurchaseModalTrigger({
   listingId,
   label,
   mobileHref,
-  signedIn,
   className,
 }: {
   listingId: string
@@ -81,7 +79,6 @@ export function PurchaseModalTrigger({
   signedIn: boolean
   className: string
 }) {
-  const router = useRouter()
   const prewarmQuote = useCallback(() => {
     void prewarmPurchaseQuote(listingId).catch(() => {
       // PurchaseJourney keeps its ordinary loading/error path if prewarming misses.
@@ -96,32 +93,21 @@ export function PurchaseModalTrigger({
     <button
       type="button"
       data-purchase-trigger={listingId}
+      data-fallback-href={mobileHref}
       onPointerEnter={prewarmQuote}
       onPointerDown={prewarmQuote}
       onFocus={prewarmQuote}
       onClick={() => {
-        if (mobileHref && window.matchMedia('(max-width: 1023px)').matches) {
-          if (!signedIn) {
-            // Unsigned buyers authenticate inline, then come straight back to
-            // Step 1 on the same horse with the view and stake intact.
-            window.dispatchEvent(
-              new CustomEvent('open-entry-gate', {
-                detail: { returnPath: mobileHref, mode: 'signin' },
-              }),
-            )
-            return
-          }
-          router.push(mobileHref)
-          return
-        }
         window.dispatchEvent(
           new CustomEvent('open-purchase-modal', { detail: { listingId } }),
         )
       }}
-      className={className}
+      className={`group active:scale-press ${className}`}
     >
-      {label}
-      <span aria-hidden="true">→</span>
+      <span className="inline-flex items-center justify-center gap-2 transition-transform duration-hover ease-enter group-hover:scale-lift">
+        {label}
+        <span aria-hidden="true">→</span>
+      </span>
     </button>
   )
 }
@@ -317,7 +303,10 @@ export function PurchaseModalHost({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-modal flex items-stretch justify-center bg-canvas/95 backdrop-blur-md sm:items-center sm:p-6"
+      className={[
+        'fixed inset-0 z-modal flex items-end justify-center bg-canvas/80 backdrop-blur-md transition-opacity ease-modal sm:items-center sm:p-6',
+        closing ? 'opacity-0 duration-modal-exit' : 'duration-modal-enter starting:opacity-0',
+      ].join(' ')}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) requestClose()
       }}
@@ -329,15 +318,19 @@ export function PurchaseModalHost({
         aria-label="Complete your investment"
         tabIndex={-1}
         className={[
-          'flex h-dvh w-full flex-col overflow-hidden border-border bg-surface outline-none transition ease-modal',
+          'flex h-[94dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-lg border-t border-border bg-surface outline-none transition ease-modal',
           'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge',
           'sm:h-[calc(100dvh-3rem)] sm:max-w-[512px] sm:rounded-lg sm:border',
           'shadow-[var(--shadow-panel),var(--shadow-bevel)]',
           closing
-            ? 'translate-y-2 opacity-0 duration-modal-exit'
-            : 'duration-modal-enter starting:opacity-0 starting:translate-y-2',
+            ? 'translate-y-6 opacity-0 duration-modal-exit sm:translate-y-2'
+            : 'duration-modal-enter starting:translate-y-6 starting:opacity-0 sm:starting:translate-y-2',
         ].join(' ')}
       >
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2.5 mb-0.5 h-1 w-9 shrink-0 rounded-pill bg-border sm:hidden"
+        />
         <PurchaseJourney
           preview={selected.preview}
           heroUrl={selected.heroUrl}

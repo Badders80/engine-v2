@@ -9,7 +9,8 @@ import {
   type PurchasePreview,
   type StakeQuote,
 } from '../../lib/purchasePreview'
-import { MoneyFigure, SECONDARY_CLASS } from './purchaseUi'
+import { Button } from '../ui/Button'
+import { FigureRow, MoneyFigure } from '../ui/FigureRow'
 
 export type Step4CheckoutProps = {
   offer: PurchasePreview['offer']
@@ -97,9 +98,9 @@ export function Step4Checkout({
             </a>
           ) : null}
           <div className="mt-4 grid gap-2">
-            <a href={support} className={SECONDARY_CLASS}>
+            <Button variant="ghost" href={support}>
               Contact Evolution Stables
-            </a>
+            </Button>
             <Link
               href="/marketplace"
               className="inline-flex min-h-11 items-center justify-center text-body-small font-light text-ink underline underline-offset-2 transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
@@ -113,28 +114,30 @@ export function Step4Checkout({
       <div className="rounded-lg border border-border bg-raised p-4">
         <p className="text-body font-medium text-heading">{offer.horseName}</p>
         <dl className="mt-3 divide-y divide-border border-y border-border">
-          <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-action text-spot-mint">Your stake</dt>
-            <dd className="tabular-nums text-body font-medium text-heading">{formatStake(quote.stake)}</dd>
-          </div>
-          <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-action text-heading">Initial payment</dt>
-            <dd className="shrink-0 text-right">
-              <MoneyFigure value={quote.initialNzd} />
-            </dd>
-          </div>
-          <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-action text-heading">Monthly from month three</dt>
-            <dd className="shrink-0 text-right">
-              <MoneyFigure value={quote.monthlyNzd} />
-            </dd>
-          </div>
-          <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-action text-spot-mint">Investor split</dt>
-            <dd className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
-              {offer.investorSplit}%
-            </dd>
-          </div>
+          <FigureRow
+            variant="return"
+            label="Your stake"
+            value={<span className="tabular-nums text-body font-medium text-heading">{formatStake(quote.stake)}</span>}
+          />
+          <FigureRow
+            variant="action-heading"
+            label="Initial payment"
+            value={<MoneyFigure value={quote.initialNzd} />}
+          />
+          <FigureRow
+            variant="action-heading"
+            label="Monthly from month three"
+            value={<MoneyFigure value={quote.monthlyNzd} />}
+          />
+          <FigureRow
+            variant="return"
+            label="Investor split"
+            value={
+              <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
+                {offer.investorSplit}%
+              </span>
+            }
+          />
         </dl>
         <p className="mt-4 text-body-small font-light leading-body text-ink">{refundSentence}</p>
       </div>

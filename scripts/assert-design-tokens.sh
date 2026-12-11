@@ -116,6 +116,48 @@ if [ -d "$ENGINE_SRC" ]; then
   done < <(find "$ENGINE_SRC" -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.css' \) | sort)
 fi
 
+# Verify 1-to-1 token parity between website/DESIGN.md YAML frontmatter and globals.css @theme.
+DESIGN_MD="$ROOT/website/DESIGN.md"
+if ! python3 - "$DESIGN_MD" "$THEME" <<'PY'; then
+import pathlib, re, sys, yaml
+
+design_path, css_path = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+design_text = design_path.read_text()
+m = re.match(r"^---\n(.*?)\n---", design_text, re.S)
+if not m:
+    print("FAIL DESIGN.md missing YAML frontmatter", file=sys.stderr)
+    sys.exit(1)
+fm = yaml.safe_load(m.group(1))
+css = css_path.read_text()
+norm = lambda s: re.sub(r"\s+", "", str(s).lower())
+
+def check_map(prefix: str, yaml_map: dict, exact_keys: bool = True) -> bool:
+    ok = True
+    css_map = dict(re.findall(rf"--{prefix}-([a-z0-9-]+):\s*([^;]+);", css))
+    for k, v in yaml_map.items():
+        if k not in css_map:
+            print(f"FAIL DESIGN.md token --{prefix}-{k} missing from globals.css", file=sys.stderr)
+            ok = False
+        elif norm(v) != norm(css_map[k]):
+            print(f"FAIL token --{prefix}-{k} mismatch: DESIGN.md={v!r} vs globals.css={css_map[k]!r}", file=sys.stderr)
+            ok = False
+    if exact_keys:
+        for k in css_map:
+            if k not in yaml_map:
+                print(f"FAIL globals.css declares undocumented --{prefix}-{k} absent from DESIGN.md", file=sys.stderr)
+                ok = False
+    return ok
+
+good = True
+good &= check_map("color", fm["colors"], exact_keys=True)
+good &= check_map("text", fm["typography"]["scale"], exact_keys=True)
+good &= check_map("shadow", fm["elevation"], exact_keys=True)
+if not good:
+    sys.exit(1)
+PY
+  fail=1
+fi
+
 if [ "$fail" -ne 0 ]; then
   printf '%sdesign enforcement: FAILED%s (%d files scanned)\n' "$RED" "$OFF" "$scanned"
   exit 1

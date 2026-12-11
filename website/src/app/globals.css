@@ -232,12 +232,12 @@
            gutter [px-12, md:px-16, lg:px-20]
            chrome_collapse 768px
            touch_target 44px
-   components (variant enums, declared not built here):
+   components (variant enums, declared in DESIGN.md and built in src/components/):
            listing-card [standard, featured] · status-badge [active, pending, settled]
            navigation [transparent, solid] · footer [with-tagline, links-only]
-           mobile-bar [default] · menu-drawer [default]
+           mobile-bar [default] · menu-drawer [default] · auth-dialog [signin, signup, forgot]
            button [solid, ghost] treatments [SolidPill, GhostPill, GlowPill]
-           figure-row [default, money] unit [stacked, inline]
+           figure-row [default, heading, action-heading, return] unit [inline]
            form-field [field, capsule]
    --------------------------------------------------------------------------- */
 

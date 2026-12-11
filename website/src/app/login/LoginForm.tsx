@@ -7,11 +7,8 @@ import {
   signInWithEmailAction,
   signUpWithEmailAction,
 } from './actions'
-import {
-  AUTH_FIELD_CLASS,
-  AUTH_LABEL_CLASS,
-  AUTH_PRIMARY_BUTTON_CLASS,
-} from './authFormStyles'
+import { Button } from '../../components/ui/Button'
+import { FormField } from '../../components/ui/FormField'
 import type { AuthFormState } from '../../lib/auth'
 
 const INITIAL_STATE: AuthFormState = { status: 'idle' }
@@ -77,40 +74,30 @@ export default function LoginForm({
 
       <AuthNotice state={state} />
 
-      <div>
-        <label htmlFor={emailId} className={AUTH_LABEL_CLASS}>
-          Email address
-        </label>
-        <input
-          id={emailId}
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          value={values.email}
-          onChange={updateValue('email')}
-          className={AUTH_FIELD_CLASS}
-        />
-      </div>
+      <FormField
+        id={emailId}
+        label="Email address"
+        name="email"
+        type="email"
+        required
+        autoComplete="email"
+        value={values.email}
+        onChange={updateValue('email')}
+      />
 
-      <div>
-        <label htmlFor={passwordId} className={AUTH_LABEL_CLASS}>
-          Password
-        </label>
-        <input
-          id={passwordId}
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          autoComplete={isSignup ? 'new-password' : 'current-password'}
-          value={values.password}
-          onChange={updateValue('password')}
-          className={AUTH_FIELD_CLASS}
-        />
-      </div>
+      <FormField
+        id={passwordId}
+        label="Password"
+        name="password"
+        type="password"
+        required
+        minLength={8}
+        autoComplete={isSignup ? 'new-password' : 'current-password'}
+        value={values.password}
+        onChange={updateValue('password')}
+      />
 
-      <button type="submit" disabled={isPending} className={AUTH_PRIMARY_BUTTON_CLASS}>
+      <Button type="submit" fullWidth disabled={isPending}>
         {isSignup
           ? isPending
             ? 'Creating your account…'
@@ -118,7 +105,7 @@ export default function LoginForm({
           : isPending
             ? 'Signing in…'
             : 'Sign In & Continue'}
-      </button>
+      </Button>
     </form>
   )
 }

@@ -1,28 +1,19 @@
 import React from 'react'
 
 /**
- * The purchase surface's shared treatments.
- *
- * Both live here so the journey shell and the extracted step views cannot drift
- * apart: the primary is white solid, the secondary is the outline variant, and
- * the icons they share are defined once. Money figures share the rail's spelling:
- * `$` sits in the figure, at one size, with no second currency word.
+ * The purchase surface's shared treatments, delegated to the design-system
+ * primitives in `components/ui/` so primary/secondary buttons and money figures
+ * stay locked to DESIGN.md §8 across every step.
  */
 
-import { formatMoney } from '../../lib/purchasePreview'
+import { BUTTON_GHOST_CLASS, BUTTON_SOLID_CLASS } from '../ui/Button'
+import { MoneyFigure } from '../ui/FigureRow'
 
-const MONEY_FIGURE_CLASS =
-  'tabular-nums text-section-heading font-light leading-none tracking-tight text-heading'
+export { MoneyFigure }
 
-export function MoneyFigure({ value }: { value: number }) {
-  return <span className={MONEY_FIGURE_CLASS}>{formatMoney(value)}</span>
-}
+export const ACTION_CLASS = `${BUTTON_SOLID_CLASS} w-full`
 
-export const ACTION_CLASS =
-  'label-action inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-heading px-6 py-3 text-on-light transition-colors duration-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45'
-
-export const SECONDARY_CLASS =
-  'label-action inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-border/60 px-5 py-3 text-heading transition-colors duration-hover hover:border-heading/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45'
+export const SECONDARY_CLASS = BUTTON_GHOST_CLASS
 
 export function AlertIcon() {
   return (

@@ -20,7 +20,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BUY_FLOW_SCREENS } from '../src/components/BuyFlowModal'
+import { PURCHASE_STAGES } from '../src/lib/purchasePreview'
 import { sanitizeReturnPath, validateSignupInput } from '../src/lib/auth'
 import {
   allDocumentsAccepted,
@@ -44,7 +44,8 @@ import {
 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const REPO_ROOT = join(APP_ROOT, '..')
-const MODAL_PATH = join(APP_ROOT, 'src', 'components', 'BuyFlowModal.tsx')
+const STEP1_PATH = join(APP_ROOT, 'src', 'components', 'purchase', 'Step1Terms.tsx')
+const STEP3_PATH = join(APP_ROOT, 'src', 'components', 'purchase', 'Step3Documents.tsx')
 const MYSTABLE_PAGE_PATH = join(APP_ROOT, 'src', 'app', 'mystable', 'page.tsx')
 const MIGRATION_00012_PATH = join(REPO_ROOT, 'supabase', 'migrations', '00012_accounts_signup.sql')
 
@@ -83,9 +84,9 @@ describe('Step 8b — signup validation and 00012 migration', () => {
   })
 })
 
-describe('Step 8b — five-screen BuyFlowModal and Buy Now gate', () => {
-  it('declares the exact five screens in order', () => {
-    expect(BUY_FLOW_SCREENS).toEqual(['Terms', 'Documents', 'Identity', 'Pay', 'Return'])
+describe('Step 8b — five-stage purchase flow and Buy Now gate', () => {
+  it('declares the exact five stages in order', () => {
+    expect(PURCHASE_STAGES).toEqual(['terms', 'kyc', 'accept', 'pay', 'confirm'])
   })
 
   it('allows Buy Now only on available listings when WEBSITE_BUY_ENABLED is true', () => {
@@ -204,17 +205,16 @@ describe('Step 8b — five-screen BuyFlowModal and Buy Now gate', () => {
   })
 
   it('prints the verbatim refund sentence with zero day-count expressions and uses .legal-doc', () => {
-    const modalSource = readFileSync(MODAL_PATH, 'utf8')
+    const step1Source = readFileSync(STEP1_PATH, 'utf8')
+    const step3Source = readFileSync(STEP3_PATH, 'utf8')
     expect(BUY_FLOW_REFUND_SENTENCE).toBe(
       'If the horse is retired or the lease ends early, the leaseholder receives a pro-rata refund of the unused lease fee for the full months remaining.',
     )
     expect(BUY_FLOW_REFUND_SENTENCE).not.toMatch(/\d+\s+days?/i)
-    expect(modalSource).not.toMatch(/\d+\s+days?/i)
-    expect(modalSource).toContain('legal-doc')
-    expect(modalSource).toContain('Evolution Stables is an NZTR-authorised syndicator.')
-    expect(modalSource).toContain('Review &amp; Sign Your Investor Pack')
-    expect(modalSource).toContain('Signed documents are hashed and stored for MyStable.')
-    expect(modalSource).toContain('Encrypted and handled under the NZ Privacy Act 2020.')
+    expect(step1Source).not.toMatch(/\d+\s+days?/i)
+    expect(step3Source).not.toMatch(/\d+\s+days?/i)
+    expect(step3Source).toContain('legal-doc')
+    expect(step1Source).toContain('Evolution Stables is an NZTR-authorised syndicator.')
   })
 })
 

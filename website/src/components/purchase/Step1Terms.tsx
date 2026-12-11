@@ -1,3 +1,7 @@
+'use client'
+
+import React, { useEffect, useState } from 'react'
+
 import {
   formatMoney,
   formatStake,
@@ -5,7 +9,7 @@ import {
   type PurchasePreview,
   type StakeQuote,
 } from '../../lib/purchasePreview'
-import { MoneyFigure } from './purchaseUi'
+import { FigureRow, MoneyFigure } from '../ui/FigureRow'
 
 export type Step1TermsProps = {
   ladder: number[]
@@ -36,16 +40,26 @@ function ShieldIcon() {
   )
 }
 
+function nearestLadderIndex(ladder: number[], raw: number): number {
+  let best = 0
+  let bestDistance = Number.POSITIVE_INFINITY
+  for (let i = 0; i < ladder.length; i += 1) {
+    const distance = Math.abs(ladder[i] - raw)
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = i
+    }
+  }
+  return best
+}
+
 /**
  * Step 1 — commercial terms.
  *
- * A pure view: the price and stake cards, the four engine-quoted rows, and the
- * syndicate governance card. Every figure comes from the engine quote; this
- * component computes nothing.
- *
- * The composition follows DESIGN.md's Step 1 contract — a two-up card grid, the
- * four-row figure list, and the governance card — so the sheet body reads the
- * same at every step.
+ * A pure view: the price and stake cards (with `+` / `−` steppers and click-to-type
+ * stake editing), the four engine-quoted FigureRow lines, and the syndicate
+ * governance card. Every figure comes from the engine quote; this component
+ * performs no pricing math.
  */
 export function Step1Terms({
   ladder,
@@ -62,9 +76,39 @@ export function Step1Terms({
     ladder.findIndex((value) => stakeEquals(value, selectedStake)),
   )
   const maximumStake = offer.maximumStake ?? offer.remainingStake
+  const formattedStake = formatStake(selectedStake)
+  const [editingStake, setEditingStake] = useState(false)
+  const [stakeDraft, setStakeDraft] = useState(() => formattedStake.replace('%', ''))
+
+  useEffect(() => {
+    if (!editingStake) {
+      setStakeDraft(formattedStake.replace('%', ''))
+    }
+  }, [editingStake, formattedStake])
 
   function go(index: number) {
     onSelectStake(index)
+  }
+
+  function commitTypedStake(rawText: string) {
+    const cleaned = rawText.replace('%', '').replace(',', '.').trim()
+    setEditingStake(false)
+    if (cleaned === '' || ladder.length === 0) {
+      setStakeDraft(formattedStake.replace('%', ''))
+      return
+    }
+    const parsed = Number.parseFloat(cleaned)
+    if (!Number.isFinite(parsed)) {
+      setStakeDraft(formattedStake.replace('%', ''))
+      return
+    }
+    const clamped = Math.min(maximumStake, Math.max(offer.minimumStake, parsed))
+    const targetIndex = nearestLadderIndex(ladder, clamped)
+    if (targetIndex !== currentIndex) {
+      go(targetIndex)
+    } else {
+      setStakeDraft(formattedStake.replace('%', ''))
+    }
   }
 
   return (
@@ -80,7 +124,7 @@ export function Step1Terms({
             <MoneyFigure value={quote.monthlyNzd} />
           </p>
           <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-            Per month, for a {formatStake(selectedStake)} stake
+            Per month, for a {formattedStake} stake
           </p>
         </div>
 
@@ -91,22 +135,55 @@ export function Step1Terms({
               type="button"
               onClick={() => go(Math.max(0, currentIndex - 1))}
               disabled={stakeUpdating || currentIndex === 0}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-colors duration-hover hover:border-heading/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:opacity-45"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-[border-color,scale] duration-micro ease-enter hover:border-heading/60 active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
               aria-label="Decrease stake"
             >
               −
             </button>
-            <p
-              className="tabular-nums text-card-heading font-light leading-none text-heading"
-              aria-live="polite"
-            >
-              {formatStake(selectedStake)}
-            </p>
+
+            {editingStake ? (
+              <input
+                type="text"
+                inputMode="decimal"
+                aria-label="Enter stake percentage"
+                autoFocus
+                value={stakeDraft}
+                onChange={(event) => setStakeDraft(event.target.value)}
+                onBlur={() => commitTypedStake(stakeDraft)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    commitTypedStake(stakeDraft)
+                  }
+                  if (event.key === 'Escape') {
+                    event.preventDefault()
+                    setStakeDraft(formattedStake.replace('%', ''))
+                    setEditingStake(false)
+                  }
+                }}
+                className="min-h-11 w-20 rounded-sm border border-border bg-surface px-2 text-center tabular-nums text-card-heading font-light leading-none text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+              />
+            ) : (
+              <button
+                type="button"
+                disabled={stakeUpdating}
+                onClick={() => {
+                  setStakeDraft(formattedStake.replace('%', ''))
+                  setEditingStake(true)
+                }}
+                aria-label="Edit stake percentage"
+                aria-live="polite"
+                className="min-h-11 rounded-sm px-2 tabular-nums text-card-heading font-light leading-none text-heading transition-colors duration-hover hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {formattedStake}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => go(Math.min(lastIndex, currentIndex + 1))}
               disabled={stakeUpdating || currentIndex === lastIndex}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-colors duration-hover hover:border-heading/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:opacity-45"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-[border-color,scale] duration-micro ease-enter hover:border-heading/60 active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
               aria-label="Increase stake"
             >
               +
@@ -119,56 +196,41 @@ export function Step1Terms({
       </div>
 
       <dl className="mt-6">
-        <div className="flex items-end justify-between gap-4 border-b border-border py-3">
-          <dt>
-            <p className="label-eyebrow text-heading">Initial Payment</p>
-            <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
-              Five months upfront — three months deposit reserve plus two months prepaid
-            </p>
-          </dt>
-          <dd className="shrink-0 text-right">
-            <MoneyFigure value={quote.initialNzd} />
-          </dd>
-        </div>
-        <div className="flex items-end justify-between gap-4 border-b border-border py-3">
-          <dt>
-            <p className="label-eyebrow text-heading">Monthly thereafter</p>
-            <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
-              Billed monthly on the 1st starting Month 3
-            </p>
-          </dt>
-          <dd className="shrink-0 text-right">
-            <MoneyFigure value={quote.monthlyNzd} />
-          </dd>
-        </div>
-        <div className="flex items-end justify-between gap-4 border-b border-border py-3">
-          <dt>
-            <p className="label-eyebrow text-heading">Lease Term</p>
-          </dt>
-          <dd className="shrink-0 text-right">
+        <FigureRow
+          variant="heading"
+          bordered
+          label="Initial Payment"
+          description="Five months upfront — three months deposit reserve plus two months prepaid"
+          value={<MoneyFigure value={quote.initialNzd} />}
+        />
+        <FigureRow
+          variant="heading"
+          bordered
+          label="Monthly thereafter"
+          description="Billed monthly on the 1st starting Month 3"
+          value={<MoneyFigure value={quote.monthlyNzd} />}
+        />
+        <FigureRow
+          variant="heading"
+          bordered
+          label="Lease Term"
+          value={
             <p className="tabular-nums text-body font-medium leading-none text-heading">
               {offer.campaignEnd}
             </p>
-          </dd>
-        </div>
-        <div className="flex items-end justify-between gap-4 py-3">
-          <dt>
-            <p className="label-action text-spot-mint">Investor Return</p>
-            <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
-              of stakes won, from official NZTR results
-            </p>
-          </dt>
-          <dd className="shrink-0 text-right">
-            <p className="flex items-baseline justify-end gap-1">
-              <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
-                {offer.investorSplit}%
-              </span>
-              <span className="text-body-small font-light leading-none text-muted-foreground">
-                Gross Stakes
-              </span>
-            </p>
-          </dd>
-        </div>
+          }
+        />
+        <FigureRow
+          variant="return"
+          label="Investor Return"
+          description="of stakes won, from official NZTR results"
+          qualifier="Gross Stakes"
+          value={
+            <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
+              {offer.investorSplit}%
+            </span>
+          }
+        />
       </dl>
 
       <div className="mt-4 rounded-lg border border-border bg-raised p-4">

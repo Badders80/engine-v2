@@ -1,10 +1,11 @@
 'use client'
 
-import Link from 'next/link'
 import React from 'react'
 
 import { formatMoney, formatStake } from '../../lib/purchasePreview'
-import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
+import { Button } from '../ui/Button'
+import { FigureRow } from '../ui/FigureRow'
+import { AlertIcon } from './purchaseUi'
 
 /**
  * The ownership record is the receipt line: it shows the whole-NZD amount that
@@ -38,26 +39,26 @@ export type Step5ConfirmProps = {
 export function Step5CompletionActions() {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-      <Link href="/mystable" className={`${ACTION_CLASS} w-full`}>
+      <Button href="/mystable" fullWidth>
         View MyStable
-      </Link>
-      <Link href="/marketplace" className={`${SECONDARY_CLASS} w-full`}>
+      </Button>
+      <Button variant="ghost" href="/marketplace" fullWidth>
         Return to Marketplace
-      </Link>
+      </Button>
     </div>
   )
 }
 
 function CompletionTick() {
   return (
-    <span
-      className="grid size-16 shrink-0 place-items-center rounded-pill border-4 border-status-active text-status-active shadow-glow-success"
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-        <path d="m4 12.5 5 5L20 6.5" />
-      </svg>
-    </span>
+    <div className="relative grid place-items-center" aria-hidden="true">
+      <span className="pointer-events-none absolute size-28 rounded-pill bg-status-active/15 blur-xl" />
+      <span className="relative grid size-16 shrink-0 place-items-center rounded-pill border-4 border-status-active text-status-active shadow-glow-success transition-[opacity,scale] duration-collapse ease-enter starting:scale-90 starting:opacity-0">
+        <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          <path d="m4 12.5 5 5L20 6.5" />
+        </svg>
+      </span>
+    </div>
   )
 }
 
@@ -95,22 +96,25 @@ export function Step5Confirm({
         <div className="w-full rounded-lg border border-border bg-raised p-4 text-left">
           <p className="label-eyebrow text-gold">Ownership Record</p>
           <dl className="mt-3 divide-y divide-border border-y border-border">
-            <div className="flex items-end justify-between gap-4 py-3">
-              <dt className="label-eyebrow text-muted-foreground">Contract reference</dt>
-              <dd className="font-mono text-body font-medium break-all text-heading">{sale.contractId}</dd>
-            </div>
-            <div className="flex items-end justify-between gap-4 py-3">
-              <dt className="label-eyebrow text-heading">Your stake</dt>
-              <dd className="text-body font-medium tabular-nums text-heading">{formatStake(sale.stake)}</dd>
-            </div>
-            <div className="flex items-end justify-between gap-4 py-3">
-              <dt className="label-eyebrow text-heading">Amount paid</dt>
-              <dd className="shrink-0 text-right">
+            <FigureRow
+              variant="default"
+              label="Contract reference"
+              value={<span className="font-mono text-body font-medium break-all text-heading">{sale.contractId}</span>}
+            />
+            <FigureRow
+              variant="heading"
+              label="Your stake"
+              value={<span className="text-body font-medium tabular-nums text-heading">{formatStake(sale.stake)}</span>}
+            />
+            <FigureRow
+              variant="heading"
+              label="Amount paid"
+              value={
                 <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
                   {formatAmount(sale.amount)}
                 </span>
-              </dd>
-            </div>
+              }
+            />
           </dl>
 
           <details className="mt-4 border-t border-border pt-3">

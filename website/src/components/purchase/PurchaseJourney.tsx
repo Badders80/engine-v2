@@ -24,6 +24,7 @@ import { Step2Kyc } from './Step2Kyc'
 import { Step3Documents } from './Step3Documents'
 import { Step4Checkout } from './Step4Checkout'
 import { Step5CompletionActions, Step5Confirm, type OwnershipRecord } from './Step5Confirm'
+import { Button } from '../ui/Button'
 import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
 import { REDIRECT_GRACE_MS } from '../../lib/beatTiming'
 import { signOutAction } from '../../app/login/actions'
@@ -446,22 +447,15 @@ function SheetFooter({
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
       {footerSlot ?? (action ? (
-        action.href ? (
-          <Link href={action.href} className={ACTION_CLASS}>
-            {action.label}
-            <ArrowIcon />
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={action.onClick ?? undefined}
-            disabled={action.disabled}
-            className={ACTION_CLASS}
-          >
-            {action.label}
-            <ArrowIcon />
-          </button>
-        )
+        <Button
+          fullWidth
+          href={action.href}
+          onClick={action.onClick ?? undefined}
+          disabled={action.disabled}
+        >
+          {action.label}
+          <ArrowIcon />
+        </Button>
       ) : null)}
       {children}
     </footer>
@@ -1354,7 +1348,8 @@ export function PurchaseJourney({
       ? horsePath
       : `/marketplace/${preview.horse.slug}/invest?view=${view}&stake=${quote.stake}`
   const closeHref = presentation === 'modal' ? null : horsePath
-  const backHref = stage === 'terms' || stage === 'confirm' ? horsePath : null
+  const backHref =
+    presentation === 'modal' ? null : stage === 'terms' || stage === 'confirm' ? horsePath : null
 
   // One back control: Steps 2–4 return to the previous step, the first and
   // last steps leave the flow.
@@ -1490,7 +1485,7 @@ export function PurchaseJourney({
         ) : (
           <div
             key={stage}
-            className="flex min-h-0 flex-1 flex-col transition duration-step starting:opacity-0"
+            className="flex min-h-0 flex-1 flex-col transition duration-step ease-enter starting:translate-y-1.5 starting:opacity-0"
           >
             {stage === 'terms' ? (
               <Step1Terms

@@ -254,7 +254,7 @@ export function Step3Documents({
                 onClick={() => toggleDocument('pds')}
                 aria-expanded={false}
                 aria-controls="pds-panel"
-                className="group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left transition-colors duration-hover hover:bg-raised focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+                className="group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left transition-[background-color,scale] duration-hover ease-enter hover:bg-raised active:scale-press focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
               >
                 <span>
                   <span className="block text-body font-medium text-heading group-hover:text-hover">
@@ -286,7 +286,7 @@ export function Step3Documents({
                 disabled={saLocked}
                 aria-expanded={false}
                 aria-controls="sa-panel"
-                className={`group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left transition-colors duration-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45 ${
+                className={`group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left transition-[background-color,scale] duration-hover ease-enter active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45 disabled:scale-100 ${
                   saLocked ? '' : 'hover:bg-raised focus-visible:bg-raised'
                 }`}
               >

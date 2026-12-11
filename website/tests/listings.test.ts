@@ -52,6 +52,7 @@ const PURCHASE_SHEET_STATUS_USES: Record<string, string[]> = {
     'text-status-pending',
   ],
   [join(SRC, 'components', 'purchase', 'Step5Confirm.tsx')]: [
+    'bg-status-active/15',
     'border-status-active',
     'text-status-active',
   ],

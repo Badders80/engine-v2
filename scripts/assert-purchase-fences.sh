@@ -10,8 +10,9 @@
 #      `accounts`, `sales` or `sale_followups` (each has a *_read_own policy).
 #      website/src/lib/listings.ts may query `dsls` and published profile-only
 #      `horse_profile_publications`; every other `.from(...)` targets `dsls`.
-#   5. BuyFlowModal.tsx and engineClient.ts print the verbatim refund sentence,
-#      contain zero day-count expressions, and never claim "NZTR-verified member".
+#   5. purchasePreview.ts / engineClient.ts wire the verbatim refund sentence,
+#      and purchase components contain zero day-count expressions and never claim
+#      "NZTR-verified member".
 #   6. /mystable renders per request (`export const dynamic = 'force-dynamic'`).
 set -euo pipefail
 
@@ -21,7 +22,8 @@ MIGRATION_00012="$ROOT/supabase/migrations/00012_accounts_signup.sql"
 MYSTABLE_LIB="$WEBSITE_SRC/lib/mystable.ts"
 LISTINGS_LIB="$WEBSITE_SRC/lib/listings.ts"
 MYSTABLE_PAGE="$WEBSITE_SRC/app/mystable/page.tsx"
-MODAL="$WEBSITE_SRC/components/BuyFlowModal.tsx"
+PURCHASE_DIR="$WEBSITE_SRC/components/purchase"
+PREVIEW_LIB="$WEBSITE_SRC/lib/purchasePreview.ts"
 ENGINE_CLIENT="$WEBSITE_SRC/lib/engineClient.ts"
 
 RED=$'\033[31m'; GREEN=$'\033[32m'; DIM=$'\033[2m'; OFF=$'\033[0m'
@@ -97,15 +99,15 @@ fi
 
 # 5. Refund sentence, zero day-count expressions in buy flow, no NZTR-verified member claim
 REFUND='If the horse is retired or the lease ends early, the leaseholder receives a pro-rata refund of the unused lease fee for the full months remaining.'
-if grep -Fq "$REFUND" "$ENGINE_CLIENT" && grep -q 'BUY_FLOW_REFUND_SENTENCE' "$MODAL"; then
-  ok 'verbatim refund sentence wired into BuyFlowModal.tsx'
+if grep -Fq "$REFUND" "$ENGINE_CLIENT" && grep -q 'BUY_FLOW_REFUND_SENTENCE' "$PREVIEW_LIB"; then
+  ok 'verbatim refund sentence wired into purchasePreview.ts'
 else
-  no 'verbatim refund sentence missing from engineClient.ts or BuyFlowModal.tsx'
+  no 'verbatim refund sentence missing from engineClient.ts or purchasePreview.ts'
 fi
 
-if grep -nEi '[0-9]+[[:space:]]+days?' "$MODAL" "$ENGINE_CLIENT" >/dev/null 2>&1; then
+if grep -rnEi '[0-9]+[[:space:]]+days?' "$PURCHASE_DIR" "$ENGINE_CLIENT" "$PREVIEW_LIB" >/dev/null 2>&1; then
   no 'day-count expression found in buy flow copy'
-  grep -nEi '[0-9]+[[:space:]]+days?' "$MODAL" "$ENGINE_CLIENT" | head -3
+  grep -rnEi '[0-9]+[[:space:]]+days?' "$PURCHASE_DIR" "$ENGINE_CLIENT" "$PREVIEW_LIB" | head -3
 else
   ok 'zero day-count expressions in buy flow copy'
 fi

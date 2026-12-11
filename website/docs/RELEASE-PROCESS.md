@@ -15,7 +15,7 @@ Use `scripts/ship.sh "message" --dry-run` to inspect the plan without committing
 
 `main` requires a pull request and the successful GitHub Actions check context `verify` (`ci / verify` in the workflow/job display). Force pushes and branch deletion are blocked, and the rules apply to administrators so the route cannot be bypassed casually.
 
-Pull requests run the one full release gate. Repository checks and the local Supabase/SQL gate run in parallel, then a lightweight aggregate job named `verify` waits for both. Branch pushes are limited to `main` and the long-lived `dsl-sidequest` integration branch.
+Pull requests run the one full release gate, fanned out into parallel jobs: repository fences, website checks and build, engine checks and build, the legal package gate, and the local Supabase/SQL gate. A lightweight aggregate job named `verify` waits for all of them. Branch pushes are limited to `main` and the long-lived `dsl-sidequest` integration branch.
 
 After merge, the main CI job does not repeat tests, builds or migrations. It verifies that the landed two-parent merge commit has the same tree as merging the PR head into its recorded base, that the PR is merged into `main`, and that the PR head carries a successful `verify` check. The job retains the `ci` workflow and `verify` check identity required by deployment automation.
 

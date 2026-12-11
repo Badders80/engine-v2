@@ -51,16 +51,20 @@ fi
 if [ -f "$CI" ]; then
   grep -q 'branches: \[main, dsl-sidequest\]' "$CI" || bad "push CI must be limited to main and dsl-sidequest"
   grep -q 'pull_request:' "$CI" || bad "CI must run on pull requests"
-  for job in repo-verify sql-verify main-tree; do
+  gate_jobs=(fences website engine legal sql-verify main-tree)
+  for job in "${gate_jobs[@]}"; do
     grep -q "^  $job:" "$CI" || bad "ci workflow is missing $job"
   done
-  grep -q 'needs: \[repo-verify, sql-verify, main-tree\]' "$CI" || bad "aggregate verify must wait for every gate"
-  grep -q 'needs.repo-verify.result' "$CI" || bad "aggregate verify must check repo-verify"
-  grep -q 'needs.sql-verify.result' "$CI" || bad "aggregate verify must check sql-verify"
-  grep -q 'needs.main-tree.result' "$CI" || bad "aggregate verify must check main-tree"
-  grep -q 'just release-check' "$CI" || bad "repo-verify must run the full release checks"
+  grep -q 'needs: \[fences, website, engine, legal, sql-verify, main-tree\]' "$CI" || bad "aggregate verify must wait for every gate"
+  for job in "${gate_jobs[@]}"; do
+    grep -q "needs.$job.result" "$CI" || bad "aggregate verify must check $job"
+  done
+  grep -q 'assert-purchase-fences.sh' "$CI" || bad "fences job must run the repository fences"
+  grep -q 'pnpm --filter website run build' "$CI" || bad "website job must build the website"
+  grep -q 'pnpm --filter engine run build' "$CI" || bad "engine job must build the engine"
+  grep -q 'legal-package-dod.sh' "$CI" || bad "legal job must run the legal package gate"
   grep -q 'just verify-db' "$CI" || bad "sql-verify must run the SQL gate"
-  [ "$fail" -eq 0 ] && ok "single full gate plus main tree identity"
+  [ "$fail" -eq 0 ] && ok "parallel full gate plus main tree identity"
 fi
 
 if [ -f "$CI" ] && [ -f "$MIGRATIONS" ]; then

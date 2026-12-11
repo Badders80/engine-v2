@@ -1,8 +1,9 @@
 name: ci
 
-# PRs fan the one full release gate out into parallel jobs. Pushes are limited
-# to main and the long-lived integration branch; the merged main tree gets an
-# identity check, not a second test/build/migration pass.
+# PRs classify changed paths and run only the applicable release gates in
+# parallel, while keeping fences on every PR and the single required `verify`
+# check on `main`. Pushes are limited to main and the long-lived integration
+# branch; the merged main tree gets an identity check, not a second build pass.
 on:
   push:
     branches: [main, dsl-sidequest]
@@ -19,6 +20,61 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dsl-sidequest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      website: ${{ steps.filter.outputs.website }}
+      engine: ${{ steps.filter.outputs.engine }}
+      sql: ${{ steps.filter.outputs.sql }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Classify changed paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            printf 'website=true\nengine=true\nsql=true\n' >> "$GITHUB_OUTPUT"
+            echo "non-PR event ($EVENT_NAME): running all gates"
+            exit 0
+          fi
+
+          changed=""
+          if git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            changed="$(git diff --name-only HEAD^1 HEAD)"
+          elif [ -n "$BASE_SHA" ]; then
+            changed="$(git diff --name-only "$BASE_SHA"...HEAD)"
+          else
+            printf 'website=true\nengine=true\nsql=true\n' >> "$GITHUB_OUTPUT"
+            echo "could not resolve base commit: running all gates"
+            exit 0
+          fi
+
+          printf 'Changed files:\n%s\n' "${changed:-<none>}"
+
+          website=false
+          engine=false
+          sql=false
+
+          if grep -Eq '^(website/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|Justfile$|\.github/workflows/ci\.yml$)' <<<"$changed"; then
+            website=true
+          fi
+          if grep -Eq '^(engine/|Dockerfile$|fly\.toml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|Justfile$|\.github/workflows/ci\.yml$|scripts/(legal-package-dod\.sh|verify-legal-package\.sh|assert-legal-templates\.sh|assert-investor-pack-layout\.py)$)' <<<"$changed"; then
+            engine=true
+          fi
+          if grep -Eq '^(supabase/|engine/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|Justfile$|\.github/workflows/ci\.yml$|scripts/(verify-db\.sh|check-db|probe-))' <<<"$changed"; then
+            sql=true
+          fi
+
+          printf 'website=%s\nengine=%s\nsql=%s\n' "$website" "$engine" "$sql" >> "$GITHUB_OUTPUT"
+          printf 'Gate plan: website=%s engine=%s sql=%s\n' "$website" "$engine" "$sql"
+
   fences:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dsl-sidequest'
     runs-on: ubuntu-24.04
@@ -40,7 +96,8 @@ jobs:
         run: bash scripts/assert-release-automation.sh
 
   website:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dsl-sidequest'
+    needs: [changes]
+    if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -70,37 +127,8 @@ jobs:
         run: pnpm --filter website run build
 
   engine:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dsl-sidequest'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install
-        run: pnpm install --frozen-lockfile
-      - name: Cache Next build
-        uses: actions/cache@v4
-        with:
-          path: engine/.next/cache
-          key: next-engine-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
-          restore-keys: |
-            next-engine-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            next-engine-${{ runner.os }}-
-      - name: Typecheck
-        run: pnpm --filter engine run typecheck
-      - name: Lint
-        run: pnpm --filter engine run lint
-      - name: Test
-        run: pnpm --filter engine run test
-      - name: Build
-        run: pnpm --filter engine run build
-
-  legal:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dsl-sidequest'
+    needs: [changes]
+    if: needs.changes.outputs.engine == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -122,11 +150,28 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y poppler-utils
           python3 -m pip install -r engine/requirements-legal.txt
+      - name: Cache Next build
+        uses: actions/cache@v4
+        with:
+          path: engine/.next/cache
+          key: next-engine-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
+          restore-keys: |
+            next-engine-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            next-engine-${{ runner.os }}-
+      - name: Typecheck
+        run: pnpm --filter engine run typecheck
+      - name: Lint
+        run: pnpm --filter engine run lint
+      - name: Test
+        run: pnpm --filter engine run test
+      - name: Build
+        run: pnpm --filter engine run build
       - name: Legal package gate
         run: bash scripts/legal-package-dod.sh
 
   sql-verify:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dsl-sidequest'
+    needs: [changes]
+    if: needs.changes.outputs.sql == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -169,7 +214,7 @@ jobs:
 
   verify:
     name: verify
-    needs: [fences, website, engine, legal, sql-verify, main-tree]
+    needs: [changes, fences, website, engine, sql-verify, main-tree]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -178,10 +223,13 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
           FENCES_RESULT: ${{ needs.fences.result }}
+          WEBSITE_NEEDED: ${{ needs.changes.outputs.website }}
           WEBSITE_RESULT: ${{ needs.website.result }}
+          ENGINE_NEEDED: ${{ needs.changes.outputs.engine }}
           ENGINE_RESULT: ${{ needs.engine.result }}
-          LEGAL_RESULT: ${{ needs.legal.result }}
+          SQL_NEEDED: ${{ needs.changes.outputs.sql }}
           SQL_RESULT: ${{ needs.sql-verify.result }}
           MAIN_TREE_RESULT: ${{ needs.main-tree.result }}
         run: |
@@ -192,12 +240,28 @@ jobs:
               exit 1
             }
           else
-            for gate in FENCES WEBSITE ENGINE LEGAL SQL; do
+            test "$CHANGES_RESULT" = "success" || {
+              echo "changes classification failed: $CHANGES_RESULT" >&2
+              exit 1
+            }
+            test "$FENCES_RESULT" = "success" || {
+              echo "fences verification failed: $FENCES_RESULT" >&2
+              exit 1
+            }
+            for gate in WEBSITE ENGINE SQL; do
+              eval "needed=\"\${${gate}_NEEDED}\""
               eval "result=\"\${${gate}_RESULT}\""
-              test "$result" = "success" || {
-                echo "${gate,,} verification failed: $result" >&2
-                exit 1
-              }
+              if [ "$needed" = "true" ]; then
+                test "$result" = "success" || {
+                  echo "${gate,,} verification failed: $result" >&2
+                  exit 1
+                }
+              else
+                test "$result" = "skipped" || {
+                  echo "${gate,,} gate expected skipped, got: $result" >&2
+                  exit 1
+                }
+              fi
             done
           fi
           echo "ci gate: PASS"

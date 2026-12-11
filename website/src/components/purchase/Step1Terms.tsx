@@ -5,6 +5,7 @@ import {
   type PurchasePreview,
   type StakeQuote,
 } from '../../lib/purchasePreview'
+import { MoneyFigure } from './purchaseUi'
 
 export type Step1TermsProps = {
   ladder: number[]
@@ -74,14 +75,9 @@ export function Step1Terms({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-action text-status-active">Price</p>
-          <p className="mt-3 flex items-baseline gap-1">
-            <span className="tabular-nums text-card-heading font-light leading-none text-heading">
-              {formatMoney(quote.monthlyNzd)}
-            </span>
-            <span className="text-body-small font-light leading-none text-muted-foreground">
-              NZD
-            </span>
+          <p className="label-action text-spot-mint">Price</p>
+          <p className="mt-3">
+            <MoneyFigure value={quote.monthlyNzd} />
           </p>
           <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
             Per month, for a {formatStake(selectedStake)} stake
@@ -89,7 +85,7 @@ export function Step1Terms({
         </div>
 
         <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-action text-status-active">Your stake</p>
+          <p className="label-action text-muted-foreground">Your stake</p>
           <div className="mt-2 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -131,14 +127,7 @@ export function Step1Terms({
             </p>
           </dt>
           <dd className="shrink-0 text-right">
-            <p className="flex items-baseline justify-end gap-1">
-              <span className="tabular-nums text-card-heading font-medium leading-none text-heading">
-                {formatMoney(quote.initialNzd)}
-              </span>
-              <span className="text-body-small font-light leading-none text-muted-foreground">
-                NZD
-              </span>
-            </p>
+            <MoneyFigure value={quote.initialNzd} />
           </dd>
         </div>
         <div className="flex items-end justify-between gap-4 border-b border-border py-3">
@@ -149,14 +138,7 @@ export function Step1Terms({
             </p>
           </dt>
           <dd className="shrink-0 text-right">
-            <p className="flex items-baseline justify-end gap-1">
-              <span className="tabular-nums text-card-heading font-medium leading-none text-heading">
-                {formatMoney(quote.monthlyNzd)}
-              </span>
-              <span className="text-body-small font-light leading-none text-muted-foreground">
-                NZD
-              </span>
-            </p>
+            <MoneyFigure value={quote.monthlyNzd} />
           </dd>
         </div>
         <div className="flex items-end justify-between gap-4 border-b border-border py-3">
@@ -171,17 +153,17 @@ export function Step1Terms({
         </div>
         <div className="flex items-end justify-between gap-4 py-3">
           <dt>
-            <p className="label-action text-muted-foreground">Investor Return</p>
+            <p className="label-action text-spot-mint">Investor Return</p>
             <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
               of stakes won, from official NZTR results
             </p>
           </dt>
           <dd className="shrink-0 text-right">
             <p className="flex items-baseline justify-end gap-1">
-              <span className="tabular-nums text-card-heading font-medium leading-none text-status-active">
+              <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
                 {offer.investorSplit}%
               </span>
-              <span className="label-action text-status-active">
+              <span className="text-body-small font-light leading-none text-muted-foreground">
                 Gross Stakes
               </span>
             </p>

@@ -1228,7 +1228,7 @@ export function PurchaseJourney({
     }
     if (stage === 'terms') {
       return {
-        label: 'Investment terms & conditions',
+        label: signedIn ? 'Continue to identity' : 'Sign in to continue',
         onClick: handleReviewAndSign,
         href: null,
         disabled: false,
@@ -1377,23 +1377,7 @@ export function PurchaseJourney({
   const finePrint =
     stage === 'terms' ? (
       <p className="mt-2 text-center text-micro font-light leading-body text-ink">
-        For full investment details, see{' '}
-        <button
-          type="button"
-          onClick={handleReviewAndSign}
-          className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-        >
-          Product Disclosure Statement
-        </button>{' '}
-        and{' '}
-        <button
-          type="button"
-          onClick={handleReviewAndSign}
-          className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-        >
-          Syndicate Agreement
-        </button>
-        .
+        The Product Disclosure Statement and Syndicate Agreement are reviewed after identity.
       </p>
     ) : stage === 'confirm' ? null : stage === 'kyc' ? (
       <p className="mt-2 text-center text-micro font-light leading-body text-ink">

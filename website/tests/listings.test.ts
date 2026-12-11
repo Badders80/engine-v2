@@ -33,14 +33,12 @@ const THEME = join(SRC, 'app', 'globals.css')
 // Two fences below existed so 6b-ii could not inherit a half-built map; 6b-ii built
 // the map, so each is narrowed to this single path rather than removed.
 const STATUS_MODULE = join(SRC, 'lib', 'status.ts')
-// DESIGN.md's locked purchase-sheet contract (commit 245a65e) prescribes
-// `bg-status-active` for a completed progress segment and `text-status-active`
-// for a positive investor return. Those two class names are the sheet's own
-// sanctioned uses and the fence below strips exactly them before it scans;
-// every other status key stays closed to these two files.
+// DESIGN.md's purchase-sheet contract prescribes `bg-status-active` for a
+// completed progress segment. The return figure is heading-coloured, so
+// Step 1 no longer names `text-status-active`. The fence strips the sanctioned
+// uses below before it scans; every other status key stays closed.
 const PURCHASE_SHEET_STATUS_USES: Record<string, string[]> = {
   [join(SRC, 'components', 'purchase', 'PurchaseJourney.tsx')]: ['bg-status-active'],
-  [join(SRC, 'components', 'purchase', 'Step1Terms.tsx')]: ['text-status-active'],
   [join(SRC, 'components', 'purchase', 'Step2Kyc.tsx')]: [
     'border-status-pending/40',
     'bg-status-pending/10',

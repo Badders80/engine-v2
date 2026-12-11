@@ -222,9 +222,10 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
   it('gives Step 1 the two-up card grid, the four-row figure list and the governance card', () => {
     expect(step1).toContain('sm:grid-cols-2')
     expect(step1).toContain('bg-raised')
-    expect(step1).toContain('NZD')
+    expect(step1).toContain('MoneyFigure')
     expect(step1).toContain('Gross Stakes')
-    expect(step1).toContain('text-status-active')
+    expect(step1).toContain('text-spot-mint')
+    expect(step1).not.toContain('text-status-active')
     expect(step1).toContain('Syndicate Governance')
   })
 
@@ -232,7 +233,7 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(journey).toContain('footerSlot={footerSlot}')
     expect(journey).toContain('Product Disclosure Statement')
     expect(journey).toContain('Syndicate Agreement')
-    expect(journey).toContain("label: 'Investment terms & conditions'")
+    expect(journey).toContain("label: signedIn ? 'Continue to identity' : 'Sign in to continue'")
   })
 })
 

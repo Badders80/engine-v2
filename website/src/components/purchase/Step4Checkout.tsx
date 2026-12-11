@@ -5,12 +5,11 @@ import Link from 'next/link'
 import React from 'react'
 
 import {
-  formatMoney,
   formatStake,
   type PurchasePreview,
   type StakeQuote,
 } from '../../lib/purchasePreview'
-import { SECONDARY_CLASS } from './purchaseUi'
+import { MoneyFigure, SECONDARY_CLASS } from './purchaseUi'
 
 export type Step4CheckoutProps = {
   offer: PurchasePreview['offer']
@@ -120,19 +119,21 @@ export function Step4Checkout({
           </div>
           <div className="flex items-end justify-between gap-4 py-3">
             <dt className="label-action text-muted-foreground">Initial payment</dt>
-            <dd className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
-              {formatMoney(quote.initialNzd)}
+            <dd className="shrink-0 text-right">
+              <MoneyFigure value={quote.initialNzd} />
             </dd>
           </div>
           <div className="flex items-end justify-between gap-4 py-3">
             <dt className="label-action text-muted-foreground">Monthly from month three</dt>
-            <dd className="tabular-nums text-body font-medium text-heading">
-              {formatMoney(quote.monthlyNzd)}
+            <dd className="shrink-0 text-right">
+              <MoneyFigure value={quote.monthlyNzd} />
             </dd>
           </div>
           <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-action text-muted-foreground">Investor split</dt>
-            <dd className="tabular-nums text-body font-medium text-heading">{offer.investorSplit}%</dd>
+            <dt className="label-action text-spot-mint">Investor split</dt>
+            <dd className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
+              {offer.investorSplit}%
+            </dd>
           </div>
         </dl>
         <p className="mt-4 text-body-small font-light leading-body text-ink">{refundSentence}</p>

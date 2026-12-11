@@ -41,6 +41,11 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).not.toContain('Secure Checkout by Stripe')
     expect(html).not.toContain('256-bit')
     expect(html).not.toContain('partner')
+    expect(html).toContain('>33<')
+    expect(html).toContain('>7<')
+    expect(html).toContain('NZD')
+    expect(html).not.toContain('$')
+    expect(html).toContain('text-spot-mint')
   })
 
   it('shows help before the Stripe handoff but hides it while opening', () => {

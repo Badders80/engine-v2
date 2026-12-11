@@ -12,8 +12,6 @@ import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
  */
 function formatAmount(value: number): string {
   return new Intl.NumberFormat('en-NZ', {
-    style: 'currency',
-    currency: 'NZD',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(value)
@@ -110,7 +108,14 @@ export function Step5Confirm({
             </div>
             <div className="flex items-end justify-between gap-4 py-3">
               <dt className="label-eyebrow text-muted-foreground">Amount paid</dt>
-              <dd className="text-body font-medium tabular-nums text-heading">{formatAmount(sale.amount)}</dd>
+              <dd className="text-right">
+                <span className="inline-flex items-baseline gap-1">
+                  <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
+                    {formatAmount(sale.amount)}
+                  </span>
+                  <span className="text-body-small font-light leading-none text-muted-foreground">NZD</span>
+                </span>
+              </dd>
             </div>
           </dl>
 

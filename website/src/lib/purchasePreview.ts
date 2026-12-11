@@ -269,6 +269,14 @@ export function formatMoney(value: number): string {
   }).format(value)
 }
 
+/** Whole-dollar figure with grouping and no currency symbol. The unit is a separate element. */
+export function formatFigure(value: number): string {
+  return new Intl.NumberFormat('en-NZ', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
 /** Stake equality with the engine's two-decimal tolerance. */
 export function stakeEquals(a: number, b: number): boolean {
   return Math.abs(a - b) < 0.005

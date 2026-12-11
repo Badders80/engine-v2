@@ -210,7 +210,7 @@ Status colours are **semantic only** and **never appear adjacent to mint**.
 
 | Token | Value | Role |
 |---|---|---|
-| `--color-status-active` | `#10b981` | Active, verified, live availability, and positive returns |
+| `--color-status-active` | `#10b981` | Active, verified, live availability, and a completed purchase row. Not the return figure |
 | `--color-status-pending` | `#f59e0b` | `fully_subscribed`, labelled **FULLY ALLOCATED**. Read as *demand still standing*, not as closure |
 | `--color-status-closed` | `#738396` | Terminal — **completed**. A neutral slate with a deliberate blue lean |
 | `--color-destructive` | `#ef4444` | Error, cancelled, declined |
@@ -310,13 +310,8 @@ pills), `-0.04em` (the display heading). A fifth is a ruling.
 
 **36px and 48px are one role at two breakpoints**, not a display/heading pair.
 
-**The 64px page heading is a role, and it now has a token: `--text-display`.** Weight 300, tracking
-`-0.04em`, leading 1.05. It is the eighth role, and the base size for it is `--text-section-heading`
-(36px) with `md:` stepping up to 64px — the same two-breakpoint shape as the 36/48 pair.
-
-Naming it matters more than it looks: before this, the recipe was hand-typed into two page files as
-`text-[36px] … md:text-[64px] leading-[1.05]`. A recipe typed twice is a recipe that drifts, which is how
-several of §10's rules came to exist.
+**`--text-display` is a flat 64px page-heading role.** Weight 300, tracking `-0.04em`, leading 1.05.
+It does not step up from 36px. The horse page name uses `--text-section-heading`.
 
 ### Leading
 
@@ -676,14 +671,16 @@ locked tokens above — never a second palette or prototype radius.
   active step; Step 1 and Step 4 each own their own commercial summary.
 - **Pinned footer:** `shrink-0 border-t border-border bg-surface/95 backdrop-blur-md` carrying the
   single primary `SolidPill` CTA (`bg-heading text-on-light`) for Steps 1–4 and one-line micro fine
-  print. Step 5 owns one ranked two-button exit pair in this pinned footer; the body never duplicates
-  those exits.
+  print. Step 1's label names the next action: a signed-in buyer continues to identity, and a
+  signed-out buyer signs in. The label does not name the legal documents. Step 5 owns one ranked
+  two-button exit pair in this pinned footer; the body never duplicates those exits.
 
 **Sheet contract — what every step inherits (locked 2026-12-08):**
 
-- **One title, one eyebrow.** The sheet title is the horse's legal name on every step; the step
-  itself is named by the micro eyebrow only — `Investment terms`, `Identity check`, `Verify & sign`,
-  `Payment`, `Ownership active`. A step never writes its own page-scale heading.
+- **One title, one eyebrow, one card heading.** The sheet title is the horse's legal name on every
+  step. The micro eyebrow names the step — `Investment terms`, `Identity check`, `Verify & sign`,
+  `Payment`, `Ownership active`. A step may also carry one `--text-card-heading`. It never uses
+  `--text-display` or `--text-section-heading` as a heading.
 - **One back control.** `← Back` is the only way back: Step 1 returns to the horse page, Steps 2–4
   return to the previous step, Step 5 returns to the horse page. `✕` closes the sheet from any step.
   A step never carries a second Back row.
@@ -694,27 +691,31 @@ locked tokens above — never a second palette or prototype radius.
   footer is clipped out of the sheet.
 - **The pane gutters are 24px on desktop and 16px on mobile** (`sm:px-6` / `px-4`), measured from
   the sheet edge, not from a page container.
-- **The money rows carry their currency as a unit element.** The unit is never inside the value
-  string. In the sheet it sits inline with the value — the reference sheet's treatment — and the
-  return row takes the figure-row `money` variant: a `status-active` value on a muted label.
+- **One size per figure.** Monthly price and initial payment use `--text-section-heading` on the
+  rail and on every purchase step. The same figure does not change size between steps.
+- **The currency is one inline unit.** The value is the grouped number. `NZD` sits beside it. The
+  value string contains neither `$` nor `NZD`.
+- **Return matches the rail.** The label is `text-spot-mint`. The figure is heading-coloured. It is
+  not `status-active`.
 - **No number roll.** A quote change is a text update on the micro duration token. Motion is
   CSS-first and a keyframed counter is not in the vocabulary.
-- **Step 1's fine print points at the documents.** The Product Disclosure Statement and Syndicate
-  Agreement links enter the purchase flow at the identity step. The compiled Investor Pack is
+- **Step 1 names the documents and does not open them.** The fine print says the Product Disclosure
+  Statement and Syndicate Agreement are reviewed after identity. The compiled Investor Pack is
   available at Step 3 only after the buyer's legal name has been verified.
 - **Identity comes before documents.** The buyer's legal name must be verified before the
   Investor Pack can be compiled, so the step order is Terms → Identity → Verify & sign → Payment →
   Ownership active. Step 2 is the identity gate and Step 3 is the documents; a Step 2 that asks for
   a name the buyer has not verified is not allowed to exist.
-- **Fine print is step-specific.** Terms carries the PDS/SA links; Step 2 says identity is handled by
-  Stripe and no payment is taken; Steps 3–4 carry the legal-pack/acceptance line; Step 5 carries no
-  duplicated exit copy. Never claim acceptance happened on a step where none is recorded.
+- **Fine print is step-specific.** Terms names the PDS and SA as the documents reviewed after
+  identity. Step 2 says identity is handled by Stripe and no payment is taken. Steps 3–4 carry the
+  legal-pack line. Step 5 carries no duplicated exit copy. Never claim acceptance happened on a step
+  where none is recorded.
 
 **Step compositions:**
 
 - **Step 1 — Terms:** Two-up top card grid (`PRICE` and `YOUR STAKE`, `bg-raised border-border`) with
   `44px` (`min-h-11 min-w-11`) `+` / `−` stake steppers beside the live figure, followed by the
-  four-row `<dl>` (`status-active` return emphasis) and the `bg-raised` Syndicate Governance card.
+  four-row `<dl>` (rail return treatment: mint label, heading-coloured figure) and the `bg-raised` Syndicate Governance card.
   Category labels use `.label-action` at weight 500; the `75% Gross Stakes` group uses the same role.
   Figures use the inherited UI face with `tabular-nums`.
   The Terms grid is capped by the same shared 416px step column, leaving 48px
@@ -751,7 +752,8 @@ locked tokens above — never a second palette or prototype radius.
   collapsed panel is not rendered, or is `hidden`/`inert`: clipped content must never stay
   keyboard-focusable.
 - **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[416px]` `bg-raised`
-  settlement breakdown card (`Initial payment` at `--text-section-heading`) and one Stripe provider
+  settlement breakdown card (monthly price and initial payment both at `--text-section-heading`,
+  with one inline `NZD` unit; the investor split uses the rail return treatment) and one Stripe provider
   trust block using the official unmodified white wordmark on the dark surface. The trust copy is
   factual: payments are processed by Stripe and card details stay on its hosted checkout. No Stripe
   purple UI tokens or partner claim. Pay and recovery Try again live in the pinned footer. A returned
@@ -831,19 +833,18 @@ opposite of what is meant.
 **Anatomy:** label (required, the category-label role; `.label-action` when promoted) · value
 (required, one figure) · unit (optional) · sub (optional, one qualifier line).
 
-**Variants:** `default` (label muted, value in `heading`) and `money` (label and value in
-`status-active` — a positive return). A third colour variant is a ruling.
+**Variants:** `default` (label muted, value in `heading`) and `return` (label `spot-mint`, value in
+`heading`). `status-active` is not a figure colour.
 
-**Unit position — a second closed axis:** `stacked` (unit below the value) is **the default**, and
-`inline` (unit beside it) for the flow's rail. The unit is never inside the value string, so that it can
-be positioned at all.
+**Unit position:** inline, beside the value, on the rail and in the purchase sheet. The unit is never
+inside the value string.
 
 **The value uses the inherited UI face at weight 300 or 500 with `tabular-nums`.** Tabular numerals
 give equal digit widths without changing family, so figures still align down a column.
 
-**Rules.** One figure, never wrapped. **Green means a positive return, not merely a number** — zero and
-negative values take `heading` or the destructive token, never `status-active`. Never recolour from the
-call site; that is how a variant list grows looks it never sees.
+**Rules.** One figure, never wrapped. The return figure stays heading-coloured. `status-active` marks a
+completed purchase state, not the return. Never recolour from the call site; that is how a variant list
+grows looks it never sees.
 
 ### Form field
 
@@ -1121,8 +1122,9 @@ variant list is closed. Adding one requires an explicit architectural ruling, no
 
 **4 · One universal horizontal container.** All page layouts and chrome use `max-w-6xl` with gutters
 `px-12 md:px-16 lg:px-20`. Never introduce an alternative page width (`max-w-7xl`, `max-w-[1440px]`) or
-a rogue gutter (`px-4`, `px-6`). **Overlay dialogs are not pages** — they take an explicit width cap
-(760px, 520px) rather than the page container.
+a rogue page gutter (`px-4`, `px-6`). Component padding is not a page gutter. **The purchase sheet is
+the named exception:** its panes use `px-4` / `sm:px-6`, measured from the sheet edge. **Overlay
+dialogs are not pages** — they take an explicit width cap (760px, 520px) rather than the page container.
 
 **5 · No blind hover, no blind focus.** Every hover transition is wrapped in `@media (hover: hover)`.
 Never write `focus:outline-none` without providing the single system focus ring
@@ -1134,9 +1136,10 @@ near-black and never legible as type. Dim metadata uses `text-muted-foreground`.
 **7 · 44px is the floor for anything tappable.** Steppers, checkboxes, toggles, icon buttons. Anything
 under it that a person must press to buy something is a defect, not a density choice.
 
-**8 · Seven elevation tokens are the whole shadow vocabulary.** Never write a `shadow-[…]` literal,
-never reach for Tailwind's named shadows (`shadow-sm`, `shadow-xl`), and never concatenate the bevel
-with a depth shadow — compose them.
+**8 · Seven elevation tokens are the whole shadow vocabulary.** Never write a hand-written shadow
+value, and never reach for Tailwind's named shadows (`shadow-sm`, `shadow-xl`). The panel and the
+bevel compose as `shadow-[var(--shadow-panel),var(--shadow-bevel)]`. That spelling is the ruled
+composition.
 
 **9 · Vertical rhythm is per surface type.** Marketing sections run `py-section` (224px). Functional
 dashboard and application headers run `pt-32 pb-24`. Never force the two into one value, and never

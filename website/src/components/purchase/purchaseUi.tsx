@@ -5,21 +5,17 @@ import React from 'react'
  *
  * Both live here so the journey shell and the extracted step views cannot drift
  * apart: the primary is white solid, the secondary is the outline variant, and
- * the icons they share are defined once. Money figures share one size and one unit.
+ * the icons they share are defined once. Money figures share the rail's spelling:
+ * `$` sits in the figure, at one size, with no second currency word.
  */
 
-import { formatFigure } from '../../lib/purchasePreview'
+import { formatMoney } from '../../lib/purchasePreview'
 
 const MONEY_FIGURE_CLASS =
   'tabular-nums text-section-heading font-light leading-none tracking-tight text-heading'
 
 export function MoneyFigure({ value }: { value: number }) {
-  return (
-    <span className="inline-flex items-baseline gap-1">
-      <span className={MONEY_FIGURE_CLASS}>{formatFigure(value)}</span>
-      <span className="text-body-small font-light leading-none text-muted-foreground">NZD</span>
-    </span>
-  )
+  return <span className={MONEY_FIGURE_CLASS}>{formatMoney(value)}</span>
 }
 
 export const ACTION_CLASS =

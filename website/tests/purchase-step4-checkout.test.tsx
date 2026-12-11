@@ -41,11 +41,13 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).not.toContain('Secure Checkout by Stripe')
     expect(html).not.toContain('256-bit')
     expect(html).not.toContain('partner')
-    expect(html).toContain('>33<')
-    expect(html).toContain('>7<')
-    expect(html).toContain('NZD')
-    expect(html).not.toContain('$')
-    expect(html).toContain('text-spot-mint')
+    expect(html).toContain('>$33<')
+    expect(html).toContain('>$7<')
+    expect(html).not.toContain('NZD')
+    expect(html).toContain('label-action text-spot-mint">Your stake')
+    expect(html).toContain('label-action text-heading">Initial payment')
+    expect(html).toContain('label-action text-heading">Monthly from month three')
+    expect(html).toContain('label-action text-spot-mint">Investor split')
   })
 
   it('shows help before the Stripe handoff but hides it while opening', () => {

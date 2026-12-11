@@ -224,7 +224,13 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(step1).toContain('bg-raised')
     expect(step1).toContain('MoneyFigure')
     expect(step1).toContain('Gross Stakes')
-    expect(step1).toContain('text-spot-mint')
+    expect(step1).toContain('text-body-small font-light leading-none text-muted-foreground')
+    expect(step1).toContain('label-action text-spot-mint">Price')
+    expect(step1).toContain('label-action text-spot-mint">Your stake')
+    expect(step1).toContain('label-action text-spot-mint">Investor Return')
+    expect(step1).toContain('label-eyebrow text-heading">Initial Payment')
+    expect(step1).toContain('label-eyebrow text-heading">Monthly thereafter')
+    expect(step1).toContain('label-eyebrow text-heading">Lease Term')
     expect(step1).not.toContain('text-status-active')
     expect(step1).toContain('Syndicate Governance')
   })
@@ -418,9 +424,12 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
   })
 
   it('shows the whole-dollar amount paid so Step 5 matches MyStable and the ledger', () => {
+    const money = read('src/lib/purchasePreview.ts')
     expect(step5).toContain('function formatAmount')
-    expect(step5).toContain('minimumFractionDigits: 0')
-    expect(step5).toContain('maximumFractionDigits: 0')
+    expect(step5).toContain('return formatMoney(value)')
+    expect(money).toContain('minimumFractionDigits: 0')
+    expect(money).toContain('maximumFractionDigits: 0')
+    expect(money).toContain("currency: 'NZD'")
   })
 
   it('never claims ownership while the sale row is missing', () => {

@@ -127,7 +127,7 @@ components:
   mobile-bar:       { variants: [default] }
   menu-drawer:      { variants: [default] }
   button:           { variants: [solid, ghost], treatments: [SolidPill, GhostPill, GlowPill] }
-  figure-row:       { variants: [default, money], unit: [stacked, inline] }
+  figure-row:       { variants: [default, return], unit: [inline] }
   form-field:       { variants: [field, capsule] }
   auth-dialog:      { variants: [signin, signup, forgot] }
 ---
@@ -514,7 +514,7 @@ ruling, not a local decision.
 | Mobile conversion bar | *one* | The horse page, below 768px |
 | Mobile menu drawer | *one* | Every route, below 768px |
 | Button | `solid` · `ghost` | The purchase flow, the nav CTA |
-| Figure row | `default` · `money` × `stacked` · `inline` | Cards, the rail, MyStable |
+| Figure row | `default` · `return` × `inline` | Cards, the rail, MyStable |
 | Form field | `field` · `capsule` | The sign-in card, the purchase flow |
 | Auth dialog | `signin` · `signup` · `forgot` | Global account entry over any route |
 
@@ -693,10 +693,19 @@ locked tokens above — never a second palette or prototype radius.
   the sheet edge, not from a page container.
 - **One size per figure.** Monthly price and initial payment use `--text-section-heading` on the
   rail and on every purchase step. The same figure does not change size between steps.
-- **The currency is one inline unit.** The value is the grouped number. `NZD` sits beside it. The
-  value string contains neither `$` nor `NZD`.
+- **The currency mark sits in the figure.** Monthly price, initial payment, and amount paid are `$`
+  plus the grouped whole-dollar number, at the figure's size, heading-coloured. That is the rail's
+  spelling. The Pay button and the retail-rate sentence use the same `$` spelling. The value does
+  not add a second `NZD`.
 - **Return matches the rail.** The label is `text-spot-mint`. The figure is heading-coloured. It is
-  not `status-active`.
+  not `status-active`. The percent is the figure. `Gross Stakes` sits beside it as a muted
+  `text-body-small` qualifier. It is not a label and it is not part of the figure.
+- **Offer labels are mint.** On the sheet, Price, Your stake, and the return label (Investor Return
+  on Step 1, Investor split on Step 4) are `text-spot-mint` on `.label-action`. The rail keeps Price
+  and Return and is not restyled.
+- **Breakdown labels are white.** Initial payment, the monthly line, and Lease Term use
+  `text-heading`. On Step 5, Your stake and Amount paid use `text-heading`. Contract reference,
+  captions, and fine print stay muted.
 - **No number roll.** A quote change is a text update on the micro duration token. Motion is
   CSS-first and a keyframed counter is not in the vocabulary.
 - **Step 1 names the documents and does not open them.** The fine print says the Product Disclosure
@@ -715,8 +724,12 @@ locked tokens above — never a second palette or prototype radius.
 
 - **Step 1 — Terms:** Two-up top card grid (`PRICE` and `YOUR STAKE`, `bg-raised border-border`) with
   `44px` (`min-h-11 min-w-11`) `+` / `−` stake steppers beside the live figure, followed by the
-  four-row `<dl>` (rail return treatment: mint label, heading-coloured figure) and the `bg-raised` Syndicate Governance card.
-  Category labels use `.label-action` at weight 500; the `75% Gross Stakes` group uses the same role.
+  four-row `<dl>` and the `bg-raised` Syndicate Governance card.
+  Price, Your stake, and Investor Return are mint `.label-action` labels. Initial Payment, Monthly
+  thereafter, and Lease Term are white `.label-eyebrow` labels, the same colour as Syndicate Governance.
+  The return figure is the percent at `--text-section-heading`, heading-coloured. `Gross Stakes` sits
+  beside it as a muted `text-body-small` qualifier.
+  Money figures are `$` plus the grouped number at `--text-section-heading`.
   Figures use the inherited UI face with `tabular-nums`.
   The Terms grid is capped by the same shared 416px step column, leaving 48px
   desktop margins inside the 464px pane while the mobile width remains full.
@@ -752,8 +765,8 @@ locked tokens above — never a second palette or prototype radius.
   collapsed panel is not rendered, or is `hidden`/`inert`: clipped content must never stay
   keyboard-focusable.
 - **Step 4 — Checkout gate:** Centered `.gate` stack with the `max-w-[416px]` `bg-raised`
-  settlement breakdown card (monthly price and initial payment both at `--text-section-heading`,
-  with one inline `NZD` unit; the investor split uses the rail return treatment) and one Stripe provider
+  settlement breakdown card (Your stake and Investor split are mint; Initial payment and Monthly
+  from month three are white; both money figures are `$` at `--text-section-heading`) and one Stripe provider
   trust block using the official unmodified white wordmark on the dark surface. The trust copy is
   factual: payments are processed by Stripe and card details stay on its hosted checkout. No Stripe
   purple UI tokens or partner claim. Pay and recovery Try again live in the pinned footer. A returned
@@ -762,7 +775,8 @@ locked tokens above — never a second palette or prototype radius.
   `/marketplace`, never the horse page.
 - **Step 5 — Confirmation:** Centered celebration header with a `64px` `status-active` check seal
   (`shadow-glow-success`), `You’re in.`, and a concise `Ownership Record` card with document hashes
-  collapsed behind a disclosure so 390px rows never wrap. The complete state is vertically centred in
+  collapsed behind a disclosure so 390px rows never wrap. Your stake and Amount paid are white
+  labels. Amount paid is `$` at `--text-section-heading`. Contract reference stays muted. The complete state is vertically centred in
   the pane when it fits and top-aligns with normal scrolling when it does not; confirming, settling and
   exception states use the same treatment. The ranked `View MyStable` (`solid`) +
   `Return to Marketplace` (`ghost`, destination `/marketplace`) pair lives in the pinned footer, fully
@@ -836,8 +850,10 @@ opposite of what is meant.
 **Variants:** `default` (label muted, value in `heading`) and `return` (label `spot-mint`, value in
 `heading`). `status-active` is not a figure colour.
 
-**Unit position:** inline, beside the value, on the rail and in the purchase sheet. The unit is never
-inside the value string.
+**Currency and unit.** `$` is part of the money value, at the figure's size, on the rail and on every
+purchase-sheet money figure. A qualifier (`per month` on the rail, `Gross Stakes` beside the return
+percent) sits beside the value, muted, and stays out of the value string. The sheet does not append
+`NZD`.
 
 **The value uses the inherited UI face at weight 300 or 500 with `tabular-nums`.** Tabular numerals
 give equal digit widths without changing family, so figures still align down a column.

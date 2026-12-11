@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import React from 'react'
 
-import { formatStake } from '../../lib/purchasePreview'
+import { formatMoney, formatStake } from '../../lib/purchasePreview'
 import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
 
 /**
@@ -11,10 +11,7 @@ import { ACTION_CLASS, AlertIcon, SECONDARY_CLASS } from './purchaseUi'
  * was charged, matching the PDS/SA, MyStable, and the operator ledger.
  */
 function formatAmount(value: number): string {
-  return new Intl.NumberFormat('en-NZ', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value)
+  return formatMoney(value)
 }
 
 export type OwnershipRecord = {
@@ -103,17 +100,14 @@ export function Step5Confirm({
               <dd className="font-mono text-body font-medium break-all text-heading">{sale.contractId}</dd>
             </div>
             <div className="flex items-end justify-between gap-4 py-3">
-              <dt className="label-eyebrow text-muted-foreground">Your stake</dt>
+              <dt className="label-eyebrow text-heading">Your stake</dt>
               <dd className="text-body font-medium tabular-nums text-heading">{formatStake(sale.stake)}</dd>
             </div>
             <div className="flex items-end justify-between gap-4 py-3">
-              <dt className="label-eyebrow text-muted-foreground">Amount paid</dt>
-              <dd className="text-right">
-                <span className="inline-flex items-baseline gap-1">
-                  <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
-                    {formatAmount(sale.amount)}
-                  </span>
-                  <span className="text-body-small font-light leading-none text-muted-foreground">NZD</span>
+              <dt className="label-eyebrow text-heading">Amount paid</dt>
+              <dd className="shrink-0 text-right">
+                <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
+                  {formatAmount(sale.amount)}
                 </span>
               </dd>
             </div>

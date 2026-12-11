@@ -114,17 +114,17 @@ export function Step4Checkout({
         <p className="text-body font-medium text-heading">{offer.horseName}</p>
         <dl className="mt-3 divide-y divide-border border-y border-border">
           <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-action text-muted-foreground">Your stake</dt>
+            <dt className="label-action text-spot-mint">Your stake</dt>
             <dd className="tabular-nums text-body font-medium text-heading">{formatStake(quote.stake)}</dd>
           </div>
           <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-action text-muted-foreground">Initial payment</dt>
+            <dt className="label-action text-heading">Initial payment</dt>
             <dd className="shrink-0 text-right">
               <MoneyFigure value={quote.initialNzd} />
             </dd>
           </div>
           <div className="flex items-end justify-between gap-4 py-3">
-            <dt className="label-action text-muted-foreground">Monthly from month three</dt>
+            <dt className="label-action text-heading">Monthly from month three</dt>
             <dd className="shrink-0 text-right">
               <MoneyFigure value={quote.monthlyNzd} />
             </dd>

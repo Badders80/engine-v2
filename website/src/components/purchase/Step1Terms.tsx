@@ -85,7 +85,7 @@ export function Step1Terms({
         </div>
 
         <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-action text-muted-foreground">Your stake</p>
+          <p className="label-action text-spot-mint">Your stake</p>
           <div className="mt-2 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -121,7 +121,7 @@ export function Step1Terms({
       <dl className="mt-6">
         <div className="flex items-end justify-between gap-4 border-b border-border py-3">
           <dt>
-            <p className="label-eyebrow text-muted-foreground">Initial Payment</p>
+            <p className="label-eyebrow text-heading">Initial Payment</p>
             <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
               Five months upfront — three months deposit reserve plus two months prepaid
             </p>
@@ -132,7 +132,7 @@ export function Step1Terms({
         </div>
         <div className="flex items-end justify-between gap-4 border-b border-border py-3">
           <dt>
-            <p className="label-eyebrow text-muted-foreground">Monthly thereafter</p>
+            <p className="label-eyebrow text-heading">Monthly thereafter</p>
             <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
               Billed monthly on the 1st starting Month 3
             </p>
@@ -143,7 +143,7 @@ export function Step1Terms({
         </div>
         <div className="flex items-end justify-between gap-4 border-b border-border py-3">
           <dt>
-            <p className="label-eyebrow text-muted-foreground">Lease Term</p>
+            <p className="label-eyebrow text-heading">Lease Term</p>
           </dt>
           <dd className="shrink-0 text-right">
             <p className="tabular-nums text-body font-medium leading-none text-heading">

@@ -92,10 +92,12 @@ describe('UI primitives — Button, FigureRow, FormField, and Step 1 stake edito
           step: 0.1,
           investorSplit: 75,
           campaignEnd: 'Jun 2027',
+          campaignEndDate: '2027-06-30',
         },
         refundSentence: 'Pro-rata refund.',
         selectedStake: 0.2,
         quote: { stake: 0.2, monthlyNzd: 14, initialNzd: 66 },
+        remainingLeaseMonths: 6,
         stakeUpdating: false,
         onSelectStake: () => {},
       }),
@@ -104,6 +106,11 @@ describe('UI primitives — Button, FigureRow, FormField, and Step 1 stake edito
     expect(html).toContain('aria-label="Edit stake percentage"')
     expect(html).toContain('aria-label="Decrease stake"')
     expect(html).toContain('aria-label="Increase stake"')
+    expect(html).toContain('Finishes in 6 months')
+    expect(html).toContain('0.20%')
+    expect(html).toContain('Min 0.10% · Max 4.90%')
+    expect(html).toContain('75%')
+    expect(html).toContain('text-section-heading')
     expect(html).toContain('active:scale-press')
   })
 })

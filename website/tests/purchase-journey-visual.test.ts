@@ -231,6 +231,7 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(step1).toContain('label="Initial Payment"')
     expect(step1).toContain('label="Monthly thereafter"')
     expect(step1).toContain('label="Lease Term"')
+    expect(step1).toContain('Finishes in')
     expect(step1).toContain('Edit stake percentage')
     expect(step1).not.toContain('text-status-active')
     expect(step1).toContain('Syndicate Governance')

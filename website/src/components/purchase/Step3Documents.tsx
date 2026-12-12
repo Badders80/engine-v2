@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react'
 
+import { formatWholePercent } from '../../lib/purchasePreview'
 import { LegalMarkdown } from './legalMarkdown'
 
 export type Step3DocumentsProps = {
@@ -243,7 +244,8 @@ export function Step3Documents({
               {horse.trainer ? ` · ${horse.trainer}` : ''} · Campaign ends {campaignEnd}
             </p>
             <p className="mt-3 text-body-small font-light leading-body text-ink">
-              You are acquiring a {investorSplit}% share of the stakes won from this leasehold interest.
+              You are acquiring a {formatWholePercent(investorSplit)} share of the stakes won from this
+              leasehold interest.
             </p>
           </div>
 

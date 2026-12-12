@@ -105,6 +105,7 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
     expect(html).not.toContain('data-testid="legal-read-end"')
     expect(html).not.toContain('Statutory declarations')
     expect(html).not.toContain('Select all')
+    expect(html).toContain('75% share')
   })
 
   it('exposes a focusable legal reader, status region and final sentinel', () => {

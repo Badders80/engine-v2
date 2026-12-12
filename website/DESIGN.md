@@ -177,6 +177,7 @@ Every colour is a named token in `src/app/globals.css`. No hex, `rgb()`, `rgba()
 - **Scale:** `micro` `10px` · `label` `11px` · `body-small` `15px` · `body` `16px` · `card-heading` `18px` · `section-heading` `36px` (`section-heading-wide` `48px` at `md:`) · `display` `64px` (`weight 300`, `tracking -0.04em`, `leading 1.05`).
 - **Weights:** `300 · 400 · 500` (`600` maps to `500`; no semibold). Size carries hierarchy; weight (`500` vs `300`) carries action.
 - **Leading:** `none` (`1`) · `display` (`1.05`) · `heading` (`1.25`) · `body` (`1.625`).
+- **Purchase percentage precision:** stake percentages and the per-1% price basis use `formatStake` / `formatPercent` with two decimals (`1.00%`, `3.60%`). Investor Return and investor split use `formatWholePercent` with zero decimals (`75%`). This applies from the Step 0 offer rail through Step 5 and MyStable; never format purchase percentages ad hoc.
 
 ---
 
@@ -184,7 +185,7 @@ Every colour is a named token in `src/app/globals.css`. No hex, `rgb()`, `rgba()
 
 - **Container:** `max-w-6xl` (`1152px`) with `px-12 md:px-16 lg:px-20` (`PageContainer` in `PagePrimitives.tsx`). Dialogs and sheets are overlays, not pages, and take explicit caps (`512px` purchase modal, `520px` auth dialog).
 - **Vertical rhythm:** Marketing sections run fixed `py-section` (`224px`). Functional headers run `pt-32 pb-24` (`128px / 96px`).
-- **Chrome collapse & tap floor:** Navigation, drawer, and mobile bar share the `768px` (`md`) chrome boundary. All interactive targets are `>= 44px` (`min-h-11`).
+- **Chrome collapse & tap floor:** Navigation, drawer, and mobile bar share the `768px` (`md`) chrome boundary. Interactive targets are `>= 44px` (`min-h-11`); the Step 1 stake `−` / `+` controls are the explicit exception: compact `28px` borderless buttons inside the equal-width Price / Your stake cards.
 - **Elevation (closed set of 7):** `--shadow-panel`, `--shadow-modal`, `--shadow-float`, `--shadow-card-hover`, `--shadow-bevel` (composed as `shadow-[var(--shadow-panel),var(--shadow-bevel)]`), `--shadow-glow-success`, `--shadow-glow-gold`. Stock Tailwind `shadow-sm/md/xl/2xl` utilities are banned.
 - **Radius & Borders:** `sm` `8px` (`bare` / `xs` pinned to `8px`) · `md` `16px` · `lg` `24px` (`xl`–`4xl` pinned to `24px`) · `pill` `9999px`. Arbitrary `rounded-[...]` is banned. Border opacity steps are `/20`, `/40`, `/60`.
 - **Z-ladder:** `z-grain` (`-1`) · local (`0, 10, 20`) · `z-sticky` (`30`) · `z-nav` (`40`) · `z-drawer` (`50`) · `z-modal` (`60`).
@@ -211,13 +212,13 @@ Ten closed components define the interface vocabulary; new variants require a sy
 
 Two-column desktop layout (`lg:grid-cols-[minmax(0,1fr)_340px]`):
 - **Gallery & tabs:** `16:10` `object-contain` stage, 5-fact strip (`Age · Sex · Colour · Sire · Dam`), brightness-active thumbnails (never a gold border), and a reactive `flex-wrap` 5-tab strip (`Overview`, `Pedigree`, `Trainer`, `Race record`, `Documents` — no scrollbars).
-- **Sticky offer rail (`HorseConversion.tsx`):** `lg:sticky lg:top-28` surface panel with `StatusBadge`, mint `Price` and `Return` labels, campaign term, benefits, and white `SolidPill` trigger paired with the mobile conversion bar.
+- **Sticky offer rail (`HorseConversion.tsx`):** `lg:sticky lg:top-28` surface panel with `StatusBadge`, mint `Price` and `Return` labels, campaign term, benefits, and white `SolidPill` trigger paired with the mobile conversion bar. Price basis is `per 1.00%`; Return is a whole percentage (`75%`).
 
 ### Purchase sheet — modal & mobile bottom-sheet drawer
 
 - **Shell:** Desktop (`sm+`) opens a centred `max-w-[512px]` `h-[calc(100dvh-3rem)]` surface dialog; mobile (`< 640px`) rises from the bottom edge as a `94dvh` `rounded-t-lg` bottom-sheet drawer with a top handle cue over the blurred horse page (`overscroll-contain`). The shell never outer-scrolls: pinned `SheetHeader`, one scrolling body pane, pinned `SheetFooter`.
 - **Header & column:** Single utility row (`← Back`, `Sign out`, `✕`), single-line sans horse title (`text-2xl font-light`), micro `label-eyebrow` eyebrow (`STEP X OF 5 · ...`), and 5-segment `h-0.5` track (`bg-status-active` done, `bg-gold` active, `bg-border` upcoming; all `bg-status-active` on Step 5). Steps 1–5 share a centred `max-w-[416px]` content column (`Step 3` expands to full pane width while a legal document is open, and while open the sheet pane does not scroll).
-- **Step rules:** Step 1 (`Terms`) presents the 2-up `Price` + `Your stake` cards (with `+`/`−` `scale-press` steppers and click-to-type `%` editing), four `FigureRow`s, and `Syndicate Governance` (no duplicate summary banner on Steps 2–5). Step 2 (`Identity`) renders the centred gate where the Stripe provider block and raised state panel are the only two bordered surfaces (calm `status-pending` amber on failure with `Return to Marketplace` to `/marketplace`). Step 3 (`Documents`) locks SA until PDS is read and accepted; an actionable `Review` label may carry the one-shot `document-review-shimmer`, and a completed row reads `Complete` in `status-active`. Step 4 (`Payment`) pairs the `FigureRow` breakdown with the official white Stripe wordmark. Step 5 (`Confirmation`) renders the `64px` emerald check seal + ambient halo, `You’re in.`, scannable `Ownership Record` with collapsed document hashes, and ranked `View MyStable` + `Return to Marketplace` footer exits.
+- **Step rules:** Step 1 (`Terms`) presents equal-width `Price` + `Your stake` cards (stake shown in the same `36px` figure type as Price, with compact borderless `+`/`−` `scale-press` controls and click-to-type two-decimal `%` editing), four `FigureRow`s, and `Syndicate Governance` (no duplicate summary banner on Steps 2–5). Step 2 (`Identity`) renders the centred gate where the Stripe provider block and raised state panel are the only two bordered surfaces (calm `status-pending` amber on failure with `Return to Marketplace` to `/marketplace`). Step 3 (`Documents`) locks SA until PDS is read and accepted; an actionable `Review` label may carry the one-shot `document-review-shimmer`, and a completed row reads `Complete` in `status-active`. Step 4 (`Payment`) pairs the `FigureRow` breakdown with the official white Stripe wordmark. Step 5 (`Confirmation`) renders the `64px` emerald check seal + ambient halo, `You’re in.`, scannable `Ownership Record` with collapsed document hashes, and ranked `View MyStable` + `Return to Marketplace` footer exits.
 
 ---
 

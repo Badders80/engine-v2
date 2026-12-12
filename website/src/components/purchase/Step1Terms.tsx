@@ -4,12 +4,14 @@ import React, { useEffect, useState } from 'react'
 
 import {
   formatMoney,
+  formatPercent,
   formatStake,
+  formatWholePercent,
   stakeEquals,
   type PurchasePreview,
   type StakeQuote,
 } from '../../lib/purchasePreview'
-import { FigureRow, MoneyFigure } from '../ui/FigureRow'
+import { FigureRow, MONEY_FIGURE_CLASS, MoneyFigure } from '../ui/FigureRow'
 
 export type Step1TermsProps = {
   ladder: number[]
@@ -17,6 +19,7 @@ export type Step1TermsProps = {
   refundSentence: string
   selectedStake: number
   quote: StakeQuote
+  remainingLeaseMonths: number | null
   stakeUpdating: boolean
   onSelectStake: (index: number) => void
 }
@@ -67,6 +70,7 @@ export function Step1Terms({
   refundSentence,
   selectedStake,
   quote,
+  remainingLeaseMonths,
   stakeUpdating,
   onSelectStake,
 }: Step1TermsProps) {
@@ -130,12 +134,12 @@ export function Step1Terms({
 
         <div className="rounded-lg border border-border bg-raised p-4">
           <p className="label-action text-spot-mint">Your stake</p>
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="mt-2 flex items-center justify-between gap-1">
             <button
               type="button"
               onClick={() => go(Math.max(0, currentIndex - 1))}
               disabled={stakeUpdating || currentIndex === 0}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-[border-color,scale] duration-micro ease-enter hover:border-heading/60 active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex size-7 shrink-0 items-center justify-center rounded-sm text-body-small text-muted-foreground transition-colors duration-hover hover:text-heading active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
               aria-label="Decrease stake"
             >
               −
@@ -161,7 +165,7 @@ export function Step1Terms({
                     setEditingStake(false)
                   }
                 }}
-                className="min-h-11 w-20 rounded-sm border border-border bg-surface px-2 text-center tabular-nums text-card-heading font-light leading-none text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+                className={`min-h-11 w-24 rounded-sm border border-border bg-surface px-1 text-center ${MONEY_FIGURE_CLASS} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge`}
               />
             ) : (
               <button
@@ -173,7 +177,7 @@ export function Step1Terms({
                 }}
                 aria-label="Edit stake percentage"
                 aria-live="polite"
-                className="min-h-11 rounded-sm px-2 tabular-nums text-card-heading font-light leading-none text-heading transition-colors duration-hover hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
+                className={`min-h-11 rounded-sm px-1 ${MONEY_FIGURE_CLASS} transition-colors duration-hover hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45`}
               >
                 {formattedStake}
               </button>
@@ -183,7 +187,7 @@ export function Step1Terms({
               type="button"
               onClick={() => go(Math.min(lastIndex, currentIndex + 1))}
               disabled={stakeUpdating || currentIndex === lastIndex}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-pill border border-border/60 text-heading transition-[border-color,scale] duration-micro ease-enter hover:border-heading/60 active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex size-7 shrink-0 items-center justify-center rounded-sm text-body-small text-muted-foreground transition-colors duration-hover hover:text-heading active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
               aria-label="Increase stake"
             >
               +
@@ -214,6 +218,13 @@ export function Step1Terms({
           variant="heading"
           bordered
           label="Lease Term"
+          description={
+            remainingLeaseMonths === null
+              ? undefined
+              : `Finishes in ${String(remainingLeaseMonths)} ${
+                  remainingLeaseMonths === 1 ? 'month' : 'months'
+                }`
+          }
           value={
             <p className="tabular-nums text-body font-medium leading-none text-heading">
               {offer.campaignEnd}
@@ -227,7 +238,7 @@ export function Step1Terms({
           qualifier="Gross Stakes"
           value={
             <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
-              {offer.investorSplit}%
+              {formatWholePercent(offer.investorSplit)}
             </span>
           }
         />
@@ -244,7 +255,7 @@ export function Step1Terms({
         <p className="mt-2 text-body-small font-light leading-body text-ink">{refundSentence}</p>
         {offer.retailPerPercentMonth !== undefined ? (
           <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-            {formatMoney(offer.retailPerPercentMonth)} per 1% per month retail rate
+            {formatMoney(offer.retailPerPercentMonth)} per {formatPercent(1)} per month retail rate
           </p>
         ) : null}
         <p className="mt-3 text-micro font-light leading-body text-muted-foreground">

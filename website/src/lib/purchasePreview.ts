@@ -61,6 +61,7 @@ export type PurchasePreview = {
     step: number
     investorSplit: number
     campaignEnd: string
+    campaignEndDate: string
     retailPerPercentMonth?: number
   }
   legal: {
@@ -187,6 +188,7 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
     step: PREVIEW_STEP,
     investorSplit: 75,
     campaignEnd: 'Jun 2028',
+    campaignEndDate: '2028-06-30',
     retailPerPercentMonth: PREVIEW_RATE_PER_PERCENT,
   },
   legal: {
@@ -246,6 +248,7 @@ export function purchasePreviewForListing(listing: Listing): PurchasePreview {
       step,
       investorSplit: requireInvestorSplit(listing.investorSplit),
       campaignEnd: formatMonthYear(endDate) ?? endDate,
+      campaignEndDate: endDate,
       retailPerPercentMonth: retailMonthlyPerPercent,
     },
     legal: {},
@@ -254,9 +257,54 @@ export function purchasePreviewForListing(listing: Listing): PurchasePreview {
   }
 }
 
+/** Formats a percentage with the purchase flow's locked two-decimal precision. */
+export function formatPercent(value: number): string {
+  return `${value.toFixed(2)}%`
+}
+
+/** Formats the investor return, which is displayed as a whole percentage. */
+export function formatWholePercent(value: number): string {
+  return `${value.toFixed(0)}%`
+}
+
 /** Formats a stake percentage exactly as the purchase surfaces show it. */
 export function formatStake(value: number): string {
-  return `${String(value)}%`
+  return formatPercent(value)
+}
+
+const AUCKLAND_MONTH_FORMAT = new Intl.DateTimeFormat('en-NZ', {
+  month: 'numeric',
+  timeZone: 'Pacific/Auckland',
+  year: 'numeric',
+})
+
+function calendarMonthIndex(value: string | null | undefined): number | null {
+  const match = value?.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  if (!Number.isInteger(year) || month < 1 || month > 12) return null
+  return year * 12 + month - 1
+}
+
+/**
+ * Inclusive full-calendar months remaining in a lease, matching the engine's
+ * legal term count. The current and final months both count.
+ */
+export function monthsRemainingInLease(
+  endDate: string | null | undefined,
+  now: Date = new Date(),
+): number | null {
+  const endMonth = calendarMonthIndex(endDate)
+  if (endMonth === null) return null
+
+  const parts = AUCKLAND_MONTH_FORMAT.formatToParts(now)
+  const year = Number(parts.find((part) => part.type === 'year')?.value)
+  const month = Number(parts.find((part) => part.type === 'month')?.value)
+  if (!Number.isInteger(year) || month < 1 || month > 12) return null
+
+  const months = endMonth - (year * 12 + month - 1) + 1
+  return months > 0 ? months : null
 }
 
 /** Formats an NZD amount in whole dollars with zero decimals (`R-DISP-01`). */

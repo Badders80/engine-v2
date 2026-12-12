@@ -26,6 +26,10 @@ import { getListingsBySlug, sortForMarketplace, type Listing } from '../../../li
 import { ctaLabelForStatus } from '../../../lib/horseCta'
 import { readAccountProfile } from '../../../lib/mystable'
 import {
+  formatMoney,
+  formatPercent,
+  formatStake,
+  formatWholePercent,
   purchasePreviewForListing,
   viewFromSearch,
 } from '../../../lib/purchasePreview'
@@ -66,8 +70,8 @@ function describe(listing: Listing): string {
 
   if (listing.listedStake !== null && listing.minStake !== null) {
     details.push(
-      `listed stake ${String(listing.listedStake)}%`,
-      `minimum ${String(listing.minStake)}%`,
+      `listed stake ${formatStake(listing.listedStake)}`,
+      `minimum ${formatStake(listing.minStake)}`,
     )
   }
   if (endDisplay !== null) {
@@ -85,15 +89,18 @@ function describe(listing: Listing): string {
 
 function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSummary {
   const splitDisplay =
-    listing.investorSplit !== null ? `${String(requireInvestorSplit(listing.investorSplit))}%` : null
+    listing.investorSplit !== null
+      ? formatWholePercent(requireInvestorSplit(listing.investorSplit))
+      : null
 
-  const priced = listing.retailMonthlyPerPercent !== null
+  const retailPerPercent = listing.retailMonthlyPerPercent
+  const priced = retailPerPercent !== null
   return {
     status: listing.status,
     horseName: listing.horse.legalName,
-    price: priced ? `$${String(listing.retailMonthlyPerPercent)}` : null,
+    price: retailPerPercent !== null ? formatMoney(retailPerPercent) : null,
     priceUnit: priced ? 'per month' : null,
-    priceBasis: priced ? 'per 1.0%' : null,
+    priceBasis: priced ? `per ${formatPercent(1)}` : null,
     investorReturn: splitDisplay,
     campaignTerm: formatMonthYear(listing.endDate),
     ctaLabel: ctaLabelForStatus(listing.status, listing.stakeRemaining),

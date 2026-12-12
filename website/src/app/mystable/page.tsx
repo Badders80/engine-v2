@@ -5,7 +5,7 @@ import { PageContainer, PageIntro, PageShell } from '../../components/PagePrimit
 import { resolveAccountFirstName } from '../../lib/accountDisplayName'
 import { authOverlayPath } from '../../lib/authOverlay'
 import { readMyStable, type SaleRecord } from '../../lib/mystable'
-import { formatMoney } from '../../lib/purchasePreview'
+import { formatMoney, formatStake } from '../../lib/purchasePreview'
 import { createSupabaseServerClient } from '../../utils/supabase/server'
 
 /**
@@ -49,7 +49,7 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
         <div>
           <dt className="label-eyebrow text-muted-foreground">Stake</dt>
           <dd className="mt-2 text-card-heading font-medium tabular-nums text-heading">
-            {String(sale.stake)}%
+            {formatStake(sale.stake)}
           </dd>
         </div>
         <div>

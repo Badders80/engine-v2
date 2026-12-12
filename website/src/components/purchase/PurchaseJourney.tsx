@@ -10,6 +10,7 @@ import {
   PURCHASE_STAGES,
   buildStakeLadder,
   formatMoney,
+  monthsRemainingInLease,
   stakeEquals,
   type PurchaseKycState,
   type PurchasePaymentState,
@@ -1161,6 +1162,7 @@ export function PurchaseJourney({
           step: serverQuote.step,
           investorSplit: serverQuote.investorSplit,
           campaignEnd: formatCampaignEnd(serverQuote.endDate),
+          campaignEndDate: serverQuote.endDate,
         }
       : null
   const resolvedRefundSentence = previewMode
@@ -1169,6 +1171,8 @@ export function PurchaseJourney({
   const ladder = previewMode ? preview.quotes.map((option) => option.stake) : quoteState.ladder
 
   const quote: StakeQuote = stakeQuote ?? preview.quotes[selectedIndex]
+  const displayedOffer = resolvedOffer ?? preview.offer
+  const remainingLeaseMonths = monthsRemainingInLease(displayedOffer.campaignEndDate)
   // The live flow has nothing to show until the engine quote lands. The sheet
   // stays open and owns the whole viewport while it does.
   const quoteUnavailable = isLiveFlow && (!stakeQuote || !resolvedOffer) && !previewMode
@@ -1490,10 +1494,11 @@ export function PurchaseJourney({
             {stage === 'terms' ? (
               <Step1Terms
                 ladder={ladder}
-                offer={resolvedOffer ?? preview.offer}
+                offer={displayedOffer}
                 refundSentence={resolvedRefundSentence}
                 selectedStake={quote.stake}
                 quote={quote}
+                remainingLeaseMonths={remainingLeaseMonths}
                 stakeUpdating={quoteState.updating}
                 onSelectStake={selectStake}
               />

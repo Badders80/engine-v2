@@ -127,6 +127,14 @@ describe('Slice 09B \u2014 Step 0 entry contract', () => {
     )
   })
 
+  it('formats Step 0 percentages through the shared purchase formatters', () => {
+    expect(page).toContain("priceBasis: priced ? `per ${formatPercent(1)}`")
+    expect(page).toContain('formatWholePercent(requireInvestorSplit')
+    expect(page).toContain('formatStake(listing.minStake)')
+    expect(page).not.toContain("'per 1.0%'")
+    expect(page).not.toContain('`$${String(listing.retailMonthlyPerPercent)}`')
+  })
+
   it('seeds both live entry paths from the live listing', () => {
     expect(preview).toContain('purchasePreviewForListing')
     expect(preview).toContain('BUY_FLOW_REFUND_SENTENCE')

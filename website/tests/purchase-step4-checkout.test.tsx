@@ -21,6 +21,7 @@ const props: Step4CheckoutProps = {
     step: 0.01,
     investorSplit: 75,
     campaignEnd: 'Jun 2028',
+    campaignEndDate: '2028-06-30',
   },
   quote: { stake: 0.1, monthlyNzd: 7, initialNzd: 33 },
   refundSentence: 'Unused months are refunded.',
@@ -48,6 +49,8 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).toContain('label-action text-heading">Initial payment')
     expect(html).toContain('label-action text-heading">Monthly from month three')
     expect(html).toContain('label-action text-spot-mint">Investor split')
+    expect(html).toContain('0.10%')
+    expect(html).toContain('75%')
   })
 
   it('shows help before the Stripe handoff but hides it while opening', () => {

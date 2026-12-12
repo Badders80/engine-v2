@@ -6,6 +6,7 @@ import React from 'react'
 
 import {
   formatStake,
+  formatWholePercent,
   type PurchasePreview,
   type StakeQuote,
 } from '../../lib/purchasePreview'
@@ -134,7 +135,7 @@ export function Step4Checkout({
             label="Investor split"
             value={
               <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
-                {offer.investorSplit}%
+                {formatWholePercent(offer.investorSplit)}
               </span>
             }
           />

@@ -285,6 +285,8 @@ describe('Step 8b — MyStable pending return state and frozen sale rendering', 
     expect(pageSource).toContain('break-all text-heading')
     expect(pageSource).toContain('sale.pdsHash')
     expect(pageSource).toContain('sale.saHash')
+    expect(pageSource).toContain('formatStake(sale.stake)')
+    expect(pageSource).not.toContain('String(sale.stake)}%')
   })
 
   it('uses the primary action token and explains identity attention without inventing a sale', () => {

@@ -3,12 +3,14 @@
 import Link from 'next/link'
 import { useEffect, type ReactNode } from 'react'
 
+import { step0Copy } from '../content/purchase'
 import type { DslStatus } from '../lib/listings'
 import StatusBadge from './StatusBadge'
 
 export type HorseOfferSummary = {
   status: DslStatus
   horseName: string
+  trainerName: string | null
   price: string | null
   priceUnit: string | null
   priceBasis: string | null
@@ -62,33 +64,33 @@ export function HorseOfferRail({
       className="rounded-lg border border-border bg-surface p-6 shadow-[var(--shadow-panel),var(--shadow-bevel)] md:p-7 lg:sticky lg:top-28 lg:w-[340px]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="label-eyebrow text-muted-foreground">Digital syndication</p>
+        <p className="label-eyebrow text-muted-foreground">{step0Copy.section}</p>
         <StatusBadge status={offer.status} />
       </div>
 
       <h2 className="mt-4 text-2xl font-light leading-heading tracking-tight text-heading">
-        {comingSoon ? offer.horseName : offer.price ? 'Own The Experience' : 'Campaign completed'}
+        {comingSoon ? offer.horseName : offer.price ? step0Copy.heading : step0Copy.completedHeading}
       </h2>
 
       {!comingSoon && offer.campaignTerm ? (
         <p className="mt-3 label-spec text-muted-foreground">
-          Campaign term · {offer.campaignTerm}
+          {step0Copy.leaseExpiryLabel} · {offer.campaignTerm}
         </p>
       ) : null}
 
       {comingSoon ? (
         <p className="mt-5 text-body-small font-light leading-body text-muted-foreground">
-          This horse is on the stable list ahead of the offer. Leave your email and we will send
-          the campaign details when they open.
+          {step0Copy.comingSoonBody}
         </p>
       ) : (
         <div className="mt-7 space-y-6">
           {offer.price ? (
             <div>
-              <p className="label-action text-spot-mint">Price</p>
+              <p className="label-action text-spot-mint">{step0Copy.monthlyFeeLabel}</p>
               <p className="mt-1 tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
                 {offer.price}
-                <span className="ml-2 text-body-small font-light text-muted-foreground">
+                {' '}
+                <span className="text-body-small font-light text-muted-foreground">
                   {offer.priceUnit}
                 </span>
               </p>
@@ -100,19 +102,19 @@ export function HorseOfferRail({
             <div className="rounded-md border border-border bg-canvas p-4">
               <p className="text-body-small font-medium text-heading">Historical completed record</p>
               <p className="mt-1.5 text-body-small font-light leading-body text-muted-foreground">
-                This campaign has concluded. No ownership stake is available.
+                {step0Copy.completedBody}
               </p>
             </div>
           )}
 
           {offer.price && offer.investorReturn ? (
             <div>
-              <p className="label-action text-spot-mint">Return</p>
+              <p className="label-action text-spot-mint">{step0Copy.investorReturnLabel}</p>
               <p className="mt-1 tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
                 {offer.investorReturn}
               </p>
               <p className="mt-1.5 text-body-small font-light text-muted-foreground">
-                return on stake won*
+                {step0Copy.investorReturnDescription}
               </p>
             </div>
           ) : null}
@@ -125,9 +127,9 @@ export function HorseOfferRail({
             <StableAccessIcon />
           </span>
           <div>
-            <p className="text-body-small font-medium text-heading">Stable Access</p>
+            <p className="text-body-small font-medium text-heading">{step0Copy.stableAccessTitle}</p>
             <p className="mt-1 text-body-small font-light leading-body text-muted-foreground">
-              Quarterly visits to the training facility and trackside privileges.
+              {step0Copy.stableAccessBody}
             </p>
           </div>
         </li>
@@ -136,9 +138,9 @@ export function HorseOfferRail({
             <RealtimeUpdatesIcon />
           </span>
           <div>
-            <p className="text-body-small font-medium text-heading">Real-time Updates</p>
+            <p className="text-body-small font-medium text-heading">{step0Copy.trainerUpdatesTitle}</p>
             <p className="mt-1 text-body-small font-light leading-body text-muted-foreground">
-              Weekly audio and video reports from trainer Stephen Gray.
+              {step0Copy.trainerUpdatesBody(offer.trainerName)}
             </p>
           </div>
         </li>
@@ -158,7 +160,7 @@ export function HorseOfferRail({
 
       {offer.price ? (
         <p className="mt-5 text-center text-micro leading-body text-muted-foreground">
-          * For full investment details, see the Product Disclosure Statement and Syndicate Agreement.
+          {step0Copy.legalCue}
         </p>
       ) : null}
     </aside>

@@ -22,9 +22,10 @@ const props: Step4CheckoutProps = {
     investorSplit: 75,
     campaignEnd: 'Jun 2028',
     campaignEndDate: '2028-06-30',
+    distributionSchedule: 'quarterly',
+    syndicateSize: 5,
   },
   quote: { stake: 0.1, monthlyNzd: 7, initialNzd: 33 },
-  refundSentence: 'Unused months are refunded.',
   paymentState: 'ready',
   checkoutMessage: null,
   checkoutBusy: false,
@@ -35,10 +36,10 @@ const props: Step4CheckoutProps = {
 describe('Slice 11-4 checkout gate and Stripe trust', () => {
   it('renders one official Stripe provider block with factual copy', () => {
     const html = renderToStaticMarkup(createElement(Step4Checkout, props))
-    expect((html.match(/Payments processed by Stripe/g) ?? []).length).toBe(1)
+    expect((html.match(/Processed by Stripe/g) ?? []).length).toBe(1)
     expect(html).toContain('/brand/providers/stripe-wordmark.svg')
-    expect(html).toContain('Card details are entered on Stripe’s hosted checkout.')
-    expect(html).toContain('Evolution Stables does not receive or store them.')
+    expect(html).toContain('Card details are entered directly on Stripe’s hosted checkout')
+    expect(html).toContain('never stored by Evolution Stables')
     expect(html).not.toContain('Secure Checkout by Stripe')
     expect(html).not.toContain('256-bit')
     expect(html).not.toContain('partner')
@@ -47,16 +48,17 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).not.toContain('NZD')
     expect(html).toContain('label-action text-spot-mint">Your stake')
     expect(html).toContain('label-action text-heading">Initial payment')
-    expect(html).toContain('label-action text-heading">Monthly from month three')
-    expect(html).toContain('label-action text-spot-mint">Investor split')
+    expect(html).toContain('Monthly thereafter · from next month')
+    expect(html).toContain('label-action text-spot-mint">Investor return')
     expect(html).toContain('0.10%')
     expect(html).toContain('75%')
   })
 
-  it('shows help before the Stripe handoff but hides it while opening', () => {
+  it('shows the approved help path and visible fallback before Stripe opens', () => {
     const ready = renderToStaticMarkup(createElement(Step4Checkout, props))
     expect(ready).toContain('Having trouble paying?')
-    expect(ready).toContain('Contact Evolution Stables')
+    expect(ready).toContain('Have Evolution get in touch')
+    expect(ready).toContain('support@evolutionstables.nz')
 
     const opening = renderToStaticMarkup(
       createElement(Step4Checkout, { ...props, checkoutBusy: true }),
@@ -73,9 +75,9 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
       }),
     )
     expect(html).toContain('Payment wasn’t completed')
-    expect(html).toContain('No payment was taken.')
-    expect(html).toContain('You can try again, or contact Evolution Stables for help.')
-    expect(html).toContain('Contact Evolution Stables')
+    expect(html).toContain('No charge was made.')
+    expect(html).toContain('request a quick call from the Evolution Stables team')
+    expect(html).toContain('Have Evolution get in touch')
     expect(html).toContain('Return to Marketplace')
     expect(html).toContain('href="/marketplace"')
     expect(html).not.toContain('href="/marketplace/mulan-the-brave"')
@@ -122,9 +124,9 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
 
   it('puts Pay and Try again in the shared footer', () => {
     const journey = read('src/components/purchase/PurchaseJourney.tsx')
-    expect(journey).toContain('label: `Pay ${formatMoney(quote.initialNzd)}`')
-    expect(journey).toContain("label: 'Try again'")
-    expect(journey).toContain("label: 'Opening checkout…'")
+    expect(journey).toContain('step4Copy.payAction(formatMoney(quote.initialNzd))')
+    expect(journey).toContain('label: step4Copy.retryAction')
+    expect(journey).toContain('label: step4Copy.openingAction')
     expect(journey).toContain('void startCheckout({ force: true })')
   })
 })

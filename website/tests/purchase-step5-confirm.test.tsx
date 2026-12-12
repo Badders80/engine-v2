@@ -33,25 +33,26 @@ const props: Step5ConfirmProps = {
   sale,
   pendingNotice: null,
   errorMessage: null,
-  horseSlug: 'mulan-the-brave',
+  horseName: 'Mulan The Brave (NZ)',
+  trainer: 'Kevin & Stephen Gray',
 }
 
 describe('Slice 11-5 confirmation and footer ownership', () => {
   it('shows the legacy-style completion tick and a scannable ownership record', () => {
     const html = renderToStaticMarkup(createElement(Step5Confirm, props))
-    expect(html).toContain('You’re in.')
-    expect(html).toContain('Subscription complete')
+    expect(html).toContain('You’re in. Welcome to the Mulan The Brave (NZ) syndicate.')
+    expect(html).toContain('Stake active')
     expect(html).toContain('border-status-active')
     expect(html).toContain('shadow-glow-success')
-    expect(html).toContain('Ownership Record')
+    expect(html).toContain('Holding record')
     expect(html).toContain('>$33<')
     expect(html).not.toContain('NZD')
     expect(html).toContain('label-eyebrow text-heading">Your stake')
-    expect(html).toContain('label-eyebrow text-heading">Amount paid')
+    expect(html).toContain('label-eyebrow text-heading">Initial payment')
     expect(html).toContain('label-eyebrow text-muted-foreground">Contract reference')
     expect(html).toContain('Document hashes')
     expect(html).toContain('<details')
-    expect(html).not.toContain('View MyStable')
+    expect(html).not.toContain('Go to MyStable')
     expect(html).not.toContain('Back to horse')
     expect(html).not.toContain('Return to Marketplace')
   })
@@ -60,11 +61,11 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     const html = renderToStaticMarkup(
       createElement(Step5CompletionActions, {}),
     )
-    expect(html).toContain('View MyStable')
+    expect(html).toContain('Go to MyStable')
     expect(html).toContain('Return to Marketplace')
     expect(html).toContain('href="/marketplace"')
     expect(html).not.toContain('Back to horse')
-    expect(html.indexOf('View MyStable')).toBeLessThan(html.indexOf('Return to Marketplace'))
+    expect(html.indexOf('Go to MyStable')).toBeLessThan(html.indexOf('Return to Marketplace'))
     expect(html).toContain('grid-cols-1')
     expect(html).toContain('sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]')
   })
@@ -74,11 +75,11 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
       createElement(Step5Confirm, { ...props, state: 'settling', sale: null }),
     )
     expect(settling).toContain('Your payment is settling')
-    expect(settling).not.toContain('View MyStable')
+    expect(settling).not.toContain('Go to MyStable')
 
     const source = read('src/components/purchase/Step5Confirm.tsx')
     expect(source).toContain("if (state === 'exception')")
-    expect(source).toContain('Your payment needs review')
+    expect(source).toContain('step5Copy.exceptionHeading')
     expect(source).not.toContain('{exits}')
   })
 
@@ -91,7 +92,7 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     expect(journey).toContain("stage === 'confirm'")
     expect(journey).toContain('flex min-h-0 flex-1 flex-col transition duration-step')
     expect(journey).toContain('<Step5CompletionActions />')
-    expect(journey).toContain("label: 'Refresh status'")
+    expect(journey).toContain('label: step5Copy.refreshAction')
     expect(journey).not.toContain('Check purchase status')
   })
 })

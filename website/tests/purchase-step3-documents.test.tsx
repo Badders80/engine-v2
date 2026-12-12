@@ -20,9 +20,24 @@ const props: Step3DocumentsProps = {
     legalName: 'Mulan The Brave (NZ)',
     barnName: 'Mulan',
     trainer: 'Kevin & Stephen Gray',
+    microchip: '985141001234567',
+    lifeNumber: 'NZ-2023-001234',
   },
-  campaignEnd: 'Jun 2028',
-  investorSplit: 75,
+  offer: {
+    horseName: 'Mulan The Brave (NZ)',
+    slug: 'mulan-the-brave',
+    listedStake: 5,
+    remainingStake: 4.5,
+    minimumStake: 0.01,
+    step: 0.01,
+    investorSplit: 75,
+    campaignEnd: 'Jun 2028',
+    campaignEndDate: '2028-06-30',
+    distributionSchedule: 'quarterly',
+    syndicateSize: 5,
+  },
+  quote: { stake: 0.1, monthlyNzd: 7, initialNzd: 33 },
+  remainingLeaseMonths: 18,
   pack: {
     version: '1.0.5',
     pds: { markdown: '# Product Disclosure Statement\n\n**Contract ID:** DRAFT — NOT ASSIGNED', hash: 'a'.repeat(64) },
@@ -105,7 +120,25 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
     expect(html).not.toContain('data-testid="legal-read-end"')
     expect(html).not.toContain('Statutory declarations')
     expect(html).not.toContain('Select all')
-    expect(html).toContain('75% share')
+    expect(html).toContain('Microchip 985141001234567')
+    expect(html).toContain('Life number NZ-2023-001234')
+    expect(html).toContain('Your stake: 0.10% fixed-term leasehold (of 5.00% total syndicate)')
+    expect(html).toContain('Stakes are distributed quarterly')
+  })
+
+  it('shows missing authoritative asset data instead of guessing', () => {
+    const html = renderToStaticMarkup(
+      createElement(Step3Documents, {
+        ...props,
+        horse: { ...props.horse, microchip: null, lifeNumber: null },
+        offer: { ...props.offer, distributionSchedule: 'monthly' },
+      }),
+    )
+
+    expect(html).toContain('Microchip unavailable')
+    expect(html).toContain('Life number unavailable')
+    expect(html).toContain('Stakes are distributed monthly')
+    expect(html).not.toContain('Stakes are distributed quarterly')
   })
 
   it('exposes a focusable legal reader, status region and final sentinel', () => {
@@ -156,7 +189,9 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
 
   it('binds both acceptance labels to the KYC contract name', () => {
     const source = read('src/components/purchase/Step3Documents.tsx')
-    expect((source.match(/I, \{legalName\}, agree to be bound by this document\./g) ?? []).length).toBe(1)
+    expect(source).toContain('step3Copy.acceptPds(legalName)')
+    expect(source).toContain('step3Copy.acceptSa(legalName)')
+    expect(source).not.toContain('agree to be bound by this document.')
   })
 
   it('uses legal-surface ink for every label in the read bar', () => {

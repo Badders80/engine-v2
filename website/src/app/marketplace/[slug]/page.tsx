@@ -98,6 +98,7 @@ function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSumma
   return {
     status: listing.status,
     horseName: listing.horse.legalName,
+    trainerName: listing.trainer?.displayName ?? listing.trainer?.company ?? null,
     price: retailPerPercent !== null ? formatMoney(retailPerPercent) : null,
     priceUnit: priced ? 'per month' : null,
     priceBasis: priced ? `per ${formatPercent(1)}` : null,

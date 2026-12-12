@@ -2,7 +2,14 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react'
 
-import { formatWholePercent } from '../../lib/purchasePreview'
+import { step3Copy } from '../../content/purchase'
+import {
+  formatMoney,
+  formatStake,
+  formatWholePercent,
+  type PurchasePreview,
+  type StakeQuote,
+} from '../../lib/purchasePreview'
 import { LegalMarkdown } from './legalMarkdown'
 
 export type Step3DocumentsProps = {
@@ -10,9 +17,12 @@ export type Step3DocumentsProps = {
     legalName: string
     barnName: string
     trainer: string
+    microchip: string | null
+    lifeNumber: string | null
   }
-  campaignEnd: string
-  investorSplit: number
+  offer: PurchasePreview['offer']
+  quote: StakeQuote
+  remainingLeaseMonths: number | null
   pack: {
     version: string
     pds: { markdown: string; hash: string }
@@ -31,6 +41,15 @@ export type Step3DocumentsProps = {
   onToggleDeclaration: (declaration: string) => void
   onDocumentOpenChange?: (open: boolean) => void
   legalName: string
+}
+
+function requiredAssetValue(value: string | null, label: string): string {
+  const normalised = value?.trim()
+  if (normalised) return `${label} ${normalised}`
+  if (process.env.NODE_ENV === 'development') {
+    throw new Error(step3Copy.missingRequiredData(label))
+  }
+  return step3Copy.unavailable(label)
 }
 
 const CHECKBOX_CLASS =
@@ -114,17 +133,15 @@ export function LegalReader({
       <LegalMarkdown markdown={markdown} />
       <div className="sticky bottom-0 mt-5 flex min-h-11 items-center justify-between gap-3 border-t border-legal-border bg-legal-surface-alt px-3 py-2">
         <span className="label-eyebrow text-legal-ink">
-          {reachedEnd ? 'Document complete' : 'Scroll to read'}
+          {reachedEnd ? step3Copy.documentComplete : step3Copy.scrollToRead}
         </span>
         <span aria-hidden="true" className="label-eyebrow text-legal-ink">
-          {reachedEnd ? 'End reached' : 'Continue to the end'}
+          {reachedEnd ? step3Copy.endReached : step3Copy.continueToEnd}
         </span>
       </div>
       <div data-testid="legal-read-end" aria-hidden="true" className="h-0 w-full" />
       <p id={statusId} role="status" className="sr-only">
-        {reachedEnd
-          ? 'You have reached the end of this document.'
-          : 'Scroll to the end of this document to enable acceptance.'}
+        {reachedEnd ? step3Copy.reachedEndStatus : step3Copy.scrollHelp}
       </p>
     </div>
   )
@@ -138,8 +155,9 @@ export function LegalReader({
  */
 export function Step3Documents({
   horse,
-  campaignEnd,
-  investorSplit,
+  offer,
+  quote,
+  remainingLeaseMonths,
   pack,
   declarations,
   pdsRead,
@@ -204,9 +222,9 @@ export function Step3Documents({
   }
 
   function reviewLabel(complete: boolean, locked: boolean) {
-    if (complete) return 'Complete'
-    if (locked) return 'Locked'
-    return 'Review'
+    if (complete) return step3Copy.complete
+    if (locked) return step3Copy.locked
+    return step3Copy.review
   }
 
   function reviewClass(complete: boolean, locked: boolean, shimmer: boolean) {
@@ -224,28 +242,43 @@ export function Step3Documents({
         <>
           <div>
             <h2 id="investor-pack-heading" className="text-card-heading font-light leading-heading text-heading">
-              Review your Investor Pack
+              {step3Copy.heading}
             </h2>
             <p className="mt-2 text-body-small font-light leading-body text-ink">
-              The legal pack is tied to your selected stake and the published offer. Read both documents,
-              accept the declarations, and your acceptance is recorded before payment.
+              {step3Copy.introduction}
             </p>
           </div>
 
           <p className="text-micro font-light leading-body text-muted-foreground">
-            Legal name from identity · {legalName}
+            {step3Copy.legalNameLine(legalName)}
           </p>
 
           <div className="rounded-lg border border-border bg-raised p-5">
-            <p className="label-eyebrow text-muted-foreground">The asset</p>
+            <p className="label-eyebrow text-muted-foreground">{step3Copy.termSheetHeading}</p>
             <p className="mt-2 text-body font-medium text-heading">{horse.legalName}</p>
             <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
-              Barn name {horse.barnName}
-              {horse.trainer ? ` · ${horse.trainer}` : ''} · Campaign ends {campaignEnd}
+              {[
+                requiredAssetValue(horse.microchip, 'Microchip'),
+                requiredAssetValue(horse.lifeNumber, 'Life number'),
+                requiredAssetValue(horse.trainer, 'Trainer'),
+              ].join(' · ')}
             </p>
-            <p className="mt-3 text-body-small font-light leading-body text-ink">
-              You are acquiring a {formatWholePercent(investorSplit)} share of the stakes won from this
-              leasehold interest.
+
+            <p className="mt-4 label-action text-heading">{step3Copy.commercialsHeading}</p>
+            <ul className="mt-2 space-y-1.5 text-body-small font-light leading-body text-ink">
+              <li>{step3Copy.stakeLine(formatStake(quote.stake), formatStake(offer.syndicateSize))}</li>
+              <li>{step3Copy.initialPaymentLine(formatMoney(quote.initialNzd))}</li>
+              <li>{step3Copy.monthlyFeeLine(formatMoney(quote.monthlyNzd))}</li>
+              <li>{step3Copy.leaseExpiryLine(offer.campaignEnd, remainingLeaseMonths)}</li>
+              <li>{step3Copy.investorReturnLine(formatWholePercent(offer.investorSplit))}</li>
+            </ul>
+
+            <p className="mt-4 label-action text-heading">{step3Copy.howItWorksHeading}</p>
+            <p className="mt-2 text-body-small font-light leading-body text-ink">
+              {step3Copy.howItWorksBody(offer.distributionSchedule)}
+            </p>
+            <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
+              {step3Copy.legalBoundary}
             </p>
           </div>
 
@@ -260,13 +293,13 @@ export function Step3Documents({
               >
                 <span>
                   <span className="block text-body font-medium text-heading group-hover:text-hover">
-                    Product Disclosure Statement
+                    {step3Copy.productDisclosureStatement}
                   </span>
                   <span className="mt-1 block">
-                    <span className="label-spec text-muted-foreground">Version {pack.version}</span>
+                    <span className="label-spec text-muted-foreground">{step3Copy.version(pack.version)}</span>
                     <span className="text-micro font-light leading-body text-muted-foreground">
                       {' · '}
-                      <span>{pdsComplete ? 'Accepted' : 'Read to the end to accept'}</span>
+                      <span>{pdsComplete ? step3Copy.accepted : step3Copy.readToAccept}</span>
                     </span>
                   </span>
                 </span>
@@ -294,18 +327,18 @@ export function Step3Documents({
               >
                 <span>
                   <span className={`block text-body font-medium text-heading ${saLocked ? '' : 'group-hover:text-hover'}`}>
-                    Syndicate Agreement
+                    {step3Copy.syndicateAgreement}
                   </span>
                   <span className="mt-1 block">
-                    <span className="label-spec text-muted-foreground">Version {pack.version}</span>
+                    <span className="label-spec text-muted-foreground">{step3Copy.version(pack.version)}</span>
                     <span className="text-micro font-light leading-body text-muted-foreground">
                       {' · '}
                       <span>
                         {saComplete
-                          ? 'Accepted'
+                          ? step3Copy.accepted
                           : saLocked
-                            ? 'Locked until the PDS is read and accepted'
-                            : 'Read to the end to accept'}
+                            ? step3Copy.lockedUntilPdsAccepted
+                            : step3Copy.readToAccept}
                       </span>
                     </span>
                   </span>
@@ -328,14 +361,16 @@ export function Step3Documents({
         <div className="flex min-h-0 flex-1 flex-col" data-purchase-document-open="true">
           <div className="flex min-h-12 shrink-0 items-center justify-between gap-4 border-b border-border">
             <span className="text-body font-medium text-heading">
-              {openDocument === 'pds' ? 'Product Disclosure Statement' : 'Syndicate Agreement'}
+              {openDocument === 'pds'
+                ? step3Copy.productDisclosureStatement
+                : step3Copy.syndicateAgreement}
             </span>
             <button
               type="button"
               onClick={() => setOpenDocument(null)}
               className="label-action min-h-11 text-gold transition-colors duration-hover hover:text-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
-              Close
+              {step3Copy.close}
             </button>
           </div>
 
@@ -344,13 +379,17 @@ export function Step3Documents({
             data-testid="legal-panel-scroller"
             tabIndex={0}
             role="region"
-            aria-label={`${openDocument === 'pds' ? 'Product Disclosure Statement' : 'Syndicate Agreement'} document and acceptance`}
+            aria-label={`${openDocument === 'pds' ? step3Copy.productDisclosureStatement : step3Copy.syndicateAgreement} document and acceptance`}
             className="min-h-0 flex-1 overflow-y-auto px-1 pb-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           >
             <LegalReader
               markdown={openDocument === 'pds' ? pack.pds.markdown : pack.sa.markdown}
               hash={openDocument === 'pds' ? pack.pds.hash : pack.sa.hash}
-              label={openDocument === 'pds' ? 'Product Disclosure Statement' : 'Syndicate Agreement'}
+              label={
+                openDocument === 'pds'
+                  ? step3Copy.productDisclosureStatement
+                  : step3Copy.syndicateAgreement
+              }
               read={openDocument === 'pds' ? pdsRead : saRead}
               onRead={openDocument === 'pds' ? onPdsRead : onSaRead}
               scrollRootRef={scrollerRef}
@@ -358,7 +397,7 @@ export function Step3Documents({
 
             {openDocument === 'sa' ? (
               <div className="mt-4 rounded-md border border-border bg-raised p-4">
-                <p className="label-eyebrow text-muted-foreground">Statutory declarations</p>
+                <p className="label-eyebrow text-muted-foreground">{step3Copy.declarationsHeading}</p>
                 <div className="mt-2 space-y-1">
                   {declarations.map((declaration) => (
                     <label
@@ -393,13 +432,15 @@ export function Step3Documents({
                 className={CHECKBOX_CLASS}
               />
               <span className="text-body-small font-light leading-body text-ink">
-                I, {legalName}, agree to be bound by this document.
+                {openDocument === 'pds'
+                  ? step3Copy.acceptPds(legalName)
+                  : step3Copy.acceptSa(legalName)}
               </span>
             </label>
             <p id={`${openDocument}-read-state`} className="sr-only">
               {(openDocument === 'pds' ? pdsRead : saRead)
-                ? 'You have reached the end of this document.'
-                : 'Scroll to the end of this document to enable acceptance.'}
+                ? step3Copy.reachedEndStatus
+                : step3Copy.scrollHelp}
             </p>
           </div>
         </div>

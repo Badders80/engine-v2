@@ -3,6 +3,14 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
+import {
+  purchaseShellCopy,
+  step1Copy,
+  step2Copy,
+  step3Copy,
+  step4Copy,
+  step5Copy,
+} from '../../content/purchase'
 import { takePrewarmedPurchaseQuote, type PurchaseQuote } from '../../lib/purchaseQuote'
 import { KYC_PENDING, kycView, type KycStatus as AccountKycSummary } from '../../lib/kycStatus'
 import {
@@ -290,13 +298,7 @@ function currentPayment(view: PurchasePreviewState): PurchasePaymentState {
   return 'ready'
 }
 
-const PURCHASE_STAGE_LABELS = [
-  'Investment terms',
-  'Identity check',
-  'Verify & sign',
-  'Payment',
-  'Ownership active',
-] as const
+const PURCHASE_STAGE_LABELS = purchaseShellCopy.stages
 
 /**
  * The compact five-segment progress track.
@@ -305,29 +307,42 @@ const PURCHASE_STAGE_LABELS = [
  * segments are told apart by colour, so the buyer can read the track without
  * reading the caption.
  */
-function StageProgress({ stage }: { stage: PurchaseStage }) {
+function StageProgress({
+  stage,
+  finalState,
+}: {
+  stage: PurchaseStage
+  finalState?: 'confirming' | 'complete' | 'settling' | 'exception'
+}) {
   const activeIndex = PURCHASE_STAGES.indexOf(stage)
 
   return (
-    <ol className="flex items-center gap-1.5" aria-label="Purchase progress">
+    <ol className="flex items-center gap-1.5" aria-label={purchaseShellCopy.progressLabel}>
       {PURCHASE_STAGES.map((item, index) => {
         const finalStage = stage === 'confirm'
-        const complete = finalStage || index < activeIndex
+        const finalComplete = finalStage && finalState === 'complete'
+        const complete = finalComplete || index < activeIndex
         const active = index === activeIndex
         const stateLabel =
-          active && finalStage
-            ? ' (current step, complete)'
-            : active
-              ? ' (current step)'
-              : complete
-                ? ' (complete)'
-                : ' (not started)'
+          active && finalComplete
+            ? ` (${purchaseShellCopy.currentStepComplete})`
+            : active && finalState === 'exception'
+              ? ` (${purchaseShellCopy.paymentReview})`
+              : active
+                ? ` (${purchaseShellCopy.currentStep})`
+                : complete
+                  ? ` (${purchaseShellCopy.complete})`
+                  : ` (${purchaseShellCopy.notStarted})`
         return (
           <li key={item} className="flex-1" aria-current={active ? 'step' : undefined}>
             <span
               className={[
                 'block h-0.5 rounded-pill',
-                complete ? 'bg-status-active' : active ? 'bg-gold' : 'bg-border',
+                complete
+                  ? 'bg-status-active'
+                  : active
+                    ? 'bg-gold'
+                    : 'bg-border',
               ].join(' ')}
               aria-hidden="true"
             />
@@ -365,6 +380,7 @@ function SheetHeader({
   backHref,
   onClose,
   closeHref,
+  finalState,
 }: {
   stage: PurchaseStage
   title: string
@@ -374,6 +390,7 @@ function SheetHeader({
   backHref: string | null
   onClose: () => void
   closeHref: string | null
+  finalState?: 'confirming' | 'complete' | 'settling' | 'exception'
 }) {
   const activeIndex = PURCHASE_STAGES.indexOf(stage)
   const chromeClass =
@@ -386,11 +403,11 @@ function SheetHeader({
       <div className="flex items-center justify-between gap-3">
         {backHref ? (
           <Link href={backHref} className={chromeClass}>
-            <span aria-hidden="true">←</span> Back
+            <span aria-hidden="true">←</span> {purchaseShellCopy.back}
           </Link>
         ) : (
           <button type="button" onClick={onBack} className={chromeClass}>
-            <span aria-hidden="true">←</span> Back
+            <span aria-hidden="true">←</span> {purchaseShellCopy.back}
           </button>
         )}
 
@@ -399,16 +416,16 @@ function SheetHeader({
             <form action={signOutAction}>
               <input type="hidden" name="next" value={signOutNext} />
               <button type="submit" className={`${chromeClass} px-3`}>
-                Sign out
+                {purchaseShellCopy.signOut}
               </button>
             </form>
           ) : null}
           {closeHref ? (
-            <Link href={closeHref} aria-label="Close purchase" className={closeClass}>
+            <Link href={closeHref} aria-label={purchaseShellCopy.close} className={closeClass}>
               <span aria-hidden="true">✕</span>
             </Link>
           ) : (
-            <button type="button" onClick={onClose} aria-label="Close purchase" className={closeClass}>
+            <button type="button" onClick={onClose} aria-label={purchaseShellCopy.close} className={closeClass}>
               <span aria-hidden="true">✕</span>
             </button>
           )}
@@ -417,10 +434,14 @@ function SheetHeader({
 
       <h1 className="mt-1 truncate text-2xl font-light leading-heading text-heading">{title}</h1>
       <p className="mt-1 label-eyebrow text-muted-foreground">
-        Step {activeIndex + 1} of {PURCHASE_STAGES.length} · {PURCHASE_STAGE_LABELS[activeIndex]}
+        {purchaseShellCopy.stepProgress(
+          activeIndex + 1,
+          PURCHASE_STAGES.length,
+          PURCHASE_STAGE_LABELS[activeIndex],
+        )}
       </p>
       <div className="mt-3 pb-3">
-        <StageProgress stage={stage} />
+        <StageProgress stage={stage} finalState={finalState} />
       </div>
     </header>
   )
@@ -1163,6 +1184,8 @@ export function PurchaseJourney({
           investorSplit: serverQuote.investorSplit,
           campaignEnd: formatCampaignEnd(serverQuote.endDate),
           campaignEndDate: serverQuote.endDate,
+          distributionSchedule: preview.offer.distributionSchedule,
+          syndicateSize: preview.offer.syndicateSize,
         }
       : null
   const resolvedRefundSentence = previewMode
@@ -1226,7 +1249,7 @@ export function PurchaseJourney({
     }
     if (stage === 'terms') {
       return {
-        label: signedIn ? 'Continue to identity' : 'Sign in to continue',
+        label: signedIn ? step1Copy.signedInAction : step1Copy.signedOutAction,
         onClick: handleReviewAndSign,
         href: null,
         disabled: false,
@@ -1234,11 +1257,11 @@ export function PurchaseJourney({
     }
     if (stage === 'kyc') {
       if (kycState === 'required') {
-        return { label: 'Start identity verification', onClick: startIdentity, href: null, disabled: identityBusy }
+        return { label: step2Copy.startAction, onClick: startIdentity, href: null, disabled: identityBusy }
       }
       if (kycState === 'verification-pending') {
         return {
-          label: 'Check status',
+          label: step2Copy.checkStatusAction,
           onClick: startIdentity,
           href: null,
           disabled: identityBusy,
@@ -1246,7 +1269,7 @@ export function PurchaseJourney({
       }
       if (kycState === 'failed') {
         return {
-          label: 'Return to Marketplace',
+          label: purchaseShellCopy.returnToMarketplace,
           onClick: null,
           href: '/marketplace',
           disabled: false,
@@ -1254,14 +1277,14 @@ export function PurchaseJourney({
       }
       if (!nameReady) {
         return {
-          label: 'Re-run identity verification',
+          label: purchaseShellCopy.rerunIdentity,
           onClick: startIdentity,
           href: null,
           disabled: identityBusy,
         }
       }
       return {
-        label: `Continue as ${confirmedFullName}`,
+        label: step2Copy.continueAction(confirmedFullName),
         onClick: () => setView('accept'),
         href: null,
         disabled: !identityConfirmed,
@@ -1270,14 +1293,14 @@ export function PurchaseJourney({
     if (stage === 'accept') {
       if (!nameReady) {
         return {
-          label: 'Complete identity verification',
+          label: purchaseShellCopy.identityRequiredAction,
           onClick: () => setView('kyc'),
           href: null,
           disabled: false,
         }
       }
       return {
-        label: 'Accept & Complete',
+        label: legalComplete ? step3Copy.continueToPayment : step3Copy.acceptAndContinue,
         onClick: () => setView('pay'),
         href: null,
         disabled: !legalComplete,
@@ -1288,7 +1311,7 @@ export function PurchaseJourney({
       const recovering = checkoutMessage !== null || checkoutStalled || paymentState !== 'ready'
       if (checkoutBusy) {
         return {
-          label: 'Opening checkout…',
+          label: step4Copy.openingAction,
           onClick: null,
           href: null,
           disabled: true,
@@ -1296,7 +1319,7 @@ export function PurchaseJourney({
       }
       if (recovering) {
         return {
-          label: 'Try again',
+          label: step4Copy.retryAction,
           onClick: () => {
             if (previewMode) {
               setView('pay')
@@ -1310,7 +1333,7 @@ export function PurchaseJourney({
         }
       }
       return {
-        label: `Pay ${formatMoney(quote.initialNzd)}`,
+        label: step4Copy.payAction(formatMoney(quote.initialNzd)),
         onClick: previewMode ? () => setView('confirming') : () => void startCheckout(),
         href: null,
         disabled: !payReady,
@@ -1320,13 +1343,13 @@ export function PurchaseJourney({
       // A payment that has not settled never claims ownership. Complete state
       // renders its ranked pair through footerSlot.
       if (step5State === 'exception') {
-        return { label: 'Contact support', onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
+        return { label: purchaseShellCopy.contactSupport, onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
       }
       if (step5State === 'complete') {
         return null
       }
       return {
-        label: 'Refresh status',
+        label: step5Copy.refreshAction,
         onClick: () => {
           if (sessionId !== null) {
             void readSettlement(sessionId)
@@ -1338,7 +1361,7 @@ export function PurchaseJourney({
         disabled: statusBusy,
       }
     }
-    return { label: 'Contact support', onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
+    return { label: purchaseShellCopy.contactSupport, onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
   })()
 
   const Shell = presentation === 'modal' ? 'div' : 'main'
@@ -1376,13 +1399,9 @@ export function PurchaseJourney({
   const finePrint =
     stage === 'terms' ? (
       <p className="mt-2 text-center text-micro font-light leading-body text-ink">
-        The Product Disclosure Statement and Syndicate Agreement are reviewed after identity.
+        {step1Copy.reviewAfterIdentity}
       </p>
-    ) : stage === 'confirm' ? null : stage === 'kyc' ? (
-      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
-        Identity verification is handled by Stripe. No payment is taken at this step.
-      </p>
-    ) : (
+    ) : stage === 'confirm' || stage === 'kyc' ? null : (
       <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}
         Your acceptance is recorded before payment.
@@ -1395,6 +1414,12 @@ export function PurchaseJourney({
         ? PREVIEW_OWNERSHIP
         : ownership
       : null
+  const progressState =
+    stage === 'confirm'
+      ? step5State === 'complete' && completedOwnership === null
+        ? 'confirming'
+        : step5State
+      : undefined
 
   const footerSlot =
     completedOwnership !== null ? (
@@ -1412,6 +1437,7 @@ export function PurchaseJourney({
         backHref={backHref}
         onClose={() => onRequestClose?.()}
         closeHref={closeHref}
+        finalState={progressState}
       />
 
       <div
@@ -1456,7 +1482,7 @@ export function PurchaseJourney({
                   <AlertIcon />
                 </span>
                 <h2 className="mt-4 text-card-heading font-light leading-heading text-heading">
-                  The live quote is unavailable
+                  {purchaseShellCopy.quoteErrorHeading}
                 </h2>
                 <p className="mt-3 text-body-small font-light leading-body text-ink">
                   {quoteState.message}
@@ -1467,7 +1493,7 @@ export function PurchaseJourney({
                   disabled={quoteState.updating}
                   className={`${ACTION_CLASS} mt-6 w-auto`}
                 >
-                  Try the quote again
+                  {purchaseShellCopy.quoteRetry}
                   <ArrowIcon />
                 </button>
               </>
@@ -1477,11 +1503,10 @@ export function PurchaseJourney({
                   <ClockIcon />
                 </span>
                 <h2 className="mt-4 text-card-heading font-light leading-heading text-heading">
-                  Loading the live quote
+                  {purchaseShellCopy.loadingHeading}
                 </h2>
                 <p className="mt-3 text-body-small font-light leading-body text-ink">
-                  The engine sets the price for this offer. Financial figures appear here the moment
-                  the quote arrives.
+                  {purchaseShellCopy.loadingBody}
                 </p>
               </>
             )}
@@ -1511,8 +1536,9 @@ export function PurchaseJourney({
                     documentsState === 'ready' && documents !== null ? (
                       <Step3Documents
                         horse={preview.horse}
-                        campaignEnd={(resolvedOffer ?? preview.offer).campaignEnd}
-                        investorSplit={(resolvedOffer ?? preview.offer).investorSplit}
+                        offer={displayedOffer}
+                        quote={quote}
+                        remainingLeaseMonths={remainingLeaseMonths}
                         pack={documents.pack}
                         declarations={compiledDeclarations}
                         pdsRead={pdsRead}
@@ -1531,7 +1557,7 @@ export function PurchaseJourney({
                     ) : (
                       <section className="rounded-lg border border-border bg-surface p-5">
                         <h2 className="text-card-heading font-medium text-heading">
-                          Compiling your Investor Pack
+                          {purchaseShellCopy.compilingHeading}
                         </h2>
                         {documentsState === 'error' ? (
                           <div
@@ -1545,7 +1571,7 @@ export function PurchaseJourney({
                         ) : (
                           <p className="mt-3 flex items-center gap-3 text-body-small font-light text-muted-foreground">
                             <ClockIcon />
-                            The engine is compiling the Investor Pack for your stake…
+                            {purchaseShellCopy.compilingBody}
                           </p>
                         )}
                         {documentsState === 'error' ? (
@@ -1563,11 +1589,10 @@ export function PurchaseJourney({
                   ) : (
                     <section className="rounded-lg border border-border bg-surface p-5">
                       <h2 className="text-card-heading font-medium text-heading">
-                        Complete identity verification to continue
+                        {purchaseShellCopy.identityRequiredHeading}
                       </h2>
                       <p className="mt-3 text-body-small font-light leading-body text-ink">
-                        The Investor Pack is issued in the legal name returned by your verified
-                        identity document.
+                        {purchaseShellCopy.identityRequiredBody}
                       </p>
                     </section>
                   )
@@ -1592,7 +1617,6 @@ export function PurchaseJourney({
               <Step4Checkout
                 offer={resolvedOffer ?? preview.offer}
                 quote={quote}
-                refundSentence={resolvedRefundSentence}
                 paymentState={paymentState}
                 checkoutMessage={!previewMode ? checkoutMessage : null}
                 checkoutBusy={checkoutBusy}
@@ -1608,7 +1632,8 @@ export function PurchaseJourney({
                 sale={completedOwnership}
                 pendingNotice={pendingNotice}
                 errorMessage={statusError}
-                horseSlug={preview.horse.slug}
+                horseName={preview.horse.legalName}
+                trainer={preview.horse.trainer || null}
               />
             ) : null}
         </div>

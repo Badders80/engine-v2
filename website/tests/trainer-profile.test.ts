@@ -17,6 +17,7 @@ const ROW: ListingRow = {
   term_start: null,
   payment_model: 'subscription_float',
   close_style: 'fourteen_day',
+  distribution_schedule: 'quarterly',
   investor_split: 75,
   listed_stake: 5,
   min_stake: 0.5,

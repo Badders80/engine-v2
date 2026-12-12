@@ -75,6 +75,7 @@ const ROW: ListingRow = {
   term_start: '2026-07-01',
   payment_model: 'upfront',
   close_style: 'fourteen_day',
+  distribution_schedule: 'quarterly',
   investor_split: 70,
   listed_stake: 100,
   min_stake: 2.5,
@@ -88,6 +89,8 @@ const ROW: ListingRow = {
     registered: true,
     image_count: 4,
     image_order: [3, 1, 4, 2],
+    microchip: '985141001234567',
+    life_number: 'NZ-2023-001234',
   },
 }
 
@@ -100,6 +103,7 @@ describe('the listing projection', () => {
       termStart: '2026-07-01',
       paymentModel: 'upfront',
       closeStyle: 'fourteen_day',
+      distributionSchedule: 'quarterly',
       investorSplit: 70,
       listedStake: 100,
       minStake: 2.5,
@@ -118,6 +122,8 @@ describe('the listing projection', () => {
         registered: true,
         imageCount: 4,
         imageOrder: [3, 1, 4, 2],
+        microchip: '985141001234567',
+        lifeNumber: 'NZ-2023-001234',
         foalingDate: null,
         sex: null,
         colour: null,

@@ -93,6 +93,8 @@ describe('UI primitives — Button, FigureRow, FormField, and Step 1 stake edito
           investorSplit: 75,
           campaignEnd: 'Jun 2027',
           campaignEndDate: '2027-06-30',
+          distributionSchedule: 'quarterly',
+          syndicateSize: 5,
         },
         refundSentence: 'Pro-rata refund.',
         selectedStake: 0.2,

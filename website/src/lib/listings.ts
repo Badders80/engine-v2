@@ -112,6 +112,7 @@ export type ListingRow = {
   term_start: string | null
   payment_model: string | null
   close_style: string | null
+  distribution_schedule: string | null
   investor_split: number | null
   listed_stake: number | null
   min_stake: number | null
@@ -129,6 +130,8 @@ export type ListingRow = {
     registered: boolean
     image_count: number
     image_order: number[]
+    microchip?: string | null
+    life_number?: string | null
     foaling_date?: string | null
     sex?: string | null
     colour?: string | null
@@ -151,6 +154,7 @@ export type Listing = {
   termStart: string | null
   paymentModel: string | null
   closeStyle: string | null
+  distributionSchedule: string | null
   investorSplit: number | null
   listedStake: number | null
   minStake: number | null
@@ -169,6 +173,8 @@ export type Listing = {
     registered: boolean
     imageCount: number
     imageOrder: number[]
+    microchip: string | null
+    lifeNumber: string | null
     foalingDate: string | null
     sex: string | null
     colour: string | null
@@ -192,7 +198,7 @@ export type Listing = {
  * a null horse.
  */
 const HORSE_EMBED_SELECT =
-  'horses!inner(id, slug, legal_name, registered, image_count, image_order, foaling_date, sex, colour, breeder, sire_name, dam_name, loveracing_id, about_horse, racing_outlook_and_pedigree, race_expectation, race_record, pedigree)'
+  'horses!inner(id, slug, legal_name, registered, image_count, image_order, microchip, life_number, foaling_date, sex, colour, breeder, sire_name, dam_name, loveracing_id, about_horse, racing_outlook_and_pedigree, race_expectation, race_record, pedigree)'
 
 const LISTING_SELECT = [
   'id',
@@ -201,6 +207,7 @@ const LISTING_SELECT = [
   'term_start',
   'payment_model',
   'close_style',
+  'distribution_schedule',
   'investor_split',
   'listed_stake',
   'min_stake',
@@ -288,6 +295,8 @@ function toPublicHorse(horses: ListingRow['horses']): Listing['horse'] {
     registered: horses.registered,
     imageCount: horses.image_count,
     imageOrder: horses.image_order,
+    microchip: horses.microchip ?? null,
+    lifeNumber: horses.life_number ?? null,
     foalingDate: horses.foaling_date ?? null,
     sex: horses.sex ?? null,
     colour: horses.colour ?? null,
@@ -311,6 +320,7 @@ export function toListing(row: ListingRow): Listing {
     termStart: row.term_start,
     paymentModel: row.payment_model,
     closeStyle: row.close_style,
+    distributionSchedule: row.distribution_schedule,
     investorSplit: row.investor_split,
     listedStake: row.listed_stake,
     minStake: row.min_stake,
@@ -339,6 +349,7 @@ export function toProfileListing(row: HorseProfilePublicationRow): Listing {
     termStart: null,
     paymentModel: null,
     closeStyle: null,
+    distributionSchedule: null,
     investorSplit: null,
     listedStake: null,
     minStake: null,

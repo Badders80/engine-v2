@@ -2,6 +2,7 @@
 
 import React from 'react'
 
+import { step5Copy } from '../../content/purchase'
 import { formatMoney, formatStake } from '../../lib/purchasePreview'
 import { Button } from '../ui/Button'
 import { FigureRow } from '../ui/FigureRow'
@@ -33,17 +34,18 @@ export type Step5ConfirmProps = {
   sale: OwnershipRecord | null
   pendingNotice: string | null
   errorMessage: string | null
-  horseSlug: string
+  horseName: string
+  trainer: string | null
 }
 
 export function Step5CompletionActions() {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
       <Button href="/mystable" fullWidth>
-        View MyStable
+        {step5Copy.myStableAction}
       </Button>
       <Button variant="ghost" href="/marketplace" fullWidth>
-        Return to Marketplace
+        {step5Copy.marketplaceAction}
       </Button>
     </div>
   )
@@ -75,6 +77,8 @@ export function Step5Confirm({
   sale,
   pendingNotice,
   errorMessage,
+  horseName,
+  trainer,
 }: Step5ConfirmProps) {
   if (state === 'complete' && sale !== null) {
     return (
@@ -84,31 +88,31 @@ export function Step5Confirm({
       >
         <CompletionTick />
         <div>
-          <p className="label-eyebrow text-muted-foreground">Subscription complete</p>
+          <p className="label-eyebrow text-muted-foreground">{step5Copy.completeBadge}</p>
           <h2 id="confirm-heading" className="mt-2 text-card-heading font-light leading-heading text-heading">
-            You’re in.
+            {step5Copy.completeHeading(horseName)}
           </h2>
           <p className="mt-3 text-body-small font-light leading-body text-ink">
-            Your stake is recorded. The holding and executed Investor Pack are ready in MyStable.
+            {step5Copy.completeBody(trainer)}
           </p>
         </div>
 
         <div className="w-full rounded-lg border border-border bg-raised p-4 text-left">
-          <p className="label-eyebrow text-gold">Ownership Record</p>
+          <p className="label-eyebrow text-gold">{step5Copy.holdingHeading}</p>
           <dl className="mt-3 divide-y divide-border border-y border-border">
             <FigureRow
               variant="default"
-              label="Contract reference"
+              label={step5Copy.contractReference}
               value={<span className="font-mono text-body font-medium break-all text-heading">{sale.contractId}</span>}
             />
             <FigureRow
               variant="heading"
-              label="Your stake"
+              label={step5Copy.yourStake}
               value={<span className="text-body font-medium tabular-nums text-heading">{formatStake(sale.stake)}</span>}
             />
             <FigureRow
               variant="heading"
-              label="Amount paid"
+              label={step5Copy.initialPayment}
               value={
                 <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
                   {formatAmount(sale.amount)}
@@ -119,13 +123,13 @@ export function Step5Confirm({
 
           <details className="mt-4 border-t border-border pt-3">
             <summary className="min-h-11 cursor-pointer py-3 label-eyebrow text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
-              Document hashes
+              {step5Copy.documentHashes}
             </summary>
             <dl className="mt-1 space-y-3">
               {[
-                ['Investor Pack (PDS)', sale.pdsHash],
-                ['Investor Pack (SA)', sale.saHash],
-                ['Executed pack', sale.executedPackPdfHash],
+                [step5Copy.pdsHash, sale.pdsHash],
+                [step5Copy.saHash, sale.saHash],
+                [step5Copy.executedPackHash, sale.executedPackPdfHash],
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="label-eyebrow text-muted-foreground">{label}</dt>
@@ -148,18 +152,17 @@ export function Step5Confirm({
       >
         <span className="label-badge inline-flex items-center gap-2 rounded-pill border border-border bg-surface px-3 py-1 uppercase text-heading">
           <span aria-hidden="true" className="block size-1.5 rounded-pill bg-edge" />
-          Pending
+          {step5Copy.pendingBadge}
         </span>
         <div>
           <h2 id="confirm-heading" className="text-card-heading font-light leading-heading text-heading">
-            Your payment is settling
+            {step5Copy.pendingHeading}
           </h2>
           <p className="mt-3 text-body-small font-light leading-body text-ink">
-            {pendingNotice ??
-              'Payment confirmation is pending from Stripe. This stake is pending settlement and is not recorded until the sale row is written.'}
+            {step5Copy.pendingBody(pendingNotice)}
           </p>
           {sessionId !== null ? (
-            <p className="mt-4 font-mono text-micro text-muted-foreground">Session {sessionId}</p>
+            <p className="mt-4 font-mono text-micro text-muted-foreground">{step5Copy.session(sessionId)}</p>
           ) : null}
         </div>
       </section>
@@ -178,14 +181,13 @@ export function Step5Confirm({
         </span>
         <div>
           <h2 id="confirm-heading" className="text-card-heading font-light leading-heading text-heading">
-            Your payment needs review
+            {step5Copy.exceptionHeading}
           </h2>
           <p className="mt-3 text-body-small font-light leading-body text-ink">
-            We received a payment signal but could not finalise the holding record. Do not pay again.
-            Evolution Stables has enough information to investigate.
+            {step5Copy.exceptionBody}
           </p>
           {sessionId !== null ? (
-            <p className="mt-4 font-mono text-micro text-muted-foreground">Session {sessionId}</p>
+            <p className="mt-4 font-mono text-micro text-muted-foreground">{step5Copy.session(sessionId)}</p>
           ) : null}
         </div>
       </section>
@@ -200,18 +202,17 @@ export function Step5Confirm({
     >
       <span className="label-badge inline-flex items-center gap-2 rounded-pill border border-border bg-surface px-3 py-1 uppercase text-heading">
         <span aria-hidden="true" className="block size-1.5 rounded-pill bg-edge" />
-        Confirming
+        {step5Copy.confirmingBadge}
       </span>
       <div>
         <h2 id="confirm-heading" className="text-card-heading font-light leading-heading text-heading">
-          Confirming your purchase
+          {step5Copy.confirmingHeading}
         </h2>
         <p className="mt-3 text-body-small font-light leading-body text-ink">
-          Stripe has returned you to Evolution Stables. The holding appears here only after the signed
-          payment event has written the sale record.
+          {step5Copy.confirmingBody}
         </p>
         {sessionId !== null ? (
-          <p className="mt-4 font-mono text-micro text-muted-foreground">Session {sessionId}</p>
+          <p className="mt-4 font-mono text-micro text-muted-foreground">{step5Copy.session(sessionId)}</p>
         ) : null}
         {errorMessage !== null ? (
           <div

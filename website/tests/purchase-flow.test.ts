@@ -214,7 +214,7 @@ describe('Step 8b — five-stage purchase flow and Buy Now gate', () => {
     expect(step1Source).not.toMatch(/\d+\s+days?/i)
     expect(step3Source).not.toMatch(/\d+\s+days?/i)
     expect(step3Source).toContain('legal-doc')
-    expect(step1Source).toContain('Evolution Stables is an NZTR-authorised syndicator.')
+    expect(step1Source).toContain('step1Copy.governanceAuthority')
   })
 })
 

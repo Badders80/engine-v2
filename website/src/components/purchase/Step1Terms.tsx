@@ -2,9 +2,8 @@
 
 import React, { useEffect, useState } from 'react'
 
+import { step1Copy } from '../../content/purchase'
 import {
-  formatMoney,
-  formatPercent,
   formatStake,
   formatWholePercent,
   stakeEquals,
@@ -16,7 +15,6 @@ import { FigureRow, MONEY_FIGURE_CLASS, MoneyFigure } from '../ui/FigureRow'
 export type Step1TermsProps = {
   ladder: number[]
   offer: PurchasePreview['offer']
-  refundSentence: string
   selectedStake: number
   quote: StakeQuote
   remainingLeaseMonths: number | null
@@ -67,7 +65,6 @@ function nearestLadderIndex(ladder: number[], raw: number): number {
 export function Step1Terms({
   ladder,
   offer,
-  refundSentence,
   selectedStake,
   quote,
   remainingLeaseMonths,
@@ -118,29 +115,29 @@ export function Step1Terms({
   return (
     <section className="mx-auto w-full max-w-[416px]" aria-labelledby="investment-terms-heading">
       <h2 id="investment-terms-heading" className="sr-only">
-        Investment terms for {offer.horseName}
+        {step1Copy.pageHeading(offer.horseName)}
       </h2>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-action text-spot-mint">Price</p>
+          <p className="label-action text-spot-mint">{step1Copy.monthlyFeeLabel}</p>
           <p className="mt-3">
             <MoneyFigure value={quote.monthlyNzd} />
           </p>
           <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-            Per month, for a {formattedStake} stake
+            {step1Copy.perMonthForStake(formattedStake)}
           </p>
         </div>
 
         <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-action text-spot-mint">Your stake</p>
+          <p className="label-action text-spot-mint">{step1Copy.stakeLabel}</p>
           <div className="mt-2 flex items-center justify-between gap-1">
             <button
               type="button"
               onClick={() => go(Math.max(0, currentIndex - 1))}
               disabled={stakeUpdating || currentIndex === 0}
               className="flex size-7 shrink-0 items-center justify-center rounded-sm text-body-small text-muted-foreground transition-colors duration-hover hover:text-heading active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
-              aria-label="Decrease stake"
+              aria-label={step1Copy.decreaseStakeAria}
             >
               −
             </button>
@@ -149,7 +146,7 @@ export function Step1Terms({
               <input
                 type="text"
                 inputMode="decimal"
-                aria-label="Enter stake percentage"
+                aria-label={step1Copy.enterStakeAria}
                 autoFocus
                 value={stakeDraft}
                 onChange={(event) => setStakeDraft(event.target.value)}
@@ -175,7 +172,7 @@ export function Step1Terms({
                   setStakeDraft(formattedStake.replace('%', ''))
                   setEditingStake(true)
                 }}
-                aria-label="Edit stake percentage"
+                aria-label={step1Copy.editStakeAria}
                 aria-live="polite"
                 className={`min-h-11 rounded-sm px-1 ${MONEY_FIGURE_CLASS} transition-colors duration-hover hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45`}
               >
@@ -188,13 +185,13 @@ export function Step1Terms({
               onClick={() => go(Math.min(lastIndex, currentIndex + 1))}
               disabled={stakeUpdating || currentIndex === lastIndex}
               className="flex size-7 shrink-0 items-center justify-center rounded-sm text-body-small text-muted-foreground transition-colors duration-hover hover:text-heading active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
-              aria-label="Increase stake"
+              aria-label={step1Copy.increaseStakeAria}
             >
               +
             </button>
           </div>
           <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-            Min {formatStake(offer.minimumStake)} · Max {formatStake(maximumStake)}
+            {step1Copy.minimumStake(formatStake(offer.minimumStake))} · {step1Copy.maximumStake(formatStake(maximumStake))}
           </p>
         </div>
       </div>
@@ -203,27 +200,25 @@ export function Step1Terms({
         <FigureRow
           variant="heading"
           bordered
-          label="Initial Payment"
-          description="Five months upfront — three months deposit reserve plus two months prepaid"
+          label={step1Copy.initialPaymentLabel}
+          description={step1Copy.initialPaymentDescription}
           value={<MoneyFigure value={quote.initialNzd} />}
         />
         <FigureRow
           variant="heading"
           bordered
-          label="Monthly thereafter"
-          description="Billed monthly on the 1st starting Month 3"
+          label={step1Copy.monthlyThereafterLabel}
+          description={step1Copy.monthlyThereafterDescription}
           value={<MoneyFigure value={quote.monthlyNzd} />}
         />
         <FigureRow
           variant="heading"
           bordered
-          label="Lease Term"
+          label={step1Copy.leaseExpiryLabel}
           description={
             remainingLeaseMonths === null
               ? undefined
-              : `Finishes in ${String(remainingLeaseMonths)} ${
-                  remainingLeaseMonths === 1 ? 'month' : 'months'
-                }`
+              : step1Copy.finishesIn(remainingLeaseMonths)
           }
           value={
             <p className="tabular-nums text-body font-medium leading-none text-heading">
@@ -233,9 +228,8 @@ export function Step1Terms({
         />
         <FigureRow
           variant="return"
-          label="Investor Return"
-          description="of stakes won, from official NZTR results"
-          qualifier="Gross Stakes"
+          label={step1Copy.investorReturnLabel}
+          description={step1Copy.investorReturnDescription}
           value={
             <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
               {formatWholePercent(offer.investorSplit)}
@@ -247,19 +241,15 @@ export function Step1Terms({
       <div className="mt-4 rounded-lg border border-border bg-raised p-4">
         <p className="label-eyebrow flex items-center gap-2 text-heading">
           <ShieldIcon />
-          Syndicate Governance
+          {step1Copy.governanceHeading}
         </p>
-        <p className="mt-3 text-body-small font-light leading-body text-ink">
-          Fixed monthly payment with no surprise capital calls.
-        </p>
-        <p className="mt-2 text-body-small font-light leading-body text-ink">{refundSentence}</p>
-        {offer.retailPerPercentMonth !== undefined ? (
-          <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-            {formatMoney(offer.retailPerPercentMonth)} per {formatPercent(1)} per month retail rate
+        {step1Copy.governanceBody.map((paragraph) => (
+          <p key={paragraph} className="mt-2 text-body-small font-light leading-body text-ink">
+            {paragraph}
           </p>
-        ) : null}
+        ))}
         <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-          Evolution Stables is an NZTR-authorised syndicator.
+          {step1Copy.governanceAuthority}
         </p>
       </div>
     </section>

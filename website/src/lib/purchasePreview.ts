@@ -50,6 +50,8 @@ export type PurchasePreview = {
     legalName: string
     barnName: string
     trainer: string
+    microchip: string | null
+    lifeNumber: string | null
   }
   offer: {
     horseName: string
@@ -62,6 +64,8 @@ export type PurchasePreview = {
     investorSplit: number
     campaignEnd: string
     campaignEndDate: string
+    distributionSchedule: string
+    syndicateSize: number
     retailPerPercentMonth?: number
   }
   legal: {
@@ -177,6 +181,8 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
     legalName: 'Mulan The Brave (NZ)',
     barnName: 'Mulan',
     trainer: 'Kevin & Stephen Gray',
+    microchip: null,
+    lifeNumber: null,
   },
   offer: {
     horseName: 'Mulan The Brave (NZ)',
@@ -189,6 +195,8 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
     investorSplit: 75,
     campaignEnd: 'Jun 2028',
     campaignEndDate: '2028-06-30',
+    distributionSchedule: 'quarterly',
+    syndicateSize: 5,
     retailPerPercentMonth: PREVIEW_RATE_PER_PERCENT,
   },
   legal: {
@@ -219,6 +227,7 @@ export function purchasePreviewForListing(listing: Listing): PurchasePreview {
     stakeRemaining,
     minStake,
     step,
+    distributionSchedule,
     retailMonthlyPerPercent,
   } = listing
   if (
@@ -227,6 +236,7 @@ export function purchasePreviewForListing(listing: Listing): PurchasePreview {
     stakeRemaining === null ||
     minStake === null ||
     step === null ||
+    distributionSchedule === null ||
     retailMonthlyPerPercent === null
   ) {
     throw new Error('Listing is missing required commercial terms')
@@ -238,6 +248,8 @@ export function purchasePreviewForListing(listing: Listing): PurchasePreview {
       legalName: listing.horse.legalName,
       barnName: listing.horse.legalName.replace(/\s*\(NZ\)\s*$/i, ''),
       trainer: listing.trainer?.displayName ?? listing.trainer?.company ?? '',
+      microchip: listing.horse.microchip,
+      lifeNumber: listing.horse.lifeNumber,
     },
     offer: {
       horseName: listing.horse.legalName,
@@ -249,6 +261,8 @@ export function purchasePreviewForListing(listing: Listing): PurchasePreview {
       investorSplit: requireInvestorSplit(listing.investorSplit),
       campaignEnd: formatMonthYear(endDate) ?? endDate,
       campaignEndDate: endDate,
+      distributionSchedule,
+      syndicateSize: listedStake,
       retailPerPercentMonth: retailMonthlyPerPercent,
     },
     legal: {},

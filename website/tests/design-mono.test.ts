@@ -30,7 +30,8 @@ describe('Sprint 12 design authority and mono boundary', () => {
     expect(design).toContain('one-shot `document-review-shimmer`')
     expect(design).toContain('sole keyframe exception')
     expect(design).toContain('the sheet pane does not scroll')
-    expect(design).toContain('a completed row reads `Complete`')
+    expect(design).toContain('an accepted row reads `Accepted`')
+    expect(design).toContain('reserving mint labels and display-size money figures')
     expect(design).toContain('Return to Marketplace')
     expect(design).toContain('provider block and raised state panel are the only two bordered surfaces')
   })
@@ -64,14 +65,14 @@ describe('Sprint 12 design authority and mono boundary', () => {
     expect(step5).not.toMatch(/font-mono[^\n]*formatAmount/)
     expect(mystable).not.toContain('font-mono text-card-heading font-medium')
     expect(step5).toContain('font-mono text-body font-medium break-all text-heading')
-    expect(step5).toContain('Session {sessionId}')
+    expect(step5).toContain('step5Copy.session(sessionId)')
   })
 
 
   it('keeps Step 3 version metadata mono while instructions use the UI face', () => {
     const step3 = source('components/purchase/Step3Documents.tsx')
-    expect(step3).toContain('<span className="label-spec text-muted-foreground">Version {pack.version}</span>')
+    expect(step3).toContain('{step3Copy.version(pack.version)}')
     expect(step3).not.toMatch(/label-spec[^<]*Read to the end to accept/)
-    expect(step3).toContain('Read to the end to accept')
+    expect(step3).toContain('step3Copy.scrollToRead')
   })
 })

@@ -4,6 +4,15 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import {
+  purchaseShellCopy,
+  step1Copy,
+  step2Copy,
+  step3Copy,
+  step4Copy,
+  step5Copy,
+} from '../src/content/purchase'
+
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string) => readFileSync(resolve(APP_ROOT, path), 'utf8')
 const count = (source: string, needle: string) => source.split(needle).length - 1
@@ -22,17 +31,15 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).not.toContain(retiredToggle)
     expect(journey).not.toContain("viewport === 'desktop'")
     expect(count(journey, '<Shell className=')).toBe(1)
-    expect(journey).toContain('PURCHASE_STAGE_LABELS = [')
-    for (const label of [
-      "'Investment terms'",
-      "'Identity check'",
-      "'Verify & sign'",
-      "'Payment'",
-      "'Ownership active'",
-    ]) {
-      expect(journey).toContain(label)
-    }
-    expect(journey).toContain('<StageProgress stage={stage} />')
+    expect(journey).toContain('PURCHASE_STAGE_LABELS = purchaseShellCopy.stages')
+    expect(purchaseShellCopy.stages).toEqual([
+      'Investment terms',
+      'Identity check',
+      'Verify & sign',
+      'Payment',
+      'Stake active',
+    ])
+    expect(journey).toContain('<StageProgress stage={stage} finalState={finalState} />')
   })
 
   it('enters Step 2 through view=kyc without rewriting a modal horse URL', () => {
@@ -113,18 +120,12 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).not.toContain('flex-wrap items-center gap-x-6 gap-y-3')
     // A completed segment and the active one must be told apart by colour.
     expect(journey).toContain("const finalStage = stage === 'confirm'")
-    expect(journey).toContain('const complete = finalStage || index < activeIndex')
-    expect(journey).toContain("complete ? 'bg-status-active' : active ? 'bg-gold' : 'bg-border'")
+    expect(journey).toContain("const finalComplete = finalStage && finalState === 'complete'")
+    expect(journey).toContain('const complete = finalComplete || index < activeIndex')
+    expect(journey).toContain("'bg-status-active'")
+    expect(journey).toContain("'bg-gold'")
     expect(journey).toContain('h-0.5 rounded-pill')
-    for (const label of [
-      "'Investment terms'",
-      "'Identity check'",
-      "'Verify & sign'",
-      "'Payment'",
-      "'Ownership active'",
-    ]) {
-      expect(journey).toContain(label)
-    }
+    expect(purchaseShellCopy.stages.at(-1)).toBe('Stake active')
   })
 
   it('extracts the pure Step 1 terms view', () => {
@@ -133,24 +134,21 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).not.toContain('function TermsStep')
     expect(step1).toContain('export function Step1Terms')
     expect(step1).toContain('aria-labelledby="investment-terms-heading"')
-    expect(step1).toContain('Decrease stake')
-    expect(step1).toContain('Increase stake')
-    for (const row of [
-      'Initial Payment',
-      'Monthly thereafter',
-      'Lease Term',
-      'Investor Return',
-    ]) {
-      expect(step1).toContain(row)
-    }
-    expect(step1).toContain('Syndicate Governance')
-    expect(step1).toContain('Evolution Stables is an NZTR-authorised syndicator.')
+    expect(step1).toContain('step1Copy.decreaseStakeAria')
+    expect(step1).toContain('step1Copy.increaseStakeAria')
+    expect(step1Copy.initialPaymentLabel).toBe('Initial payment')
+    expect(step1Copy.monthlyThereafterLabel).toBe('Monthly thereafter')
+    expect(step1Copy.leaseExpiryLabel).toBe('Lease expiry')
+    expect(step1Copy.investorReturnLabel).toBe('Investor return')
+    expect(step1Copy.governanceHeading).toBe('Syndicate Governance · How it works')
+    expect(step1Copy.governanceAuthority).toBe('Evolution Stables is an NZTR-authorised syndicator.')
     // The two-up card grid replaces the page-scale display number.
     expect(step1).toContain('sm:grid-cols-2')
-    expect(step1).toContain('>Price<')
-    expect(step1).toContain('>Your stake<')
-    expect(step1).toContain('Per month, for a')
-    expect(step1).toContain('Min ')
+    expect(step1).toContain('step1Copy.monthlyFeeLabel')
+    expect(step1).toContain('step1Copy.stakeLabel')
+    expect(step1).toContain('step1Copy.perMonthForStake(formattedStake)')
+    expect(step1Copy.minimumStake('1.00%')).toBe('Min 1.00%')
+    expect(step1).toContain('step1Copy.minimumStake(')
     expect(step1).not.toContain('Quick stake choices')
   })
 
@@ -203,7 +201,7 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
 
   it('carries one compact header: utility row, horse title, eyebrow and track', () => {
     expect(journey).toContain('function SheetHeader')
-    expect(journey).toContain('Step {activeIndex + 1} of {PURCHASE_STAGES.length} ·')
+    expect(journey).toContain('purchaseShellCopy.stepProgress(')
     expect(journey).toContain('text-2xl font-light leading-heading text-heading')
     expect(journey).not.toContain('text-section-heading')
     expect(journey).not.toContain('type-accent')
@@ -211,11 +209,18 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(journey).toContain('function goBack()')
   })
 
+  it('locks the footer action and caption slots across every step', () => {
+    expect(journey).toContain('data-purchase-footer-action=""')
+    expect(journey).toContain('data-purchase-footer-caption=""')
+    expect(journey).toContain('h-12 min-h-12')
+    expect(journey).toContain('min-h-8')
+  })
+
   it('gives the sheet exactly one back control and one close control', () => {
     expect(journey).toContain("setView('terms')")
     expect(journey).toContain("setView('accept')")
     expect(journey).toContain("setView('kyc')")
-    expect(journey).toContain('aria-label="Close purchase"')
+    expect(journey).toContain('aria-label={purchaseShellCopy.close}')
     expect(journey).toContain('onRequestClose?.()')
   })
 
@@ -224,24 +229,30 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(step1).toContain('bg-raised')
     expect(step1).toContain('MoneyFigure')
     expect(step1).toContain('FigureRow')
-    expect(step1).toContain('qualifier="Gross Stakes"')
-    expect(step1).toContain('label-action text-spot-mint">Price')
-    expect(step1).toContain('label-action text-spot-mint">Your stake')
-    expect(step1).toContain('label="Investor Return"')
-    expect(step1).toContain('label="Initial Payment"')
-    expect(step1).toContain('label="Monthly thereafter"')
-    expect(step1).toContain('label="Lease Term"')
-    expect(step1).toContain('Finishes in')
-    expect(step1).toContain('Edit stake percentage')
+    expect(step1).not.toContain('Gross Stakes')
+    expect(step1).toContain('step1Copy.monthlyFeeLabel')
+    expect(step1).toContain('step1Copy.stakeLabel')
+    expect(step1).toContain('label={step1Copy.investorReturnLabel}')
+    expect(step1).toContain('label={step1Copy.initialPaymentLabel}')
+    expect(step1).toContain('label={step1Copy.monthlyThereafterLabel}')
+    expect(step1).toContain('label={step1Copy.leaseExpiryLabel}')
+    expect(step1).toContain('step1Copy.finishesIn(remainingLeaseMonths)')
+    expect(step1).toContain('step1Copy.editStakeAria')
     expect(step1).not.toContain('text-status-active')
-    expect(step1).toContain('Syndicate Governance')
+    expect(step1).toContain('step1Copy.governanceHeading')
+  })
+
+  it('uses accepted-state legal pack copy in the Steps 3 and 4 footers', () => {
+    expect(journey).toContain('step3Copy.bothAccepted(packVersion)')
+    expect(journey).toContain('step4Copy.legalAccepted(packVersion)')
+    expect(journey).not.toContain('Your acceptance is recorded before payment.')
   })
 
   it('keeps the footer on every step and points Step 1 fine print at the documents', () => {
     expect(journey).toContain('footerSlot={footerSlot}')
-    expect(journey).toContain('Product Disclosure Statement')
-    expect(journey).toContain('Syndicate Agreement')
-    expect(journey).toContain("label: signedIn ? 'Continue to identity' : 'Sign in to continue'")
+    expect(step1Copy.reviewAfterIdentity).toContain('Product Disclosure Statement')
+    expect(step1Copy.reviewAfterIdentity).toContain('Syndicate Agreement')
+    expect(journey).toContain('label: signedIn ? step1Copy.signedInAction : step1Copy.signedOutAction')
   })
 })
 
@@ -253,8 +264,10 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
     expect(journey).toContain("import { Step3Documents } from './Step3Documents'")
     expect(journey).not.toContain('function VerifyStep')
     expect(step3Docs).toContain('export function Step3Documents')
-    expect(step3Docs).toContain('Product Disclosure Statement')
-    expect(step3Docs).toContain('Syndicate Agreement')
+    expect(step3Copy.productDisclosureStatement).toBe('Product Disclosure Statement')
+    expect(step3Copy.syndicateAgreement).toBe('Syndicate Agreement')
+    expect(step3Docs).toContain('step3Copy.productDisclosureStatement')
+    expect(step3Docs).toContain('step3Copy.syndicateAgreement')
     expect(step3Docs).toContain('legal-doc')
     expect(step3Docs).toContain("openDocument === 'pds' ?")
     expect(step3Docs).toContain("openDocument === 'sa' ?")
@@ -263,14 +276,14 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
 
   it('keeps the SA locked until the PDS is read and accepted', () => {
     expect(step3Docs).toContain('saLocked')
-    expect(step3Docs).toContain('Locked until the PDS is read and accepted')
+    expect(step3Docs).toContain('step3Copy.lockedUntilPds')
     expect(step3Docs).toContain('disabled={saLocked}')
     expect(step3Docs).toContain("disabled={openDocument === 'pds' ? !pdsRead : !saRead}")
   })
 
   it('renders the compiled declarations individually inside the SA', () => {
     expect(journey).toContain('documents?.declarations')
-    expect(step3Docs).toContain('Statutory declarations')
+    expect(step3Docs).toContain('step3Copy.declarationsHeading')
     expect(step3Docs).toContain('declarations.map')
     expect(step3Docs).toContain('onToggleDeclaration(declaration)')
     expect(step3Docs).not.toContain('Select all')
@@ -283,7 +296,7 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
     expect(journey).toContain('const confirmedFullName = previewMode')
     expect(journey).toContain(": account?.kycVerifiedName ?? ''")
     expect(journey).toContain('typedSignature: confirmedFullName')
-    expect(step3Docs).toContain('Legal name from identity · {legalName}')
+    expect(step3Docs).not.toContain('Legal name from identity')
   })
 
   it('returns the desktop buyer to the horse route after the name confirmation', () => {
@@ -293,7 +306,7 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
   })
 
   it('keeps the acceptance CTA disabled until the pack is accepted', () => {
-    expect(journey).toContain("label: 'Accept & Complete'")
+    expect(journey).toContain('label: legalComplete ? step3Copy.continueToPayment : step3Copy.acceptAndContinue')
     expect(journey).toContain('disabled: !legalComplete')
   })
 })
@@ -303,20 +316,22 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
   const journey = read('src/components/purchase/PurchaseJourney.tsx')
 
   it('re-runs Identity for legacy verified accounts without a legal name', () => {
-    expect(journey).toContain("label: 'Re-run identity verification'")
+    expect(journey).toContain('label: purchaseShellCopy.rerunIdentity')
     expect(journey).toContain('onClick: startIdentity')
-    expect(step3).toContain('Stripe verified your identity but did not return a legal name')
+    expect(step2Copy.missingName).toContain('Stripe verified your identity but did not return a legal name')
+    expect(step3).toContain('step2Copy.missingName')
   })
 
   it('extracts the Step 2 identity gate with its four states', () => {
     expect(journey).toContain("import { Step2Kyc } from './Step2Kyc'")
     expect(journey).not.toContain('function IdentityGate')
     expect(step3).toContain('export function Step2Kyc')
-    expect(step3).toContain('Open Stripe Identity')
+    expect(step2Copy.handoffAction).toBe('Open Stripe Identity')
+    expect(step3).toContain('step2Copy.handoffAction')
     expect(step3).not.toContain('StatusBadge')
     // One action per state, and it lives in the journey's sticky footer.
-    expect(journey).toContain("label: 'Start identity verification'")
-    expect(journey).toContain("label: 'Check status'")
+    expect(journey).toContain('label: step2Copy.startAction')
+    expect(journey).toContain('label: step2Copy.checkStatusAction')
   })
 
   it('starts Stripe Identity only from the landing CTA', () => {
@@ -327,17 +342,18 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
   })
 
   it('confirms a returning KYC legal name before documents unlock', () => {
-    expect(step3).toContain('I confirm I am {legalName}')
+    expect(step2Copy.verifiedConfirmation('ALEXANDER BADDELEY')).toContain('I confirm I am ALEXANDER BADDELEY')
+    expect(step3).toContain('step2Copy.verifiedConfirmation(legalName)')
     expect(step3).toContain('identityConfirmed')
     expect(journey).toContain('const [identityConfirmed, setIdentityConfirmed]')
-    expect(journey).toContain("label: `Continue as ${confirmedFullName}`")
+    expect(journey).toContain('label: step2Copy.continueAction(confirmedFullName)')
     expect(journey).toContain('disabled: !identityConfirmed')
   })
 
   it('keeps the provider failure honest and returns the buyer to the marketplace', () => {
     expect(step3).not.toContain('An operator resolves this manually')
-    expect(step3).toContain('Evolution Stables has been notified')
-    expect(journey).toContain("label: 'Return to Marketplace'")
+    expect(step2Copy.failureBody).toContain('Our team has been notified')
+    expect(journey).toContain('label: purchaseShellCopy.returnToMarketplace')
     expect(journey).toContain("href: '/marketplace'")
     expect(journey).toContain('horseLegalName: preview.horse.legalName')
     expect(journey).toContain('stake: quote.stake')
@@ -355,7 +371,7 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
     expect(journey).toContain('ACCEPTANCE_TTL_MS')
     expect(journey).toContain('parsed.accountId !== matching.accountId')
     expect(journey).toContain('allDeclarationsMatched')
-    expect(journey).toContain('label: `Continue as ${confirmedFullName}`')
+    expect(journey).toContain('label: step2Copy.continueAction(confirmedFullName)')
     expect(journey).toContain("onClick: () => setView('accept')")
     // The step's own Back row is gone; the sheet header owns the way back.
     expect(journey).toContain('function goBack()')
@@ -372,16 +388,17 @@ describe('purchase journey 09F — Step 4 checkout gate', () => {
     expect(journey).toContain("import { Step4Checkout } from './Step4Checkout'")
     expect(journey).not.toContain('function PayStep')
     expect(step4).toContain('export function Step4Checkout')
-    expect(step4).toContain('Payments processed by Stripe')
-    expect(step4).toContain('/brand/providers/stripe-wordmark.svg')
+    expect(step4Copy.providerHeading).toBe('Powered by')
+    expect(step4).toContain('step4Copy.providerHeading')
+    expect(step4).toContain('/brand/providers/stripe-wordmark-blurple.svg')
     expect(step4).not.toContain('Secure Checkout by Stripe')
     expect(step4).not.toContain('256-bit')
   })
 
   it('puts Pay and recovery actions in the pinned footer', () => {
-    expect(journey).toContain('label: `Pay ${formatMoney(quote.initialNzd)}`')
-    expect(journey).toContain("label: 'Opening checkout…'")
-    expect(journey).toContain("label: 'Try again'")
+    expect(journey).toContain('step4Copy.payAction(formatMoney(quote.initialNzd))')
+    expect(journey).toContain('label: step4Copy.openingAction')
+    expect(journey).toContain('label: step4Copy.retryAction')
   })
 
   it('starts hosted checkout only from the CTA with a validated cancel path', () => {
@@ -419,9 +436,11 @@ describe('purchase journey 09G — Step 5 in-flow confirmation', () => {
     expect(journey).not.toContain('function OutcomeStep')
     expect(step5).toContain('export function Step5Confirm')
     expect(step5).toContain('export function Step5CompletionActions')
-    expect(step5).toContain('View MyStable')
-    expect(step5).toContain('Return to Marketplace')
-    expect(journey).toContain("label: 'Refresh status'")
+    expect(step5Copy.myStableAction).toBe('Go to MyStable')
+    expect(step5Copy.marketplaceAction).toBe('Return to Marketplace')
+    expect(step5).toContain('step5Copy.myStableAction')
+    expect(step5).toContain('step5Copy.marketplaceAction')
+    expect(journey).toContain('label: step5Copy.refreshAction')
     expect(step5).toContain('font-mono')
   })
 

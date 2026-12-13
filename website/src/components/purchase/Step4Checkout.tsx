@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
+import { step4Copy } from '../../content/purchase'
 import {
   formatStake,
   formatWholePercent,
@@ -16,9 +17,8 @@ import { FigureRow, MoneyFigure } from '../ui/FigureRow'
 export type Step4CheckoutProps = {
   offer: PurchasePreview['offer']
   quote: StakeQuote
-  refundSentence: string
   paymentState: 'ready' | 'declined' | 'cancelled'
-  checkoutMessage: string | null
+  checkoutFailed: boolean
   checkoutBusy: boolean
   stalled: boolean
   checkoutUrl: string | null
@@ -27,8 +27,8 @@ export type Step4CheckoutProps = {
 function supportHref(offer: PurchasePreview['offer'], quote: StakeQuote): string {
   const subject = `Payment help — ${offer.horseName}`
   const body = [
-    `I'd like help completing the payment for ${formatStake(quote.stake)} of ${offer.horseName}.`,
-    'No payment was taken.',
+    `Horse: ${offer.horseName}`,
+    `Stake: ${formatStake(quote.stake)}`,
     'Please contact me to discuss.',
   ].join('\n\n')
   return `mailto:support@evolutionstables.nz?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -44,16 +44,14 @@ function supportHref(offer: PurchasePreview['offer'], quote: StakeQuote): string
 export function Step4Checkout({
   offer,
   quote,
-  refundSentence,
   paymentState,
-  checkoutMessage,
+  checkoutFailed,
   checkoutBusy,
   stalled,
   checkoutUrl,
 }: Step4CheckoutProps) {
   const opening = checkoutBusy
-  const recovering =
-    !opening && (checkoutMessage !== null || stalled || paymentState !== 'ready')
+  const recovering = !opening && (checkoutFailed || stalled || paymentState !== 'ready')
   const support = supportHref(offer, quote)
 
   return (
@@ -66,27 +64,20 @@ export function Step4Checkout({
           id="payment-heading"
           className="text-card-heading font-light leading-heading text-heading"
         >
-          Pay the initial amount
+          {step4Copy.heading}
         </h2>
         <p className="mt-2 text-body-small font-light leading-body text-ink">
-          Payment opens in Stripe&apos;s hosted checkout. Your selected stake is reserved while the
-          session is open.
+          {step4Copy.introduction(formatStake(quote.stake))}
         </p>
       </div>
 
       {recovering ? (
         <div className="rounded-lg border border-status-pending/40 bg-raised p-5">
           <div role="status">
-            <p className="text-body font-medium text-status-pending">Payment wasn’t completed</p>
+            <p className="text-body font-medium text-status-pending">{step4Copy.recoveryHeading}</p>
             <p className="mt-2 text-body-small font-light leading-body text-ink">
-              No payment was taken.
+              {step4Copy.recoveryBody}
             </p>
-            <p className="mt-2 text-body-small font-light leading-body text-ink">
-              You can try again, or contact Evolution Stables for help.
-            </p>
-            {checkoutMessage !== null && checkoutMessage !== '' ? (
-              <p className="mt-3 text-micro font-light leading-body text-ink">{checkoutMessage}</p>
-            ) : null}
           </div>
           {stalled && checkoutUrl !== null ? (
             <a
@@ -95,18 +86,18 @@ export function Step4Checkout({
               rel="noreferrer"
               className="mt-4 inline-flex min-h-11 items-center text-body-small font-medium text-heading underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
-              Open Stripe Checkout
+              {step4Copy.stalledAction}
             </a>
           ) : null}
           <div className="mt-4 grid gap-2">
             <Button variant="ghost" href={support}>
-              Contact Evolution Stables
+              {step4Copy.helpAction}
             </Button>
             <Link
               href="/marketplace"
               className="inline-flex min-h-11 items-center justify-center text-body-small font-light text-ink underline underline-offset-2 transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
-              Return to Marketplace
+              {step4Copy.returnAction}
             </Link>
           </div>
         </div>
@@ -116,60 +107,66 @@ export function Step4Checkout({
         <p className="text-body font-medium text-heading">{offer.horseName}</p>
         <dl className="mt-3 divide-y divide-border border-y border-border">
           <FigureRow
-            variant="return"
-            label="Your stake"
+            variant="heading"
+            label={step4Copy.yourStake}
             value={<span className="tabular-nums text-body font-medium text-heading">{formatStake(quote.stake)}</span>}
           />
           <FigureRow
-            variant="action-heading"
-            label="Initial payment"
-            value={<MoneyFigure value={quote.initialNzd} />}
-          />
-          <FigureRow
-            variant="action-heading"
-            label="Monthly from month three"
-            value={<MoneyFigure value={quote.monthlyNzd} />}
-          />
-          <FigureRow
-            variant="return"
-            label="Investor split"
+            variant="heading"
+            label={step4Copy.investorReturn}
             value={
-              <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
+              <span className="tabular-nums text-body font-medium text-heading">
                 {formatWholePercent(offer.investorSplit)}
               </span>
             }
           />
+          <FigureRow
+            variant="heading"
+            label={step4Copy.leaseExpiry}
+            value={<span className="tabular-nums text-body font-medium text-heading">{offer.campaignEnd}</span>}
+          />
+          <FigureRow
+            variant="return"
+            label={`${step4Copy.initialPayment} · ${step4Copy.gstIncluded}`}
+            value={<MoneyFigure value={quote.initialNzd} />}
+          />
+          <FigureRow
+            variant="return"
+            label={`${step4Copy.monthlyThereafter} · ${step4Copy.fromNextMonth}`}
+            value={<MoneyFigure value={quote.monthlyNzd} />}
+          />
         </dl>
-        <p className="mt-4 text-body-small font-light leading-body text-ink">{refundSentence}</p>
       </div>
 
-      <div className="rounded-lg border border-border bg-raised p-4">
-        <Image
-          src="/brand/providers/stripe-wordmark.svg"
-          alt=""
-          aria-hidden="true"
-          width={120}
-          height={50}
-          unoptimized
-          className="h-5 w-auto"
-        />
-        <p className="mt-3 text-body font-medium text-heading">Payments processed by Stripe</p>
+      <div data-testid="stripe-payment-attribution" className="text-left">
+        <div className="flex items-center gap-2 text-body font-medium text-heading">
+          <span>{step4Copy.providerHeading}</span>
+          <Image
+            src="/brand/providers/stripe-wordmark-blurple.svg"
+            alt="Stripe"
+            width={120}
+            height={50}
+            unoptimized
+            className="h-4 w-auto"
+          />
+        </div>
         <p className="mt-2 text-body-small font-light leading-body text-ink">
-          Card details are entered on Stripe’s hosted checkout. Evolution Stables does not receive
-          or store them.
+          {step4Copy.providerBody}
         </p>
       </div>
 
       {!opening && !recovering ? (
-        <p className="text-center text-body-small font-light text-ink">
-          Having trouble paying?{' '}
-          <a
-            href={support}
-            className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-          >
-            Contact Evolution Stables
-          </a>
-        </p>
+        <>
+          <p className="text-center text-body-small font-light text-ink">
+            {step4Copy.supportPrompt}{' '}
+            <a
+              href={support}
+              className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            >
+              {step4Copy.supportAction}
+            </a>
+          </p>
+        </>
       ) : null}
     </section>
   )

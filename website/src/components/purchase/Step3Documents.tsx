@@ -222,7 +222,7 @@ export function Step3Documents({
   }
 
   function reviewLabel(complete: boolean, locked: boolean) {
-    if (complete) return step3Copy.complete
+    if (complete) return step3Copy.accepted
     if (locked) return step3Copy.locked
     return step3Copy.review
   }
@@ -248,10 +248,6 @@ export function Step3Documents({
               {step3Copy.introduction}
             </p>
           </div>
-
-          <p className="text-micro font-light leading-body text-muted-foreground">
-            {step3Copy.legalNameLine(legalName)}
-          </p>
 
           <div className="rounded-lg border border-border bg-raised p-5">
             <p className="label-eyebrow text-muted-foreground">{step3Copy.termSheetHeading}</p>
@@ -295,13 +291,13 @@ export function Step3Documents({
                   <span className="block text-body font-medium text-heading group-hover:text-hover">
                     {step3Copy.productDisclosureStatement}
                   </span>
-                  <span className="mt-1 block">
-                    <span className="label-spec text-muted-foreground">{step3Copy.version(pack.version)}</span>
-                    <span className="text-micro font-light leading-body text-muted-foreground">
-                      {' · '}
-                      <span>{pdsComplete ? step3Copy.accepted : step3Copy.readToAccept}</span>
+                  {pdsComplete ? null : (
+                    <span className="mt-1 block">
+                      <span className="label-spec text-muted-foreground">
+                        {step3Copy.version(pack.version)}
+                      </span>
                     </span>
-                  </span>
+                  )}
                 </span>
                 <span className="flex items-center gap-3">
                   <span className={reviewClass(pdsComplete, false, pdsShimmer)}>
@@ -329,19 +325,19 @@ export function Step3Documents({
                   <span className={`block text-body font-medium text-heading ${saLocked ? '' : 'group-hover:text-hover'}`}>
                     {step3Copy.syndicateAgreement}
                   </span>
-                  <span className="mt-1 block">
-                    <span className="label-spec text-muted-foreground">{step3Copy.version(pack.version)}</span>
-                    <span className="text-micro font-light leading-body text-muted-foreground">
-                      {' · '}
-                      <span>
-                        {saComplete
-                          ? step3Copy.accepted
-                          : saLocked
-                            ? step3Copy.lockedUntilPdsAccepted
-                            : step3Copy.readToAccept}
+                  {saComplete ? null : (
+                    <span className="mt-1 block">
+                      <span className="label-spec text-muted-foreground">
+                        {step3Copy.version(pack.version)}
                       </span>
+                      {saLocked ? (
+                        <span className="text-micro font-light leading-body text-muted-foreground">
+                          {' · '}
+                          {step3Copy.lockedUntilPds}
+                        </span>
+                      ) : null}
                     </span>
-                  </span>
+                  )}
                 </span>
                 <span className="flex items-center gap-3">
                   <span className={reviewClass(saComplete, saLocked, saShimmer)}>

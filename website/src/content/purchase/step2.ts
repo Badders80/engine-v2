@@ -4,9 +4,9 @@ export const step2Copy = {
   failedHeading: 'We couldn’t verify your identity',
   introduction:
     'A quick photo ID and selfie check via Stripe Identity before you sign.',
-  providerHeading: 'Verified by Stripe',
+  providerHeading: 'Verified by',
   privacy:
-    'Your ID and selfie are encrypted and handled under the NZ Privacy Act 2020.',
+    'Your ID and biometric information are encrypted and handled under the NZ Privacy Act 2020.',
   readyHeading: 'Ready when you are',
   readyBody:
     'Once verified, you won’t need to repeat this for future stakes.',

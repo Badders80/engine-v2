@@ -31,8 +31,7 @@ const props: Step5ConfirmProps = {
   state: 'complete',
   sessionId: 'cs_test',
   sale,
-  pendingNotice: null,
-  errorMessage: null,
+  statusRefreshFailed: false,
   horseName: 'Mulan The Brave (NZ)',
   trainer: 'Kevin & Stephen Gray',
 }
@@ -66,8 +65,20 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     expect(html).toContain('href="/marketplace"')
     expect(html).not.toContain('Back to horse')
     expect(html.indexOf('Go to MyStable')).toBeLessThan(html.indexOf('Return to Marketplace'))
-    expect(html).toContain('grid-cols-1')
-    expect(html).toContain('sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]')
+    expect(html).toContain('grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]')
+    expect(html).not.toContain('grid-cols-1')
+  })
+
+  it('never renders raw settlement status errors', () => {
+    const html = renderToStaticMarkup(
+      createElement(Step5Confirm, {
+        ...props,
+        state: 'confirming',
+        statusRefreshFailed: true,
+      }),
+    )
+    expect(html).toContain('We couldn’t refresh your payment status. Please try again.')
+    expect(html).not.toContain('Stripe webhook signature verification failed')
   })
 
   it('never offers MyStable while pending or in exception', () => {

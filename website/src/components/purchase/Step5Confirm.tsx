@@ -32,19 +32,18 @@ export type Step5ConfirmProps = {
   state: 'confirming' | 'complete' | 'settling' | 'exception'
   sessionId: string | null
   sale: OwnershipRecord | null
-  pendingNotice: string | null
-  errorMessage: string | null
+  statusRefreshFailed: boolean
   horseName: string
   trainer: string | null
 }
 
 export function Step5CompletionActions() {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-      <Button href="/mystable" fullWidth>
+    <div className="grid h-12 min-h-12 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-2 sm:gap-3">
+      <Button href="/mystable" fullWidth className="h-12 min-h-12">
         {step5Copy.myStableAction}
       </Button>
-      <Button variant="ghost" href="/marketplace" fullWidth>
+      <Button variant="ghost" href="/marketplace" fullWidth className="h-12 min-h-12">
         {step5Copy.marketplaceAction}
       </Button>
     </div>
@@ -75,8 +74,7 @@ export function Step5Confirm({
   state,
   sessionId,
   sale,
-  pendingNotice,
-  errorMessage,
+  statusRefreshFailed,
   horseName,
   trainer,
 }: Step5ConfirmProps) {
@@ -159,7 +157,7 @@ export function Step5Confirm({
             {step5Copy.pendingHeading}
           </h2>
           <p className="mt-3 text-body-small font-light leading-body text-ink">
-            {step5Copy.pendingBody(pendingNotice)}
+            {step5Copy.pendingBody}
           </p>
           {sessionId !== null ? (
             <p className="mt-4 font-mono text-micro text-muted-foreground">{step5Copy.session(sessionId)}</p>
@@ -214,12 +212,14 @@ export function Step5Confirm({
         {sessionId !== null ? (
           <p className="mt-4 font-mono text-micro text-muted-foreground">{step5Copy.session(sessionId)}</p>
         ) : null}
-        {errorMessage !== null ? (
+        {statusRefreshFailed ? (
           <div
             role="alert"
             className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-3 text-left"
           >
-            <p className="text-body-small font-medium text-destructive">{errorMessage}</p>
+            <p className="text-body-small font-medium text-destructive">
+              {step5Copy.statusRefreshError}
+            </p>
           </div>
         ) : null}
       </div>

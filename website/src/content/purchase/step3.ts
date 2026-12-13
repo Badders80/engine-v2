@@ -31,12 +31,9 @@ export const step3Copy = {
   syndicateAgreement: 'Syndicate Agreement',
   version: (version: string) => `Version ${version}`,
   review: 'Review',
-  complete: 'Complete',
   locked: 'Locked',
   lockedUntilPds: 'Unlocks after PDS',
-  lockedUntilPdsAccepted: 'Locked until the PDS is read and accepted',
   accepted: 'Accepted',
-  readToAccept: 'Read to the end to accept',
   acceptPds: (name: string) =>
     `I, ${name}, have read and agree to be bound by this Product Disclosure Statement.`,
   declarationsHeading: 'Statutory declarations',
@@ -56,7 +53,6 @@ export const step3Copy = {
     `Legal pack ${version} · Your acceptance is recorded before payment.`,
   bothAccepted: (version: string) =>
     `Legal pack ${version} · Both documents accepted.`,
-  legalNameLine: (name: string) => `Legal name from identity · ${name}`,
   unavailable: (label: string) => `${label} unavailable`,
   missingRequiredData: (label: string) => `Missing required Term Sheet data: ${label}`,
 } as const

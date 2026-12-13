@@ -468,18 +468,25 @@ function SheetFooter({
       className="shrink-0 border-t border-border bg-surface/95 px-4 pt-3 backdrop-blur-md sm:px-6"
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
-      {footerSlot ?? (action ? (
-        <Button
-          fullWidth
-          href={action.href}
-          onClick={action.onClick ?? undefined}
-          disabled={action.disabled}
-        >
-          {action.label}
-          <ArrowIcon />
-        </Button>
-      ) : null)}
-      {children}
+      <div className="mx-auto w-full max-w-[416px]">
+        <div data-purchase-footer-action="" className="h-12 min-h-12">
+          {footerSlot ?? (action ? (
+            <Button
+              fullWidth
+              className="h-full min-h-12"
+              href={action.href}
+              onClick={action.onClick ?? undefined}
+              disabled={action.disabled}
+            >
+              {action.label}
+              <ArrowIcon />
+            </Button>
+          ) : null)}
+        </div>
+        <div data-purchase-footer-caption="" className="min-h-8">
+          {children}
+        </div>
+      </div>
     </footer>
   )
 }
@@ -532,8 +539,7 @@ export function PurchaseJourney({
     'confirming' | 'complete' | 'settling'
   >('confirming')
   const [ownership, setOwnership] = useState<OwnershipRecord | null>(null)
-  const [pendingNotice, setPendingNotice] = useState<string | null>(null)
-  const [statusError, setStatusError] = useState<string | null>(null)
+  const [statusRefreshFailed, setStatusRefreshFailed] = useState(false)
   const [statusBusy, setStatusBusy] = useState(false)
   // — Slice 09G: the state Step 5 renders. The live flow follows the
   // settlement read; the designer preview follows the state picker.
@@ -548,7 +554,7 @@ export function PurchaseJourney({
 
   const readSettlement = useCallback(async (checkoutSessionId: string) => {
     setStatusBusy(true)
-    setStatusError(null)
+    setStatusRefreshFailed(false)
     try {
       const response = await fetch(
         `/api/purchase/status?session_id=${encodeURIComponent(checkoutSessionId)}`,
@@ -556,29 +562,21 @@ export function PurchaseJourney({
       )
       const data = (await response.json().catch(() => null)) as {
         ok?: boolean
-        reason?: string
-        pendingNotice?: string | null
         sale?: OwnershipRecord | null
       } | null
       if (!response.ok || !data || data.ok !== true) {
-        setStatusError(
-          typeof data?.reason === 'string' && data.reason.trim() !== ''
-            ? data.reason
-            : 'the purchase status could not be read right now',
-        )
+        setStatusRefreshFailed(true)
         return
       }
       if (data.sale) {
         setOwnership(data.sale)
-        setPendingNotice(null)
         setSettlementState('complete')
         return
       }
       setOwnership(null)
-      setPendingNotice(data.pendingNotice ?? null)
       setSettlementState('settling')
     } catch {
-      setStatusError('the purchase status could not be read right now')
+      setStatusRefreshFailed(true)
     } finally {
       setStatusBusy(false)
     }
@@ -805,7 +803,7 @@ export function PurchaseJourney({
   }
 
   const [checkoutBusy, setCheckoutBusy] = useState(false)
-  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null)
+  const [checkoutFailed, setCheckoutFailed] = useState(false)
   // — Slice 09F: the Stripe redirect is immediate. REDIRECT_GRACE_MS is only a
   // fallback for a browser that never leaves the page.
   const [checkoutStalled, setCheckoutStalled] = useState(false)
@@ -830,7 +828,7 @@ export function PurchaseJourney({
       return
     }
     setCheckoutBusy(true)
-    setCheckoutMessage(null)
+    setCheckoutFailed(false)
     setCheckoutStalled(false)
     clearStallTimer()
     // — Slice 09F: the buyer has clicked Pay and has not left for Stripe within
@@ -865,16 +863,11 @@ export function PurchaseJourney({
       })
       const data = (await response.json().catch(() => null)) as {
         ok?: boolean
-        reason?: string
         checkout?: { checkoutUrl: string }
       } | null
       if (!response.ok || !data || data.ok !== true || data.checkout === undefined) {
         clearStallTimer()
-        setCheckoutMessage(
-          typeof data?.reason === 'string' && data.reason.trim() !== ''
-            ? data.reason
-            : 'checkout could not open right now',
-        )
+        setCheckoutFailed(true)
         return
       }
       setCheckoutUrl(data.checkout.checkoutUrl)
@@ -883,7 +876,7 @@ export function PurchaseJourney({
       window.location.assign(data.checkout.checkoutUrl)
     } catch {
       clearStallTimer()
-      setCheckoutMessage('checkout could not open right now')
+      setCheckoutFailed(true)
     } finally {
       setCheckoutBusy(false)
     }
@@ -1188,9 +1181,6 @@ export function PurchaseJourney({
           syndicateSize: preview.offer.syndicateSize,
         }
       : null
-  const resolvedRefundSentence = previewMode
-    ? preview.refundSentence
-    : serverQuote?.refundSentence ?? preview.refundSentence
   const ladder = previewMode ? preview.quotes.map((option) => option.stake) : quoteState.ladder
 
   const quote: StakeQuote = stakeQuote ?? preview.quotes[selectedIndex]
@@ -1308,7 +1298,7 @@ export function PurchaseJourney({
     }
     if (stage === 'pay') {
       const payReady = signatureReady && documentSigned()
-      const recovering = checkoutMessage !== null || checkoutStalled || paymentState !== 'ready'
+      const recovering = checkoutFailed || checkoutStalled || paymentState !== 'ready'
       if (checkoutBusy) {
         return {
           label: step4Copy.openingAction,
@@ -1396,15 +1386,21 @@ export function PurchaseJourney({
     onRequestClose?.()
   }
 
+  const packVersion = documents?.pack.version ?? preview.legal.packVersion ?? null
   const finePrint =
     stage === 'terms' ? (
       <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         {step1Copy.reviewAfterIdentity}
       </p>
-    ) : stage === 'confirm' || stage === 'kyc' ? null : (
+    ) : stage === 'confirm' || stage === 'kyc' || packVersion === null ? null : stage === 'accept' ? (
       <p className="mt-2 text-center text-micro font-light leading-body text-ink">
-        {preview.legal.packVersion ? `Legal pack ${preview.legal.packVersion} · ` : ''}
-        Your acceptance is recorded before payment.
+        {legalComplete
+          ? step3Copy.bothAccepted(packVersion)
+          : step3Copy.legalPack(packVersion)}
+      </p>
+    ) : (
+      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
+        {step4Copy.legalAccepted(packVersion)}
       </p>
     )
 
@@ -1520,7 +1516,6 @@ export function PurchaseJourney({
               <Step1Terms
                 ladder={ladder}
                 offer={displayedOffer}
-                refundSentence={resolvedRefundSentence}
                 selectedStake={quote.stake}
                 quote={quote}
                 remainingLeaseMonths={remainingLeaseMonths}
@@ -1618,7 +1613,7 @@ export function PurchaseJourney({
                 offer={resolvedOffer ?? preview.offer}
                 quote={quote}
                 paymentState={paymentState}
-                checkoutMessage={!previewMode ? checkoutMessage : null}
+                checkoutFailed={!previewMode && checkoutFailed}
                 checkoutBusy={checkoutBusy}
                 stalled={checkoutStalled}
                 checkoutUrl={checkoutUrl}
@@ -1630,8 +1625,7 @@ export function PurchaseJourney({
                 state={step5State}
                 sessionId={sessionId}
                 sale={completedOwnership}
-                pendingNotice={pendingNotice}
-                errorMessage={statusError}
+                statusRefreshFailed={statusRefreshFailed}
                 horseName={preview.horse.legalName}
                 trainer={preview.horse.trainer || null}
               />

@@ -27,7 +27,7 @@ const props: Step4CheckoutProps = {
   },
   quote: { stake: 0.1, monthlyNzd: 7, initialNzd: 33 },
   paymentState: 'ready',
-  checkoutMessage: null,
+  checkoutFailed: false,
   checkoutBusy: false,
   stalled: false,
   checkoutUrl: null,
@@ -36,29 +36,44 @@ const props: Step4CheckoutProps = {
 describe('Slice 11-4 checkout gate and Stripe trust', () => {
   it('renders one official Stripe provider block with factual copy', () => {
     const html = renderToStaticMarkup(createElement(Step4Checkout, props))
-    expect((html.match(/Processed by Stripe/g) ?? []).length).toBe(1)
-    expect(html).toContain('/brand/providers/stripe-wordmark.svg')
-    expect(html).toContain('Card details are entered directly on Stripe’s hosted checkout')
-    expect(html).toContain('never stored by Evolution Stables')
+    expect((html.match(/>Powered by</g) ?? []).length).toBe(1)
+    expect(html).toContain('/brand/providers/stripe-wordmark-blurple.svg')
+    expect(html).toContain('alt="Stripe"')
+    expect(html).toContain(
+      'Card details are entered directly on Stripe’s hosted checkout and not stored by Evolution Stables.',
+    )
+    expect(html).toContain(
+      'data-testid="stripe-payment-attribution" class="text-left"',
+    )
     expect(html).not.toContain('Secure Checkout by Stripe')
     expect(html).not.toContain('256-bit')
     expect(html).not.toContain('partner')
     expect(html).toContain('>$33<')
     expect(html).toContain('>$7<')
     expect(html).not.toContain('NZD')
-    expect(html).toContain('label-action text-spot-mint">Your stake')
-    expect(html).toContain('label-action text-heading">Initial payment')
-    expect(html).toContain('Monthly thereafter · from next month')
-    expect(html).toContain('label-action text-spot-mint">Investor return')
+    expect(html).toContain('label-eyebrow text-heading">Your stake')
+    expect(html).toContain('label-action text-spot-mint">Initial payment')
+    expect(html).toContain('label-action text-spot-mint">Monthly thereafter · from next month')
+    expect(html).toContain('label-eyebrow text-heading">Investor return')
     expect(html).toContain('0.10%')
     expect(html).toContain('75%')
   })
 
-  it('shows the approved help path and visible fallback before Stripe opens', () => {
+  it('uses white context rows and reserves display money for the two payment amounts', () => {
+    const html = renderToStaticMarkup(createElement(Step4Checkout, props))
+    expect(html).toContain('label-eyebrow text-heading">Your stake')
+    expect(html).toContain('label-eyebrow text-heading">Investor return')
+    expect(html).toContain('label-eyebrow text-heading">Lease expiry')
+    expect(html).toContain('label-action text-spot-mint">Initial payment · GST incl.')
+    expect(html).toContain('label-action text-spot-mint">Monthly thereafter · from next month')
+    expect((html.match(/text-section-heading/g) ?? []).length).toBe(2)
+  })
+
+  it('shows the approved help path without exposing the support address', () => {
     const ready = renderToStaticMarkup(createElement(Step4Checkout, props))
     expect(ready).toContain('Having trouble paying?')
     expect(ready).toContain('Have Evolution get in touch')
-    expect(ready).toContain('support@evolutionstables.nz')
+    expect(ready).not.toContain('>support@evolutionstables.nz<')
 
     const opening = renderToStaticMarkup(
       createElement(Step4Checkout, { ...props, checkoutBusy: true }),
@@ -78,6 +93,7 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).toContain('No charge was made.')
     expect(html).toContain('request a quick call from the Evolution Stables team')
     expect(html).toContain('Have Evolution get in touch')
+    expect(html).not.toContain('>support@evolutionstables.nz<')
     expect(html).toContain('Return to Marketplace')
     expect(html).toContain('href="/marketplace"')
     expect(html).not.toContain('href="/marketplace/mulan-the-brave"')
@@ -85,11 +101,22 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).not.toContain('text-destructive')
   })
 
+  it('never renders a raw technical checkout error', () => {
+    const html = renderToStaticMarkup(
+      createElement(Step4Checkout, {
+        ...props,
+        checkoutFailed: true,
+      }),
+    )
+    expect(html).toContain('Payment wasn’t completed')
+    expect(html).not.toContain('purchase redirects require an HTTPS request origin')
+  })
+
   it('keeps checkout-error, stalled and declined fixture in the same recovery surface', () => {
     const error = renderToStaticMarkup(
-      createElement(Step4Checkout, { ...props, checkoutMessage: 'the payment session could not open' }),
+      createElement(Step4Checkout, { ...props, checkoutFailed: true }),
     )
-    expect(error).toContain('the payment session could not open')
+    expect(error).not.toContain('the payment session could not open')
 
     const stalled = renderToStaticMarkup(
       createElement(Step4Checkout, {

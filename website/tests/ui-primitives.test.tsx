@@ -96,7 +96,6 @@ describe('UI primitives — Button, FigureRow, FormField, and Step 1 stake edito
           distributionSchedule: 'quarterly',
           syndicateSize: 5,
         },
-        refundSentence: 'Pro-rata refund.',
         selectedStake: 0.2,
         quote: { stake: 0.2, monthlyNzd: 14, initialNzd: 66 },
         remainingLeaseMonths: 6,

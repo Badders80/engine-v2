@@ -15,7 +15,6 @@ import { FigureRow, MONEY_FIGURE_CLASS, MoneyFigure } from '../ui/FigureRow'
 export type Step1TermsProps = {
   ladder: number[]
   offer: PurchasePreview['offer']
-  refundSentence: string
   selectedStake: number
   quote: StakeQuote
   remainingLeaseMonths: number | null
@@ -66,7 +65,6 @@ function nearestLadderIndex(ladder: number[], raw: number): number {
 export function Step1Terms({
   ladder,
   offer,
-  refundSentence,
   selectedStake,
   quote,
   remainingLeaseMonths,
@@ -245,10 +243,11 @@ export function Step1Terms({
           <ShieldIcon />
           {step1Copy.governanceHeading}
         </p>
-        <p className="mt-3 text-body-small font-light leading-body text-ink">
-          {step1Copy.governanceBody}
-        </p>
-        <p className="mt-2 text-body-small font-light leading-body text-ink">{step1Copy.governanceRefund(refundSentence)}</p>
+        {step1Copy.governanceBody.map((paragraph) => (
+          <p key={paragraph} className="mt-2 text-body-small font-light leading-body text-ink">
+            {paragraph}
+          </p>
+        ))}
         <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
           {step1Copy.governanceAuthority}
         </p>

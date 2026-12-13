@@ -140,7 +140,7 @@ describe('purchase journey 09A foundation contract', () => {
     expect(step1Copy.monthlyThereafterLabel).toBe('Monthly thereafter')
     expect(step1Copy.leaseExpiryLabel).toBe('Lease expiry')
     expect(step1Copy.investorReturnLabel).toBe('Investor return')
-    expect(step1Copy.governanceHeading).toBe('Syndicate Governance')
+    expect(step1Copy.governanceHeading).toBe('Syndicate Governance · How it works')
     expect(step1Copy.governanceAuthority).toBe('Evolution Stables is an NZTR-authorised syndicator.')
     // The two-up card grid replaces the page-scale display number.
     expect(step1).toContain('sm:grid-cols-2')
@@ -209,6 +209,13 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(journey).toContain('function goBack()')
   })
 
+  it('locks the footer action and caption slots across every step', () => {
+    expect(journey).toContain('data-purchase-footer-action=""')
+    expect(journey).toContain('data-purchase-footer-caption=""')
+    expect(journey).toContain('h-12 min-h-12')
+    expect(journey).toContain('min-h-8')
+  })
+
   it('gives the sheet exactly one back control and one close control', () => {
     expect(journey).toContain("setView('terms')")
     expect(journey).toContain("setView('accept')")
@@ -233,6 +240,12 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(step1).toContain('step1Copy.editStakeAria')
     expect(step1).not.toContain('text-status-active')
     expect(step1).toContain('step1Copy.governanceHeading')
+  })
+
+  it('uses accepted-state legal pack copy in the Steps 3 and 4 footers', () => {
+    expect(journey).toContain('step3Copy.bothAccepted(packVersion)')
+    expect(journey).toContain('step4Copy.legalAccepted(packVersion)')
+    expect(journey).not.toContain('Your acceptance is recorded before payment.')
   })
 
   it('keeps the footer on every step and points Step 1 fine print at the documents', () => {
@@ -263,7 +276,7 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
 
   it('keeps the SA locked until the PDS is read and accepted', () => {
     expect(step3Docs).toContain('saLocked')
-    expect(step3Docs).toContain('step3Copy.lockedUntilPdsAccepted')
+    expect(step3Docs).toContain('step3Copy.lockedUntilPds')
     expect(step3Docs).toContain('disabled={saLocked}')
     expect(step3Docs).toContain("disabled={openDocument === 'pds' ? !pdsRead : !saRead}")
   })
@@ -283,10 +296,7 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
     expect(journey).toContain('const confirmedFullName = previewMode')
     expect(journey).toContain(": account?.kycVerifiedName ?? ''")
     expect(journey).toContain('typedSignature: confirmedFullName')
-    expect(step3Copy.legalNameLine('ALEXANDER BADDELEY')).toBe(
-      'Legal name from identity · ALEXANDER BADDELEY',
-    )
-    expect(step3Docs).toContain('step3Copy.legalNameLine(legalName)')
+    expect(step3Docs).not.toContain('Legal name from identity')
   })
 
   it('returns the desktop buyer to the horse route after the name confirmation', () => {
@@ -378,9 +388,9 @@ describe('purchase journey 09F — Step 4 checkout gate', () => {
     expect(journey).toContain("import { Step4Checkout } from './Step4Checkout'")
     expect(journey).not.toContain('function PayStep')
     expect(step4).toContain('export function Step4Checkout')
-    expect(step4Copy.providerHeading).toBe('Processed by Stripe')
+    expect(step4Copy.providerHeading).toBe('Powered by')
     expect(step4).toContain('step4Copy.providerHeading')
-    expect(step4).toContain('/brand/providers/stripe-wordmark.svg')
+    expect(step4).toContain('/brand/providers/stripe-wordmark-blurple.svg')
     expect(step4).not.toContain('Secure Checkout by Stripe')
     expect(step4).not.toContain('256-bit')
   })

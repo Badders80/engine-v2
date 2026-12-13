@@ -126,6 +126,28 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
     expect(html).toContain('Stakes are distributed quarterly')
   })
 
+  it('uses concise locked row metadata and Accepted rather than Complete', () => {
+    const locked = renderToStaticMarkup(createElement(Step3Documents, props))
+    expect(locked).not.toContain('Legal name from identity')
+    expect(locked).not.toContain('Read to the end to accept')
+    expect(locked).toContain('Unlocks after PDS')
+    expect(locked).toContain('>Locked<')
+
+    const accepted = renderToStaticMarkup(
+      createElement(Step3Documents, {
+        ...props,
+        pdsRead: true,
+        pdsAccepted: true,
+        saRead: true,
+        saAccepted: true,
+        declarationsAccepted: props.declarations,
+      }),
+    )
+    expect((accepted.match(/>Accepted</g) ?? []).length).toBe(2)
+    expect(accepted).not.toContain('Version 1.0.5')
+    expect(accepted).not.toContain('>Complete<')
+  })
+
   it('shows missing authoritative asset data instead of guessing', () => {
     const html = renderToStaticMarkup(
       createElement(Step3Documents, {
@@ -224,7 +246,7 @@ describe('Sprint 12 Slice 12E document flow', () => {
     expect(saRow).toContain("saLocked ? ''")
   })
 
-  it('renders Review, Complete and Locked states from acceptance', () => {
+  it('renders Review, Accepted and Locked states from acceptance', () => {
     const complete = renderToStaticMarkup(
       createElement(Step3Documents, {
         ...props,
@@ -235,7 +257,8 @@ describe('Sprint 12 Slice 12E document flow', () => {
         declarationsAccepted: props.declarations,
       }),
     )
-    expect((complete.match(/>Complete</g) ?? []).length).toBe(2)
+    expect((complete.match(/>Accepted</g) ?? []).length).toBeGreaterThanOrEqual(2)
+    expect(complete).not.toContain('>Complete<')
     expect(complete).toContain('text-status-active')
     expect((complete.match(/>Accepted</g) ?? []).length).toBe(2)
     expect(complete).not.toContain('Read to the end to accept')

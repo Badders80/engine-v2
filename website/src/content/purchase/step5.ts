@@ -8,8 +8,7 @@ export const step5Copy = {
   refreshAction: 'Refresh status',
   pendingBadge: 'Pending',
   pendingHeading: 'Your payment is settling',
-  pendingBody: (pendingNotice: string | null) =>
-    pendingNotice ??
+  pendingBody:
     'Stripe is still processing this payment. Your stake will be recorded here automatically once settlement clears.',
   completeBadge: 'Stake active',
   completeHeading: (horse: string) => `You’re in. Welcome to the ${horse} syndicate.`,
@@ -33,6 +32,7 @@ export const step5Copy = {
   exceptionBody:
     'We received a payment signal from Stripe, but couldn’t finalise your holding automatically. Please do not pay again — our team has your session details and can resolve this.',
   supportAction: 'Contact support',
+  statusRefreshError: 'We couldn’t refresh your payment status. Please try again.',
   settlementPending:
     'Payment confirmation is pending from Stripe. This stake is pending settlement and is not recorded until the sale row is written.',
 } as const

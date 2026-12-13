@@ -42,7 +42,7 @@ const step4Props: Step4CheckoutProps = {
   },
   quote: { stake: 0.1, monthlyNzd: 7, initialNzd: 33 },
   paymentState: 'ready',
-  checkoutMessage: null,
+  checkoutFailed: false,
   checkoutBusy: false,
   stalled: false,
   checkoutUrl: null,
@@ -61,6 +61,12 @@ describe('Slice A purchase content contract', () => {
     expect(step0Copy.investorReturnLabel).toBe('Investor return')
     expect(step0Copy.leaseExpiryLabel).toBe('Lease expiry')
     expect(step1Copy.initialPaymentLabel).toBe('Initial payment')
+    expect(step1Copy.governanceHeading).toBe('Syndicate Governance · How it works')
+    expect(step1Copy.governanceBody).toEqual([
+      'Fixed monthly fee — no unexpected bills.',
+      'Fixed return — know exactly what you get when your horse wins.',
+      'Clear rules for the what-ifs — provisions for injury, retirement, and early exit take the guesswork out of ownership.',
+    ])
     expect(step3Copy.monthlyFeeLine('$65')).toContain('Monthly fee')
     expect(step3Copy.stakeLine(formatStake(1), formatStake(5))).toContain('1.00%')
     expect(step3Copy.investorReturnLine(formatWholePercent(75))).toContain('75%')

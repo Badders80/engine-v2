@@ -54,27 +54,11 @@ export function Step2Kyc({
         >
           {verified ? step2Copy.verifiedHeading : failed ? step2Copy.failedHeading : step2Copy.requiredHeading}
         </h2>
-        <p className="mt-3 text-body-small font-light leading-body text-ink">
-          {step2Copy.introduction}
-        </p>
-      </div>
-
-      <div className="rounded-lg border border-border bg-raised p-5 text-left">
-          <Image
-            src="/brand/providers/stripe-wordmark.svg"
-            alt=""
-            aria-hidden="true"
-            width={120}
-            height={50}
-            unoptimized
-            className="h-5 w-auto"
-          />
-          <p className="mt-3 text-body font-medium text-heading">
-            {step2Copy.providerHeading}
+        {!verified && !failed && !handoff && !pending ? (
+          <p className="mt-3 text-body-small font-light leading-body text-ink">
+            {step2Copy.introduction}
           </p>
-          <p className="mt-2 text-body-small font-light leading-body text-ink">
-            {step2Copy.privacy}
-          </p>
+        ) : null}
       </div>
 
       {verified ? (
@@ -109,6 +93,23 @@ export function Step2Kyc({
           )}
         </div>
       ) : null}
+
+      <div data-testid="stripe-identity-attribution" className="text-left">
+        <div className="flex items-center gap-2 text-body font-medium text-heading">
+          <span>{step2Copy.providerHeading}</span>
+          <Image
+            src="/brand/providers/stripe-wordmark-blurple.svg"
+            alt="Stripe"
+            width={120}
+            height={50}
+            unoptimized
+            className="h-4 w-auto"
+          />
+        </div>
+        <p className="mt-2 text-body-small font-light leading-body text-ink">
+          {step2Copy.privacy}
+        </p>
+      </div>
 
       {failed ? (
         <div
@@ -179,9 +180,6 @@ export function Step2Kyc({
         </div>
       ) : null}
 
-      <p className="text-micro font-light leading-body text-muted-foreground">
-        {step2Copy.privacy}
-      </p>
     </section>
   )
 }

@@ -13,10 +13,12 @@ export const step1Copy = {
   investorReturnLabel: 'Investor return',
   investorReturnDescription:
     'of gross stakes won, from official NZTR results',
-  governanceHeading: 'Syndicate Governance',
-  governanceBody:
+  governanceHeading: 'Syndicate Governance · How it works',
+  governanceBody: [
     'Fixed monthly fee — no unexpected bills.',
-  governanceRefund: (refundSentence: string) => refundSentence,
+    'Fixed return — know exactly what you get when your horse wins.',
+    'Clear rules for the what-ifs — provisions for injury, retirement, and early exit take the guesswork out of ownership.',
+  ],
   governanceAuthority:
     'Evolution Stables is an NZTR-authorised syndicator.',
   retailRate: (money: string) => `${money} per 1.00% per month retail rate`,

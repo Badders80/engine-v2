@@ -1523,7 +1523,7 @@ export function PurchaseJourney({
               className="min-h-11 rounded-sm border border-border bg-surface px-3 text-body-small text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
               <option value="terms">1 · Terms</option>
-              <option value="kyc">2 · Identity check</option>
+              <option value="kyc">2 · Identity verification</option>
               <option value="kyc-pending">2 · KYC pending</option>
               <option value="kyc-verified">2 · KYC verified</option>
               <option value="kyc-failed">2 · KYC failed</option>
@@ -1674,7 +1674,7 @@ export function PurchaseJourney({
                     verificationUrl={identitySession?.url ?? null}
                     verificationSessionId={identitySession?.sessionId ?? null}
                     documentsMessage={documentsMessage}
-                    legalName={account?.kycVerifiedName ?? null}
+                    legalName={previewMode ? confirmedFullName : account?.kycVerifiedName ?? null}
                     failureNotified={previewMode || Boolean(account?.kycFailureNotifiedAt)}
                     identityConfirmed={identityConfirmed}
                     onIdentityConfirmed={setIdentityConfirmed}

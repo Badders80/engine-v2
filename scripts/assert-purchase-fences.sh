@@ -71,7 +71,7 @@ while IFS=: read -r file line rest; do
   table="$(printf '%s' "$rest" | sed -E "s/.*\.from\([[:space:]]*['\"]([a-z_]+)['\"].*/\1/")"
   if [ "$file" = "$MYSTABLE_LIB" ]; then
     case "$table" in
-      accounts|sales|sale_followups) ;;
+      accounts|sales|sale_followups|sale_subscriptions) ;;
       *)
         no "mystable.ts queries disallowed table '$table' at line $line"
         bad_from=1

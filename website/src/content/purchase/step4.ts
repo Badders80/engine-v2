@@ -10,8 +10,10 @@ export const step4Copy = {
   gstIncluded: 'GST incl.',
   startingFirstOf: (monthYear: string) => `starting 1st ${monthYear}`,
   providerHeading: 'Powered by',
-  providerBody:
-    'Card details are entered directly on Stripe’s hosted checkout and not stored by Evolution Stables.',
+  providerBody: (monthly: string, startMonthYear: string, finalMonthYear: string | null) =>
+    finalMonthYear !== null
+      ? `Card details are entered directly on Stripe’s hosted checkout and not stored by Evolution Stables. Stripe saves your card to automatically bill ${monthly}/month on the 1st of each month from 1st ${startMonthYear} to 1st ${finalMonthYear} (your final month is already covered by the month paid in advance).`
+      : `Card details are entered directly on Stripe’s hosted checkout and not stored by Evolution Stables. Stripe saves your card to automatically bill ${monthly}/month on the 1st of each month from 1st ${startMonthYear} (your final month is already covered by the month paid in advance).`,
   supportPrompt: 'Having trouble paying?',
   supportAction: 'Have Evolution Stables get in touch',
   payAction: (money: string) => `Pay ${money} initial payment`,

@@ -1,7 +1,7 @@
 export const step2Copy = {
   requiredHeading: 'Confirm your identity',
   verifiedHeading: 'Identity verified',
-  failedHeading: 'There was an issue with your verification.',
+  failedHeading: 'There was an issue with your verification',
   introduction:
     'Before we go any further, we need to confirm who you are. Next, you’ll be redirected to Stripe to complete your identity verification.',
   providerHeading: 'Powered by',

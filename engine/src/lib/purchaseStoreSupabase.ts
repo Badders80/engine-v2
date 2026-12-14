@@ -22,6 +22,7 @@ import {
   type RecordSaleResult,
   type SaleRecordOutcome,
   type SaleRow,
+  type SaleSubscriptionStatus,
 } from './purchaseStore'
 
 type Db = Record<string, unknown>
@@ -452,6 +453,103 @@ export function createSupabasePurchaseStore(
         .eq('kind', kind)
         .in('status', ['pending', 'failed'])
       if (error) fail('sale_followups', error.message)
+    },
+
+    async getSaleSubscription(saleId) {
+      const { data, error } = await client
+        .from('sale_subscriptions')
+        .select('*')
+        .eq('sale_id', saleId)
+        .maybeSingle()
+      if (error) fail('sale_subscriptions', error.message)
+      if (data === null) return null
+      const row = record(data)
+      return {
+        id: str(row.id),
+        saleId: str(row.sale_id),
+        stripeCustomerId: strOrNull(row.stripe_customer_id),
+        stripePaymentMethodId: strOrNull(row.stripe_payment_method_id),
+        stripeSubscriptionId: strOrNull(row.stripe_subscription_id),
+        monthlyAmountNzd: Number(row.monthly_amount_nzd),
+        currency: str(row.currency),
+        billingStartsAt: str(row.billing_starts_at),
+        cancelAt: str(row.cancel_at),
+        status: row.status as SaleSubscriptionStatus,
+        lastError: strOrNull(row.last_error),
+        createdAt: str(row.created_at),
+        updatedAt: str(row.updated_at),
+      }
+    },
+
+    async upsertSaleSubscription(input) {
+      const { data, error } = await client
+        .from('sale_subscriptions')
+        .upsert(
+          {
+            sale_id: input.saleId,
+            stripe_customer_id: input.stripeCustomerId,
+            stripe_payment_method_id: input.stripePaymentMethodId,
+            stripe_subscription_id: input.stripeSubscriptionId,
+            monthly_amount_nzd: input.monthlyAmountNzd,
+            currency: 'nzd',
+            billing_starts_at: input.billingStartsAt,
+            cancel_at: input.cancelAt,
+            status: input.status,
+            last_error: input.lastError ?? null,
+            updated_at: nowIso(),
+          },
+          { onConflict: 'sale_id' },
+        )
+        .select('*')
+        .single()
+      if (error) fail('sale_subscriptions', error.message)
+      const row = record(data)
+      return {
+        id: str(row.id),
+        saleId: str(row.sale_id),
+        stripeCustomerId: strOrNull(row.stripe_customer_id),
+        stripePaymentMethodId: strOrNull(row.stripe_payment_method_id),
+        stripeSubscriptionId: strOrNull(row.stripe_subscription_id),
+        monthlyAmountNzd: Number(row.monthly_amount_nzd),
+        currency: str(row.currency),
+        billingStartsAt: str(row.billing_starts_at),
+        cancelAt: str(row.cancel_at),
+        status: row.status as SaleSubscriptionStatus,
+        lastError: strOrNull(row.last_error),
+        createdAt: str(row.created_at),
+        updatedAt: str(row.updated_at),
+      }
+    },
+
+    async updateSaleSubscriptionByStripeId(stripeSubscriptionId, patch) {
+      const { data, error } = await client
+        .from('sale_subscriptions')
+        .update({
+          status: patch.status,
+          ...(patch.lastError === undefined ? {} : { last_error: patch.lastError }),
+          updated_at: nowIso(),
+        })
+        .eq('stripe_subscription_id', stripeSubscriptionId)
+        .select('*')
+        .maybeSingle()
+      if (error) fail('sale_subscriptions', error.message)
+      if (data === null) return null
+      const row = record(data)
+      return {
+        id: str(row.id),
+        saleId: str(row.sale_id),
+        stripeCustomerId: strOrNull(row.stripe_customer_id),
+        stripePaymentMethodId: strOrNull(row.stripe_payment_method_id),
+        stripeSubscriptionId: strOrNull(row.stripe_subscription_id),
+        monthlyAmountNzd: Number(row.monthly_amount_nzd),
+        currency: str(row.currency),
+        billingStartsAt: str(row.billing_starts_at),
+        cancelAt: str(row.cancel_at),
+        status: row.status as SaleSubscriptionStatus,
+        lastError: strOrNull(row.last_error),
+        createdAt: str(row.created_at),
+        updatedAt: str(row.updated_at),
+      }
     },
 
     async attachStripeSession(checkoutId, stripeSessionId) {

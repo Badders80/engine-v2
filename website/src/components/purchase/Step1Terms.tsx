@@ -6,6 +6,7 @@ import { step1Copy } from '../../content/purchase'
 import {
   formatStake,
   formatWholePercent,
+  nextNzMonthYearLabel,
   stakeEquals,
   type PurchasePreview,
   type StakeQuote,
@@ -78,6 +79,7 @@ export function Step1Terms({
   )
   const maximumStake = offer.maximumStake ?? offer.remainingStake
   const formattedStake = formatStake(selectedStake)
+  const nextMonthYear = nextNzMonthYearLabel()
   const [editingStake, setEditingStake] = useState(false)
   const [stakeDraft, setStakeDraft] = useState(() => formattedStake.replace('%', ''))
 
@@ -206,7 +208,7 @@ export function Step1Terms({
         <FigureRow
           variant="detail"
           label={step1Copy.monthlyThereafterLabel}
-          description={step1Copy.monthlyThereafterDescription}
+          description={step1Copy.monthlyThereafterDescription(nextMonthYear)}
           value={<MoneyFigure size="inline" value={quote.monthlyNzd} />}
         />
         <FigureRow

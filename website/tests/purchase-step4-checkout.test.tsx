@@ -42,6 +42,8 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).toContain(
       'Card details are entered directly on Stripe’s hosted checkout and not stored by Evolution Stables.',
     )
+    expect(html).toContain('Stripe saves your card to automatically bill $7/month')
+    expect(html).toContain('to 1st May 2028 (your final month is already covered by the month paid in advance).')
     expect(html).toContain(
       'data-testid="stripe-payment-attribution" class="rounded-md border border-border bg-raised p-4 text-left"',
     )

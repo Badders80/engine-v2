@@ -96,7 +96,7 @@ describe('a 21-month float pack renders', () => {
 
   it('selects the float costs block', () => {
     expect(pack.pds.markdown).toContain(
-      'A one-time upfront payment of $355 per 1% stake covers the deposit and initial payment.',
+      'A one-time upfront payment of $355 per 1% stake covers the 3-month refundable deposit, current month, and 1 month in advance.',
     )
     expect(pack.pds.markdown).toContain('$71 per month per 1% stake')
   })
@@ -255,7 +255,7 @@ describe('exit, default and wind-up rights', () => {
       expect(document).toContain('Voluntary Exit (Subscription Float only)')
       expect(document).toContain('at least five full calendar months remaining')
       expect(document).toContain('next scheduled payment remains due')
-      expect(document).toContain('one-month advance plus three-month reserve')
+      expect(document).toContain('one-month advance plus three-month refundable deposit')
     }
   })
 

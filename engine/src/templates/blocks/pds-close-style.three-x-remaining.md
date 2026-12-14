@@ -1,1 +1,1 @@
-**9.1 Early Sale / Buyout:** If the horse is sold or bought out during the term, the Owner may end the lease by paying three times the remaining lease value. Investors receive 3× the remaining lease value per 1% stake, pro-rata, plus unused prepaid payments and the deposit reserve.
+**9.1 Early Sale / Buyout:** If the horse is sold or bought out during the term, the Owner may end the lease by paying three times the remaining lease value. Investors receive 3× the remaining lease value per 1% stake, pro-rata, plus unused prepaid payments and the three-month refundable deposit.

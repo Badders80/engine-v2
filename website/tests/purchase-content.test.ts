@@ -52,7 +52,7 @@ describe('Slice A purchase content contract', () => {
   it('locks the five stages and the approved purchase vocabulary', () => {
     expect(purchaseShellCopy.stages).toEqual([
       'Investment terms',
-      'Identity check',
+      'Identity verification',
       'Terms & Conditions',
       'Payment',
       'Confirmation',
@@ -60,7 +60,10 @@ describe('Slice A purchase content contract', () => {
     expect(step0Copy.monthlyFeeLabel).toBe('Monthly fee')
     expect(step0Copy.investorReturnLabel).toBe('Investor return')
     expect(step0Copy.leaseExpiryLabel).toBe('Lease expiry')
-    expect(step1Copy.initialPaymentLabel).toBe('Initial payment')
+    expect(step1Copy.initialPaymentLabel).toBe('Initial payment of 5 months upfront')
+    expect(step1Copy.monthlyThereafterDescription('Jan 2027')).toBe(
+      'Billed on the 1st of each month, starting Jan 2027',
+    )
     expect(step1Copy.governanceHeading).toBe('Syndicate Governance · How it works')
     expect(step1Copy.governanceBody).toEqual([
       'Our ownership model is predictable by design—with a fixed monthly fee, a fixed term, and a fixed share of stakes won. There are no hidden costs or surprise bills, and clear provisions for clean exits if the horse is retired or your plans change.',

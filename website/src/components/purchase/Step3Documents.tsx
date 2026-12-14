@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatStake,
   formatWholePercent,
+  nextNzMonthYearLabel,
   type PurchasePreview,
   type StakeQuote,
 } from '../../lib/purchasePreview'
@@ -186,6 +187,7 @@ export function Step3Documents({
     saAccepted &&
     declarations.length > 0 &&
     declarations.every((declaration) => declarationsAccepted.includes(declaration))
+  const nextMonthYear = nextNzMonthYearLabel()
 
   useEffect(() => {
     const timer = window.setTimeout(() => setPdsShimmer(false), 2100)
@@ -289,7 +291,7 @@ export function Step3Documents({
                   {step3Copy.monthlyFeeLabel}
                 </dt>
                 <dd className="tabular-nums font-normal text-heading">
-                  {step3Copy.monthlyFeeDetail(formatMoney(quote.monthlyNzd))}
+                  {step3Copy.monthlyFeeDetail(formatMoney(quote.monthlyNzd), nextMonthYear)}
                 </dd>
               </div>
               <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5">

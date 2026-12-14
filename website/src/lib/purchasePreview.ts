@@ -105,6 +105,36 @@ export function buildStakeLadder(
   return ladder
 }
 
+export const DEFAULT_STARTING_STAKE = 1
+
+/**
+ * Picks the default Step 1 stake index from a ladder of stakes.
+ * Always starts at 1.00% when available on the ladder; otherwise chooses the
+ * nearest valid rung (e.g. remaining stake if under 1.00%, or minimum stake if
+ * above 1.00%).
+ */
+export function defaultStakeIndex(stakes: number[]): number {
+  if (stakes.length === 0) return 0
+  const exactIndex = stakes.findIndex((value) => stakeEquals(value, DEFAULT_STARTING_STAKE))
+  if (exactIndex >= 0) return exactIndex
+
+  let bestIndex = 0
+  let bestDistance = Number.POSITIVE_INFINITY
+  for (let i = 0; i < stakes.length; i += 1) {
+    const distance = Math.abs(stakes[i] - DEFAULT_STARTING_STAKE)
+    if (distance < bestDistance) {
+      bestDistance = distance
+      bestIndex = i
+    }
+  }
+  return bestIndex
+}
+
+export function defaultStartingStake(ladder: number[]): number | undefined {
+  if (ladder.length === 0) return undefined
+  return ladder[defaultStakeIndex(ladder)]
+}
+
 const PREVIEW_MIN_STAKE = 0.01
 const PREVIEW_MAX_STAKE = 4.5
 const PREVIEW_STEP = 0.01

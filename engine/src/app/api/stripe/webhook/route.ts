@@ -40,11 +40,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     // Resolve email configuration only if this event actually sends a message.
     // A verified Identity event must not fail because Slice C excludes email.
     const emailSender = createLazyEmailSenderFromEnv()
-    const identityGateway =
-      event.type === 'identity.verification_session.verified'
+    const stripeGateway =
+      event.type === 'identity.verification_session.verified' ||
+      event.type === 'checkout.session.completed'
         ? createStripeGatewayFromEnv()
         : undefined
-    const result = await recordWebhookEvent(event, store, emailSender, identityGateway)
+    const result = await recordWebhookEvent(event, store, emailSender, stripeGateway)
     if (!result.ok) {
       console.error('stripe webhook refused', {
         eventId: event.id,

@@ -147,7 +147,7 @@ describe('B9 — the Syndicate Agreement the buyer executes', () => {
   })
 
   it('bills a fixed monthly amount on the 1st, not invoiced costs', () => {
-    expect(sa).toMatch(/billed on the 1st of each calendar month/i)
+    expect(sa).toMatch(/billed automatically on the 1st of each month/i)
     expect(sa).not.toMatch(/invoiced costs/i)
   })
 

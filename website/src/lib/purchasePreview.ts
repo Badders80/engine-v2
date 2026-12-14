@@ -362,6 +362,51 @@ export function formatMoney(value: number): string {
 }
 
 /** Stake equality with the engine's two-decimal tolerance. */
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const
+
+/** Returns the next NZ calendar month and year, e.g. `Jan 2027`. */
+export function nextNzMonthYearLabel(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-NZ', {
+    timeZone: 'Pacific/Auckland',
+    month: 'numeric',
+    year: 'numeric',
+  }).formatToParts(now)
+  const nzMonth = Number(parts.find((part) => part.type === 'month')?.value)
+  const nzYear = Number(parts.find((part) => part.type === 'year')?.value)
+  const nextMonth = SHORT_MONTHS[nzMonth % 12]
+  const nextYear = nzMonth === 12 ? nzYear + 1 : nzYear
+  return `${nextMonth} ${nextYear}`
+}
+
+/**
+ * Returns the calendar month and year immediately preceding an ISO date, e.g.
+ * `'2028-06-30'` -> `'May 2028'`. Used for the final recurring billing date
+ * (1 month before lease expiry, since the final month is paid in advance).
+ */
+export function previousMonthYearLabel(isoDate: string | null | undefined): string | null {
+  const match = isoDate?.trim().match(/^(\d{4})-(\d{2})(?:-\d{2})?$/)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  if (!Number.isInteger(year) || month < 1 || month > 12) return null
+  const prevMonth = month === 1 ? 12 : month - 1
+  const prevYear = month === 1 ? year - 1 : year
+  return `${SHORT_MONTHS[prevMonth - 1]} ${prevYear}`
+}
+
 export function stakeEquals(a: number, b: number): boolean {
   return Math.abs(a - b) < 0.005
 }

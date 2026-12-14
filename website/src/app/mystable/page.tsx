@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { PageContainer, PageIntro, PageShell } from '../../components/PagePrimitives'
+import { LegalMarkdown } from '../../components/purchase/legalMarkdown'
 import { resolveAccountFirstName } from '../../lib/accountDisplayName'
 import { authOverlayPath } from '../../lib/authOverlay'
 import { readMyStable, type SaleRecord } from '../../lib/mystable'
@@ -26,6 +27,16 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'MyStable — Evolution Stables',
   robots: { index: false },
+}
+
+function formatNzMonthYear(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return new Intl.DateTimeFormat('en-NZ', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Pacific/Auckland',
+  }).format(date)
 }
 
 function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
@@ -62,6 +73,17 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
           <dt className="label-eyebrow text-muted-foreground">Recorded at</dt>
           <dd className="mt-2 font-mono text-body-small text-ink">{sale.createdAt}</dd>
         </div>
+        {sale.subscription ? (
+          <div>
+            <dt className="label-eyebrow text-muted-foreground">Monthly billing</dt>
+            <dd className="mt-2 text-body-small font-medium tabular-nums text-heading">
+              {formatMoney(sale.subscription.monthlyAmountNzd)}/month · {sale.subscription.status}
+            </dd>
+            <dd className="mt-1 text-micro font-light text-muted-foreground">
+              Billed 1st of each month from {formatNzMonthYear(sale.subscription.billingStartsAt)}
+            </dd>
+          </div>
+        ) : null}
       </dl>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-raised p-5">
@@ -118,14 +140,14 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
               SHA-256: {sale.pdsHash}
             </p>
           </div>
-          <pre
+          <div
             tabIndex={0}
             role="region"
             aria-label="Product Disclosure Statement frozen document"
-            className="mt-4 max-h-80 overflow-y-auto text-micro leading-body whitespace-pre-wrap text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            className="mt-4 max-h-96 overflow-y-auto pr-2 text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           >
-            {sale.pdsMarkdown}
-          </pre>
+            <LegalMarkdown markdown={sale.pdsMarkdown} />
+          </div>
         </div>
 
         <div className="legal-doc rounded-md border border-legal-border bg-legal-surface p-6 text-legal-ink">
@@ -135,14 +157,14 @@ function FrozenSaleCard({ sale }: { sale: SaleRecord }) {
               SHA-256: {sale.saHash}
             </p>
           </div>
-          <pre
+          <div
             tabIndex={0}
             role="region"
             aria-label="Syndicate Agreement frozen document"
-            className="mt-4 max-h-80 overflow-y-auto text-micro leading-body whitespace-pre-wrap text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            className="mt-4 max-h-96 overflow-y-auto pr-2 text-legal-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
           >
-            {sale.saMarkdown}
-          </pre>
+            <LegalMarkdown markdown={sale.saMarkdown} />
+          </div>
         </div>
       </div>
     </article>
@@ -210,7 +232,7 @@ export default async function MyStablePage({
             role="status"
             className="mt-10 rounded-lg border border-gold/40 bg-raised p-6 text-heading"
           >
-            <p className="label-eyebrow text-gold">Identity check</p>
+            <p className="label-eyebrow text-gold">Identity verification</p>
             <h2 className="mt-2 text-card-heading font-light leading-heading text-heading">
               Your identity check needs attention
             </h2>

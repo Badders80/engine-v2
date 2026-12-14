@@ -8,7 +8,7 @@ dev:
 		STRIPE_KEY="$(grep -E '^STRIPE_SECRET_KEY=' engine/.env.local | tail -n 1 | cut -d= -f2- | sed -E 's/#.*//; s/^[[:space:]]+//; s/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'\''(.*)'\''$/\1/' || true)"
 	fi
 	if command -v stripe >/dev/null 2>&1 && [[ "$STRIPE_KEY" == sk_test_* ]]; then
-		STRIPE_EVENTS="checkout.session.completed,checkout.session.expired,payment_intent.payment_failed,identity.verification_session.verified,identity.verification_session.processing,identity.verification_session.requires_input,identity.verification_session.canceled"
+		STRIPE_EVENTS="checkout.session.completed,checkout.session.expired,payment_intent.payment_failed,invoice.payment_failed,customer.subscription.updated,customer.subscription.deleted,identity.verification_session.verified,identity.verification_session.processing,identity.verification_session.requires_input,identity.verification_session.canceled"
 		WEBHOOK_SECRET="$(stripe listen --api-key "$STRIPE_KEY" --events "$STRIPE_EVENTS" --print-secret)"
 		echo "dev: Stripe test webhook forwarding -> http://127.0.0.1:3001/api/stripe/webhook"
 		stripe listen --api-key "$STRIPE_KEY" --events "$STRIPE_EVENTS" --forward-to http://127.0.0.1:3001/api/stripe/webhook &

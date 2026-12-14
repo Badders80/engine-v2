@@ -97,8 +97,8 @@ This syndicate operates on a fixed rate of {{pricing.monthly_lease_payment_unit_
 Participation operates under one of two payment structures:
 
 - **Subscription Float Model:**
-  - **Initial payment:** 5 months of the stake rate (3 months security deposit reserve + 2 months prepaid: current calendar month and 1 month in advance).
-  - **Ongoing monthly payments:** {{pricing.monthly_lease_payment_unit_nzd}} per 1% stake billed on the 1st of each month commencing on the 1st of the month following join (paying for Month 3 in advance), maintaining a 5-month float buffer, drawn down in the final months of the term.
+  - **Initial payment:** 5 months of the stake rate (3-month refundable deposit + current month and 1 month in advance).
+  - **Ongoing monthly payments:** {{pricing.monthly_lease_payment_unit_nzd}} per 1% stake billed automatically on the 1st of each month from the month after join (1 month in advance), with the final bill 1 month before lease expiry.
 - **Upfront Model:** 100% of the lease term payment collected at checkout with zero subsequent charges.
 
 All amounts stated in this document are inclusive of GST at 15%. No additional GST is charged at checkout and no GST item is added to a payment.
@@ -123,9 +123,9 @@ Each payable amount is calculated from the per-1% monthly rate multiplied by the
 ---
 
 ## 6. Individual Exit, Default & Forfeiture
-**6.1 Voluntary Exit (Subscription Float only):** Voluntary Exit is available only to Subscription Float Investors with no arrears and at least five full calendar months remaining after the notice month. The Investor may give Evolution Stables written notice to exit. The next scheduled payment remains due. Billing then stops, and the one-month advance plus three-month reserve fund the following four months. Distribution rights continue while the account is funded. The stake ends at zero after the fifth month.
+**6.1 Voluntary Exit (Subscription Float only):** Voluntary Exit is available only to Subscription Float Investors with no arrears and at least five full calendar months remaining after the notice month. The Investor may give Evolution Stables written notice to exit. The next scheduled payment remains due. Billing then stops, and the one-month advance plus three-month refundable deposit fund the following four months. Distribution rights continue while the account is funded. The stake ends at zero after the fifth month.
 
-**6.2 Default & Forfeiture:** If a scheduled payment due on the 1st is missed, Evolution Stables Ltd will send written notice to the Investor during that month. The Investor may cure the arrears by the end of that month. If the account is not restored, default takes effect on the 1st of the next month. At default, already earned but unpaid winnings are distributed to the Investor. The three-month deposit reserve and the stake are forfeited to the Owner, and future distribution and ownership rights cease from the default date. Evolution Stables Ltd receives no financial benefit from a default.
+**6.2 Default & Forfeiture:** If a scheduled payment due on the 1st is missed, Evolution Stables Ltd will send written notice to the Investor during that month. The Investor may cure the arrears by the end of that month. If the account is not restored, default takes effect on the 1st of the next month. At default, already earned but unpaid winnings are distributed to the Investor. The three-month refundable deposit and the stake are forfeited to the Owner, and future distribution and ownership rights cease from the default date. Evolution Stables Ltd receives no financial benefit from a default.
 
 **Regulatory Forfeiture:** The Manager may also cancel an Investor's participation without refund if the Investor provides false or misleading information during onboarding or becomes disqualified or ineligible under the NZTR Rules of Racing (including Rule 411(b)).
 
@@ -148,9 +148,9 @@ This syndicate is a leasehold interest, not equity ownership. Leaseholders hold 
 
 **9.3 Settlement and Refunds:** Racing may end before the horse's care and rehoming are complete. Refunds are paid as soon as practicable after the Owner's final care and rehoming accounts are settled.
 - **Upfront Leases:** Receive a pro-rata refund of the lease fee for unused months remaining.
-- **Monthly Leases:** Billing stops, and unused prepaid payments and the deposit reserve are refunded.
+- **Monthly Leases:** Billing stops, and unused prepaid payments and the three-month refundable deposit are refunded.
 
-**9.4 Fixed Expiry:** At fixed expiry, the Syndicate winds up automatically and no further monthly obligations arise. If Evolution Stables offers a new lease, existing Investors have a right of first refusal. Evolution Stables will email the key terms and a reply date before offering the lease elsewhere. Participation requires a new agreement and Investor opt-in. Post-racing care and rehoming follow NZTR welfare requirements.
+**9.4 Fixed Expiry:** At fixed expiry, the Syndicate winds up automatically, monthly billing ends, and the three-month refundable deposit is refunded once final care accounts settle. If Evolution Stables offers a new lease, existing Investors have a right of first refusal. Evolution Stables will email the key terms and a reply date before offering the lease elsewhere. Participation requires a new agreement and Investor opt-in. Post-racing care and rehoming follow NZTR welfare requirements.
 
 ---
 

@@ -34,7 +34,7 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('PURCHASE_STAGE_LABELS = purchaseShellCopy.stages')
     expect(purchaseShellCopy.stages).toEqual([
       'Investment terms',
-      'Identity check',
+      'Identity verification',
       'Terms & Conditions',
       'Payment',
       'Confirmation',
@@ -142,7 +142,7 @@ describe('purchase journey 09A foundation contract', () => {
     expect(step1).toContain('aria-labelledby="investment-terms-heading"')
     expect(step1).toContain('step1Copy.decreaseStakeAria')
     expect(step1).toContain('step1Copy.increaseStakeAria')
-    expect(step1Copy.initialPaymentLabel).toBe('Initial payment')
+    expect(step1Copy.initialPaymentLabel).toBe('Initial payment of 5 months upfront')
     expect(step1Copy.monthlyThereafterLabel).toBe('Monthly thereafter')
     expect(step1Copy.leaseExpiryLabel).toBe('Lease expiry')
     expect(step1Copy.investorReturnLabel).toBe('Investor return')
@@ -438,7 +438,7 @@ describe('purchase journey 09F — Step 4 checkout gate', () => {
 
   it('keeps the editable name card out of the purchase flow', () => {
     expect(journey).not.toContain('NameConfirmation')
-    expect(journey).toContain('legalName={account?.kycVerifiedName ?? null}')
+    expect(journey).toContain('legalName={previewMode ? confirmedFullName : account?.kycVerifiedName ?? null}')
   })
 })
 

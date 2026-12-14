@@ -3,12 +3,12 @@ export const step1Copy = {
   stakeLabel: 'Your stake',
   minimumStake: (value: string) => `Min ${value}`,
   maximumStake: (value: string) => `Max ${value}`,
-  initialPaymentLabel: 'Initial payment',
+  initialPaymentLabel: 'Initial payment of 5 months upfront',
   initialPaymentDescription:
-    '5 months — 3-month refundable deposit, 1 month in advance, and the current period',
+    '3-month refundable deposit, current month, and 1 month in advance',
   monthlyThereafterLabel: 'Monthly thereafter',
-  monthlyThereafterDescription:
-    'Billed on the 1st of each month, starting next month',
+  monthlyThereafterDescription: (monthYear: string) =>
+    `Billed on the 1st of each month, starting ${monthYear}`,
   leaseExpiryLabel: 'Lease expiry',
   investorReturnLabel: 'Investor return',
   investorReturnValue: (percent: string) => `${percent} Gross Stakes`,

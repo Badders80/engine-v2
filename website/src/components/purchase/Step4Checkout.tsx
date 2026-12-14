@@ -5,8 +5,11 @@ import React from 'react'
 
 import { step4Copy } from '../../content/purchase'
 import {
+  formatMoney,
   formatStake,
   formatWholePercent,
+  nextNzMonthYearLabel,
+  previousMonthYearLabel,
   type PurchasePreview,
   type StakeQuote,
 } from '../../lib/purchasePreview'
@@ -22,34 +25,6 @@ export type Step4CheckoutProps = {
   checkoutBusy: boolean
   stalled: boolean
   checkoutUrl: string | null
-}
-
-const SHORT_MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const
-
-function nextNzMonthYearLabel(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-NZ', {
-    timeZone: 'Pacific/Auckland',
-    month: 'numeric',
-    year: 'numeric',
-  }).formatToParts(now)
-  const nzMonth = Number(parts.find((part) => part.type === 'month')?.value)
-  const nzYear = Number(parts.find((part) => part.type === 'year')?.value)
-  const nextMonth = SHORT_MONTHS[nzMonth % 12]
-  const nextYear = nzMonth === 12 ? nzYear + 1 : nzYear
-  return `${nextMonth} ${nextYear}`
 }
 
 function supportHref(offer: PurchasePreview['offer'], quote: StakeQuote): string {
@@ -82,6 +57,7 @@ export function Step4Checkout({
   const recovering = !opening && (checkoutFailed || stalled || paymentState !== 'ready')
   const support = supportHref(offer, quote)
   const nextMonthYear = nextNzMonthYearLabel()
+  const finalBillMonthYear = previousMonthYearLabel(offer.campaignEndDate)
 
   if (recovering) {
     return (
@@ -194,7 +170,11 @@ export function Step4Checkout({
       <StripeAttribution
         testId="stripe-payment-attribution"
         heading={step4Copy.providerHeading}
-        body={step4Copy.providerBody}
+        body={step4Copy.providerBody(
+          formatMoney(quote.monthlyNzd),
+          nextMonthYear,
+          finalBillMonthYear,
+        )}
       />
 
       {!opening ? (

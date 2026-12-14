@@ -92,7 +92,7 @@ describe('Sprint 12 Slice 12D identity gate', () => {
     expect(notified).toContain('border-status-pending')
     expect(notified).toContain('text-status-pending')
     expect(notified).not.toContain('text-destructive')
-    expect(notified).toContain('There was an issue with your verification.')
+    expect(notified).toContain('There was an issue with your verification')
     expect(notified).toContain('Someone from Evolution Stables will be in touch shortly to sort it out.')
     expect(notified.toLowerCase()).not.toContain('payment')
     expect(notified).not.toContain('Contact support')

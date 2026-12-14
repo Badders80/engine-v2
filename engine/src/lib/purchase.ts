@@ -43,9 +43,111 @@ import {
   upfrontTotal,
   validateStake,
 } from './pricing'
-import type { AccountRow, CheckoutSessionRow, PurchaseStore, SaleRow } from './purchaseStore'
+import type {
+  AccountRow,
+  CheckoutSessionRow,
+  PurchaseStore,
+  SaleRow,
+  SaleSubscriptionStatus,
+} from './purchaseStore'
 import { identityLastError, identityVerifiedName, type StripeGateway, type StripeWebhookEvent } from './stripe'
 import { termMonthsBetween } from './term'
+
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const
+
+/**
+ * Converts a Pacific/Auckland calendar date (00:00:00 wall-clock time) to UTC
+ * Unix seconds, handling NZDT (+13) and NZST (+12) accurately.
+ */
+export function nzMidnightUnix(year: number, month1To12: number, day: number): number {
+  const approxUtc = Date.UTC(year, month1To12 - 1, day, 0, 0, 0)
+  const parts = new Intl.DateTimeFormat('en-NZ', {
+    timeZone: 'Pacific/Auckland',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hour12: false,
+  }).formatToParts(new Date(approxUtc))
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+  const nzHour = get('hour') === 24 ? 0 : get('hour')
+  const nzAsUtc = Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    nzHour,
+    get('minute'),
+    get('second'),
+  )
+  const offsetMs = nzAsUtc - approxUtc
+  return Math.floor((approxUtc - offsetMs) / 1000)
+}
+
+export type MonthlyBillingSchedule = {
+  billingCycleAnchorUnix: number
+  billingStartsAtIso: string
+  billingStartsLabel: string
+  finalBillLabel: string
+  cancelAtUnix: number
+  cancelAtIso: string
+}
+
+/**
+ * Computes the recurring monthly Stripe billing window for a subscription_float
+ * lease:
+ * - First bill: 1st of the calendar month following join (00:00 NZ time).
+ * - Final bill: 1st of the calendar month before lease expiry (covering the
+ *   final month in advance; no bill in the expiry month).
+ * - Automatic cancellation: 15th of the final billing month (safely after the
+ *   final 1st-of-month charge and before the expiry month's 1st).
+ */
+export function monthlyBillingSchedule(
+  executedDate: string,
+  endDate: string,
+): MonthlyBillingSchedule | null {
+  const startMatch = /^(\d{4})-(\d{2})-\d{2}/.exec(executedDate.trim())
+  const endMatch = /^(\d{4})-(\d{2})-\d{2}/.exec(endDate.trim())
+  if (startMatch === null || endMatch === null) return null
+
+  const joinYear = Number(startMatch[1])
+  const joinMonth = Number(startMatch[2])
+  const endYear = Number(endMatch[1])
+  const endMonth = Number(endMatch[2])
+
+  const startYear = joinMonth === 12 ? joinYear + 1 : joinYear
+  const startMonth = (joinMonth % 12) + 1
+
+  const finalBillYear = endMonth === 1 ? endYear - 1 : endYear
+  const finalBillMonth = endMonth === 1 ? 12 : endMonth - 1
+
+  const billingCycleAnchorUnix = nzMidnightUnix(startYear, startMonth, 1)
+  const cancelAtUnix = nzMidnightUnix(finalBillYear, finalBillMonth, 15)
+  if (cancelAtUnix <= billingCycleAnchorUnix) return null
+
+  return {
+    billingCycleAnchorUnix,
+    billingStartsAtIso: new Date(billingCycleAnchorUnix * 1000).toISOString(),
+    billingStartsLabel: `1st ${SHORT_MONTHS[startMonth - 1]} ${startYear}`,
+    finalBillLabel: `1st ${SHORT_MONTHS[finalBillMonth - 1]} ${finalBillYear}`,
+    cancelAtUnix,
+    cancelAtIso: new Date(cancelAtUnix * 1000).toISOString(),
+  }
+}
 
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: string }
 
@@ -694,6 +796,10 @@ export async function openCheckoutSession(
 
   let session: { id: string; url: string }
   try {
+    const schedule =
+      quoteResult.value.paymentModel === 'subscription_float'
+        ? monthlyBillingSchedule(executedDate, quoteResult.value.endDate)
+        : null
     session = await stripe.createCheckoutSession({
       dslId: input.dslId,
       accountId: account.id,
@@ -702,9 +808,14 @@ export async function openCheckoutSession(
       stake: quoteResult.value.stake,
       amountNzd: quoteResult.value.initialPaymentNzd,
       executedDate,
-      stripeIdentityId: input.stripeIdentityId ?? null,
+      stripeIdentityId: input.stripeIdentityId ?? account.stripeIdentitySessionId ?? null,
       successUrl: input.successUrl,
       cancelUrl: input.cancelUrl,
+      customerEmail: account.email,
+      paymentModel: quoteResult.value.paymentModel,
+      monthlyAmountNzd: quoteResult.value.monthlyPaymentNzd,
+      billingStartsLabel: schedule?.billingStartsLabel,
+      finalBillingLabel: schedule?.finalBillLabel,
     })
   } catch (error) {
     const reason =
@@ -751,6 +862,7 @@ export async function openCheckoutSession(
 export type WebhookResult =
   | { action: 'sale_written'; sale: SaleRow; idempotentReplay: boolean; emailWarnings?: string[] }
   | { action: 'kyc_updated'; accountId: string; kycStatus: AccountRow['kycStatus'] }
+  | { action: 'subscription_updated'; stripeSubscriptionId: string; status: SaleSubscriptionStatus }
   | { action: 'refused'; reason: string; eventType: string }
   | { action: 'ignored'; eventType: string }
 
@@ -759,11 +871,21 @@ function metadataString(metadata: Record<string, unknown>, key: string): string 
   return typeof raw === 'string' ? raw.trim() : ''
 }
 
+function mapStripeSubscriptionStatus(raw: string): SaleSubscriptionStatus {
+  if (raw === 'active' || raw === 'trialing') return 'active'
+  if (raw === 'past_due' || raw === 'unpaid') return 'past_due'
+  if (raw === 'canceled') return 'canceled'
+  return 'pending'
+}
+
 export async function recordWebhookEvent(
   event: StripeWebhookEvent,
   store: PurchaseStore,
   emailSender: EmailSender = createInMemoryEmailSender(),
-  identityGateway?: Pick<StripeGateway, 'retrieveIdentitySession'>,
+  stripeGateway?: Pick<
+    StripeGateway,
+    'retrieveIdentitySession' | 'retrievePaymentIntentPaymentMethod' | 'createMonthlySubscription'
+  >,
 ): Promise<Result<WebhookResult>> {
   async function failWebhook(reason: string): Promise<Result<WebhookResult>> {
     await sendEngineEmail(
@@ -791,9 +913,9 @@ export async function recordWebhookEvent(
     try {
       let verifiedName = identityVerifiedName(obj)
       const sessionId = typeof obj.id === 'string' ? obj.id.trim() : ''
-      if (verifiedName === null && sessionId !== '' && identityGateway !== undefined) {
+      if (verifiedName === null && sessionId !== '' && stripeGateway !== undefined) {
         try {
-          const retrieved = await identityGateway.retrieveIdentitySession(sessionId)
+          const retrieved = await stripeGateway.retrieveIdentitySession(sessionId)
           verifiedName =
             retrieved.verifiedName === null || retrieved.verifiedName === undefined
               ? null
@@ -932,6 +1054,60 @@ export async function recordWebhookEvent(
     }
   }
 
+  if (event.type === 'invoice.payment_failed') {
+    const subscriptionId = typeof obj.subscription === 'string' ? obj.subscription.trim() : ''
+    if (subscriptionId !== '') {
+      const updated = await store.updateSaleSubscriptionByStripeId(subscriptionId, {
+        status: 'past_due',
+        lastError: 'Monthly invoice payment failed in Stripe',
+      })
+      if (updated !== null) {
+        return {
+          ok: true,
+          value: {
+            action: 'subscription_updated',
+            stripeSubscriptionId: subscriptionId,
+            status: updated.status,
+          },
+        }
+      }
+    }
+    return { ok: true, value: { action: 'ignored', eventType: event.type } }
+  }
+
+  if (
+    event.type === 'customer.subscription.updated' ||
+    event.type === 'customer.subscription.deleted'
+  ) {
+    const subscriptionId = typeof obj.id === 'string' ? obj.id.trim() : ''
+    if (subscriptionId !== '') {
+      const rawStatus = typeof obj.status === 'string' ? obj.status.trim() : ''
+      const cancelAt = typeof obj.cancel_at === 'number' ? obj.cancel_at : null
+      const endedAt = typeof obj.ended_at === 'number' ? obj.ended_at : null
+      const status: SaleSubscriptionStatus =
+        event.type === 'customer.subscription.deleted'
+          ? cancelAt !== null && endedAt !== null && endedAt >= cancelAt
+            ? 'completed'
+            : 'canceled'
+          : mapStripeSubscriptionStatus(rawStatus)
+      const updated = await store.updateSaleSubscriptionByStripeId(subscriptionId, {
+        status,
+        ...(status === 'active' || status === 'completed' ? { lastError: null } : {}),
+      })
+      if (updated !== null) {
+        return {
+          ok: true,
+          value: {
+            action: 'subscription_updated',
+            stripeSubscriptionId: subscriptionId,
+            status: updated.status,
+          },
+        }
+      }
+    }
+    return { ok: true, value: { action: 'ignored', eventType: event.type } }
+  }
+
   if (event.type === 'payment_intent.payment_failed' || event.type === 'checkout.session.expired') {
     // Card declines and expired checkouts write no sale and send no founder alert (PLAN.md:236).
     return { ok: true, value: { action: 'ignored', eventType: event.type } }
@@ -1011,18 +1187,121 @@ export async function recordWebhookEvent(
     )
   }
 
+  async function ensureMonthlySubscription(
+    settledSale: SaleRow,
+    settledHorseName: string,
+  ): Promise<void> {
+    if (settledSale.paymentModelAtSale !== 'subscription_float') return
+    if (
+      stripeGateway?.retrievePaymentIntentPaymentMethod === undefined ||
+      stripeGateway?.createMonthlySubscription === undefined
+    ) {
+      return
+    }
+    const existing = await store.getSaleSubscription(settledSale.id)
+    if (existing !== null && existing.stripeSubscriptionId !== null && existing.status === 'active') {
+      return
+    }
+
+    const monthlyAmountNzd =
+      settledSale.retailMonthlyPerPercent !== null
+        ? totalForStake(settledSale.retailMonthlyPerPercent, settledSale.stake)
+        : 0
+    const endDate = settledSale.termEnd ?? settledSale.endDate
+    const executed = bound?.executedDate ?? settledSale.termStart
+    const schedule =
+      executed !== null && endDate !== null ? monthlyBillingSchedule(executed, endDate) : null
+    if (monthlyAmountNzd <= 0 || schedule === null) return
+
+    const customerId = typeof obj.customer === 'string' ? obj.customer.trim() : ''
+    const paymentIntentId =
+      typeof obj.payment_intent === 'string' ? obj.payment_intent.trim() : ''
+    if (customerId === '' || paymentIntentId === '') {
+      const reason = `sale ${settledSale.contractId} missing Stripe customer or payment_intent for recurring monthly billing`
+      await store.upsertSaleSubscription({
+        saleId: settledSale.id,
+        stripeCustomerId: customerId || null,
+        stripePaymentMethodId: null,
+        stripeSubscriptionId: null,
+        monthlyAmountNzd,
+        billingStartsAt: schedule.billingStartsAtIso,
+        cancelAt: schedule.cancelAtIso,
+        status: 'failed',
+        lastError: reason,
+      })
+      await sendEngineEmail(
+        { kind: 'founder_our_fault_failure', stage: 'webhook', reason },
+        emailSender,
+      )
+      return
+    }
+
+    try {
+      const paymentMethodId = await stripeGateway.retrievePaymentIntentPaymentMethod(paymentIntentId)
+      if (paymentMethodId === null) {
+        throw new Error(`payment_intent ${paymentIntentId} has no attached payment_method`)
+      }
+      const created = await stripeGateway.createMonthlySubscription({
+        saleId: settledSale.id,
+        contractId: settledSale.contractId,
+        dslId: settledSale.dslId,
+        accountId: settledSale.userId,
+        horseLegalName: settledHorseName,
+        stake: settledSale.stake,
+        customerId,
+        paymentMethodId,
+        monthlyAmountNzd,
+        billingCycleAnchorUnix: schedule.billingCycleAnchorUnix,
+        cancelAtUnix: schedule.cancelAtUnix,
+      })
+      await store.upsertSaleSubscription({
+        saleId: settledSale.id,
+        stripeCustomerId: customerId,
+        stripePaymentMethodId: paymentMethodId,
+        stripeSubscriptionId: created.id,
+        monthlyAmountNzd,
+        billingStartsAt: schedule.billingStartsAtIso,
+        cancelAt: schedule.cancelAtIso,
+        status: mapStripeSubscriptionStatus(created.status),
+        lastError: null,
+      })
+    } catch (error) {
+      const reason = `sale ${settledSale.contractId} monthly subscription setup failed: ${
+        error instanceof Error ? error.message : 'unknown error'
+      }`
+      await store.upsertSaleSubscription({
+        saleId: settledSale.id,
+        stripeCustomerId: customerId,
+        stripePaymentMethodId: null,
+        stripeSubscriptionId: null,
+        monthlyAmountNzd,
+        billingStartsAt: schedule.billingStartsAtIso,
+        cancelAt: schedule.cancelAtIso,
+        status: 'failed',
+        lastError: reason,
+      })
+      await sendEngineEmail(
+        { kind: 'founder_our_fault_failure', stage: 'webhook', reason },
+        emailSender,
+      )
+    }
+  }
+
+  let horseLegalName = bound?.horseLegalName ?? ''
+  if (horseLegalName === '') {
+    const dsl = await store.findDslById(sale.dslId)
+    const horse = dsl === null ? null : await store.findHorseById(dsl.horseId)
+    horseLegalName = horse?.legalName ?? 'your horse'
+  }
+
+  await ensureMonthlySubscription(sale, horseLegalName)
+
   if (recorded.outcome === 'idempotent_replay') {
     // Sprint 02 delivery outbox: a replay re-runs PENDING rows with the
     // idempotent sale return (the confirmation send retriable without
     // duplicating anything — unique(sale_id, kind) guards the rows).
     const confirmation = await store.getSaleFollowup(sale.id, 'confirmation_email')
     if (confirmation !== null && confirmation.status !== 'sent') {
-      let horseLegalName = bound?.horseLegalName ?? ''
-      if (horseLegalName === '') {
-        const dsl = await store.findDslById(sale.dslId)
-        const horse = dsl === null ? null : await store.findHorseById(dsl.horseId)
-        horseLegalName = horse?.legalName ?? 'your horse'
-      }
       const emailWarnings: string[] = []
       try {
         const receipt = await sendEngineEmail(
@@ -1046,13 +1325,6 @@ export async function recordWebhookEvent(
       ok: true,
       value: { action: 'sale_written', sale, idempotentReplay: true },
     }
-  }
-
-  let horseLegalName = bound?.horseLegalName ?? ''
-  if (horseLegalName === '') {
-    const dsl = await store.findDslById(sale.dslId)
-    const horse = dsl === null ? null : await store.findHorseById(dsl.horseId)
-    horseLegalName = horse?.legalName ?? 'your horse'
   }
 
   const emailWarnings: string[] = []

@@ -17,9 +17,10 @@ export const step3Copy = {
     `${stake} fixed-term leasehold (of ${syndicateSize} total syndicate)`,
   initialPaymentLabel: 'Initial payment',
   initialPaymentDetail: (money: string) =>
-    `${money} (3-month refundable deposit, 1 month in advance, plus current period)`,
+    `${money} (3-month refundable deposit, current month, and 1 month in advance)`,
   monthlyFeeLabel: 'Monthly fee',
-  monthlyFeeDetail: (money: string) => `${money}/month from next month (GST inclusive)`,
+  monthlyFeeDetail: (money: string, monthYear: string) =>
+    `${money}/month from 1st ${monthYear} (GST inclusive)`,
   leaseExpiryLabel: 'Lease expiry',
   leaseExpiryDetail: (expiry: string, months: number | null) =>
     `${expiry}${months === null ? '' : ` (${months} months remaining)`}`,
@@ -31,7 +32,7 @@ export const step3Copy = {
   stakeLine: (stake: string, syndicateSize: string) =>
     `Your stake: ${stake} fixed-term leasehold (of ${syndicateSize} total syndicate)`,
   initialPaymentLine: (money: string) =>
-    `Initial payment: ${money} (3-month refundable deposit, 1 month in advance, plus current period)`,
+    `Initial payment: ${money} (3-month refundable deposit, current month, and 1 month in advance)`,
   monthlyFeeLine: (money: string) =>
     `Monthly fee: ${money}/month from next month (GST inclusive)`,
   leaseExpiryLine: (expiry: string, months: number | null) =>

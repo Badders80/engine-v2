@@ -84,6 +84,23 @@ export type SaleFollowup = {
   sentAt: string | null
 }
 
+export type SubscriptionWireRow = {
+  sale_id: string
+  stripe_subscription_id: string | null
+  monthly_amount_nzd: number | string
+  billing_starts_at: string
+  cancel_at: string
+  status: string
+}
+
+export type SaleSubscription = {
+  stripeSubscriptionId: string | null
+  monthlyAmountNzd: number
+  billingStartsAt: string
+  cancelAt: string
+  status: string
+}
+
 export type SaleRecord = {
   id: string
   dslId: string
@@ -101,6 +118,7 @@ export type SaleRecord = {
   contractId: string
   executedPackPdfHash: string
   followups: SaleFollowup[]
+  subscription?: SaleSubscription | null
   createdAt: string
 }
 
@@ -147,6 +165,15 @@ const FOLLOWUP_SELECT = [
   'sent_at',
 ].join(', ')
 
+const SUBSCRIPTION_SELECT = [
+  'sale_id',
+  'stripe_subscription_id',
+  'monthly_amount_nzd',
+  'billing_starts_at',
+  'cancel_at',
+  'status',
+].join(', ')
+
 export function toAccountProfile(row: AccountWireRow): AccountProfile {
   return {
     id: row.id,
@@ -175,6 +202,16 @@ export function toSaleFollowup(row: FollowupWireRow): SaleFollowup {
   }
 }
 
+export function toSaleSubscription(row: SubscriptionWireRow): SaleSubscription {
+  return {
+    stripeSubscriptionId: row.stripe_subscription_id,
+    monthlyAmountNzd: Number(row.monthly_amount_nzd),
+    billingStartsAt: row.billing_starts_at,
+    cancelAt: row.cancel_at,
+    status: row.status,
+  }
+}
+
 export function toSaleRecord(row: SaleWireRow): SaleRecord {
   return {
     id: row.id,
@@ -193,6 +230,7 @@ export function toSaleRecord(row: SaleWireRow): SaleRecord {
     contractId: row.contract_id,
     executedPackPdfHash: row.executed_pack_pdf_hash,
     followups: [],
+    subscription: null,
     createdAt: row.created_at,
   }
 }
@@ -336,6 +374,21 @@ export async function readMyStable(options: {
     }
     for (const sale of sales) {
       sale.followups = byId.get(sale.id) ?? []
+    }
+
+    const { data: subscriptionData, error: subscriptionError } = await client
+      .from('sale_subscriptions')
+      .select(SUBSCRIPTION_SELECT)
+      .in('sale_id', sales.map((sale) => sale.id))
+
+    if (!subscriptionError) {
+      const subBySaleId = new Map<string, SaleSubscription>()
+      for (const row of (subscriptionData ?? []) as unknown as SubscriptionWireRow[]) {
+        subBySaleId.set(row.sale_id, toSaleSubscription(row))
+      }
+      for (const sale of sales) {
+        sale.subscription = subBySaleId.get(sale.id) ?? null
+      }
     }
   }
 

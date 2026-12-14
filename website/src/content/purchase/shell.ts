@@ -4,7 +4,7 @@ export const purchaseShellCopy = {
   close: 'Close purchase',
   stages: [
     'Investment terms',
-    'Identity check',
+    'Identity verification',
     'Terms & Conditions',
     'Payment',
     'Confirmation',

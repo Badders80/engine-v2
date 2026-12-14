@@ -192,6 +192,42 @@ export type SaleRow = NewSale & {
   createdAt: string
 }
 
+export type SaleSubscriptionStatus =
+  | 'pending'
+  | 'active'
+  | 'past_due'
+  | 'canceled'
+  | 'completed'
+  | 'failed'
+
+export type SaleSubscriptionRow = {
+  id: string
+  saleId: string
+  stripeCustomerId: string | null
+  stripePaymentMethodId: string | null
+  stripeSubscriptionId: string | null
+  monthlyAmountNzd: number
+  currency: string
+  billingStartsAt: string
+  cancelAt: string
+  status: SaleSubscriptionStatus
+  lastError: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type UpsertSaleSubscriptionInput = {
+  saleId: string
+  stripeCustomerId: string | null
+  stripePaymentMethodId: string | null
+  stripeSubscriptionId: string | null
+  monthlyAmountNzd: number
+  billingStartsAt: string
+  cancelAt: string
+  status: SaleSubscriptionStatus
+  lastError?: string | null
+}
+
 /** The one call that replaces insertSale + completeCheckoutSession + sellStake. */
 export type RecordSaleInput = {
   checkoutId: string | null
@@ -270,6 +306,12 @@ export interface PurchaseStore extends DslStore {
     kind: SaleFollowupKind,
     resendMessageId: string | null,
   ): Promise<void>
+  getSaleSubscription(saleId: string): Promise<SaleSubscriptionRow | null>
+  upsertSaleSubscription(input: UpsertSaleSubscriptionInput): Promise<SaleSubscriptionRow>
+  updateSaleSubscriptionByStripeId(
+    stripeSubscriptionId: string,
+    patch: { status: SaleSubscriptionStatus; lastError?: string | null },
+  ): Promise<SaleSubscriptionRow | null>
   findCheckoutSessionById(id: string): Promise<CheckoutSessionRow | null>
   findCheckoutSessionByStripeSessionId(stripeSessionId: string): Promise<CheckoutSessionRow | null>
   /**
@@ -332,7 +374,8 @@ export function createInMemoryPurchaseStore(): InMemoryPurchaseStore {
   const accounts: AccountRow[] = []
   const sales: SaleRow[] = []
   const checkoutSessions: CheckoutSessionRow[] = []
-const saleFollowups: SaleFollowup[] = []
+  const saleFollowups: SaleFollowup[] = []
+  const saleSubscriptions: SaleSubscriptionRow[] = []
 
   /**
    * The in-memory analogue of the RPC's `select ... for update`: one atomic
@@ -891,6 +934,64 @@ const saleFollowups: SaleFollowup[] = []
       row.status = 'sent'
       row.sentAt = new Date().toISOString()
       row.resendMessageId = resendMessageId
+    },
+
+    async getSaleSubscription(saleId) {
+      const found = saleSubscriptions.find((row) => row.saleId === saleId)
+      return found === undefined ? null : { ...found }
+    },
+
+    async upsertSaleSubscription(input) {
+      const now = nowIso()
+      const index = saleSubscriptions.findIndex((row) => row.saleId === input.saleId)
+      if (index >= 0) {
+        const updated: SaleSubscriptionRow = {
+          ...saleSubscriptions[index],
+          stripeCustomerId: input.stripeCustomerId,
+          stripePaymentMethodId: input.stripePaymentMethodId,
+          stripeSubscriptionId: input.stripeSubscriptionId,
+          monthlyAmountNzd: input.monthlyAmountNzd,
+          billingStartsAt: input.billingStartsAt,
+          cancelAt: input.cancelAt,
+          status: input.status,
+          lastError: input.lastError ?? null,
+          updatedAt: now,
+        }
+        saleSubscriptions[index] = updated
+        return { ...updated }
+      }
+      const created: SaleSubscriptionRow = {
+        id: newId(),
+        saleId: input.saleId,
+        stripeCustomerId: input.stripeCustomerId,
+        stripePaymentMethodId: input.stripePaymentMethodId,
+        stripeSubscriptionId: input.stripeSubscriptionId,
+        monthlyAmountNzd: input.monthlyAmountNzd,
+        currency: 'nzd',
+        billingStartsAt: input.billingStartsAt,
+        cancelAt: input.cancelAt,
+        status: input.status,
+        lastError: input.lastError ?? null,
+        createdAt: now,
+        updatedAt: now,
+      }
+      saleSubscriptions.push(created)
+      return { ...created }
+    },
+
+    async updateSaleSubscriptionByStripeId(stripeSubscriptionId, patch) {
+      const index = saleSubscriptions.findIndex(
+        (row) => row.stripeSubscriptionId === stripeSubscriptionId,
+      )
+      if (index === -1) return null
+      const updated: SaleSubscriptionRow = {
+        ...saleSubscriptions[index],
+        status: patch.status,
+        ...(patch.lastError === undefined ? {} : { lastError: patch.lastError }),
+        updatedAt: nowIso(),
+      }
+      saleSubscriptions[index] = updated
+      return { ...updated }
     },
 
     async attachStripeSession(checkoutId, stripeSessionId) {

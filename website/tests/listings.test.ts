@@ -318,7 +318,7 @@ describe('the reads originate at dsls', () => {
     for (const { path, table } of reads) {
       if (path === MYSTABLE) {
         expect(
-          ['accounts', 'sales', 'sale_followups'],
+          ['accounts', 'sales', 'sale_followups', 'sale_subscriptions'],
           `${path} reads disallowed table ${table}`,
         ).toContain(table)
       } else if (path === LISTINGS) {

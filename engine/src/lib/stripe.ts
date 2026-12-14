@@ -88,6 +88,11 @@ export type StripeCheckoutSessionInput = {
   stripeIdentityId: string | null
   successUrl: string
   cancelUrl: string
+  customerEmail?: string
+  paymentModel?: 'subscription_float' | 'upfront'
+  monthlyAmountNzd?: number
+  billingStartsLabel?: string
+  finalBillingLabel?: string
 }
 
 export type StripeCheckoutSession = {
@@ -95,10 +100,31 @@ export type StripeCheckoutSession = {
   url: string
 }
 
+export type StripeMonthlySubscriptionInput = {
+  saleId: string
+  contractId: string
+  dslId: string
+  accountId: string
+  horseLegalName: string
+  stake: number
+  customerId: string
+  paymentMethodId: string
+  monthlyAmountNzd: number
+  billingCycleAnchorUnix: number
+  cancelAtUnix: number
+}
+
+export type StripeSubscription = {
+  id: string
+  status: string
+}
+
 export interface StripeGateway {
   createIdentitySession(input: StripeIdentitySessionInput): Promise<StripeIdentitySession>
   retrieveIdentitySession(sessionId: string): Promise<StripeIdentitySession>
   createCheckoutSession(input: StripeCheckoutSessionInput): Promise<StripeCheckoutSession>
+  retrievePaymentIntentPaymentMethod?(paymentIntentId: string): Promise<string | null>
+  createMonthlySubscription?(input: StripeMonthlySubscriptionInput): Promise<StripeSubscription>
 }
 
 export type StripeWebhookEvent = {
@@ -203,12 +229,17 @@ export function createStripeGatewayFromEnv(
     throw new Error(`${STRIPE_SECRET_KEY_ENV} must be set on the engine`)
   }
 
-  async function postForm(path: string, pairs: [string, string][]): Promise<Record<string, unknown>> {
+  async function postForm(
+    path: string,
+    pairs: [string, string][],
+    idempotencyKey?: string,
+  ): Promise<Record<string, unknown>> {
     const response = await fetch(`${STRIPE_API_BASE}${path}`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${secretKey}`,
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...(idempotencyKey === undefined ? {} : { 'Idempotency-Key': idempotencyKey }),
       },
       body: encodeForm(pairs),
     })
@@ -286,6 +317,7 @@ export function createStripeGatewayFromEnv(
 
     async createCheckoutSession(input) {
       const amountCents = Math.round(input.amountNzd * 100)
+      const isRecurring = input.paymentModel === 'subscription_float'
       const pairs: [string, string][] = [
         ['mode', 'payment'],
         ['success_url', input.successUrl],
@@ -304,6 +336,33 @@ export function createStripeGatewayFromEnv(
         ['metadata[amount_nzd]', String(input.amountNzd)],
         ['metadata[executed_date]', input.executedDate],
       ]
+      if (input.customerEmail !== undefined && input.customerEmail.trim() !== '') {
+        pairs.push(['customer_email', input.customerEmail.trim()])
+      }
+      if (isRecurring) {
+        pairs.push(['customer_creation', 'always'])
+        pairs.push(['payment_intent_data[setup_future_usage]', 'off_session'])
+        const monthlyText =
+          input.monthlyAmountNzd !== undefined && input.billingStartsLabel !== undefined
+            ? `5 months upfront (3-month refundable deposit, current month, and 1 month in advance). Monthly fee of $${input.monthlyAmountNzd} NZD billed automatically on the 1st of each month from ${input.billingStartsLabel}.`
+            : '5 months upfront (3-month refundable deposit, current month, and 1 month in advance). Ongoing monthly fee billed automatically on the 1st of each month.'
+        pairs.push(['line_items[0][price_data][product_data][description]', monthlyText])
+        if (input.monthlyAmountNzd !== undefined && input.billingStartsLabel !== undefined) {
+          const rangeText =
+            input.finalBillingLabel !== undefined
+              ? `from ${input.billingStartsLabel} to ${input.finalBillingLabel}`
+              : `starting ${input.billingStartsLabel}`
+          pairs.push([
+            'custom_text[submit][message]',
+            `Your card will be billed $${input.monthlyAmountNzd} NZD on the 1st of each month ${rangeText} (your final month is already covered by the month paid in advance).`,
+          ])
+        }
+      } else if (input.paymentModel === 'upfront') {
+        pairs.push([
+          'line_items[0][price_data][product_data][description]',
+          'Full upfront lease payment (GST inclusive). No recurring monthly charges.',
+        ])
+      }
       if (input.stripeIdentityId !== null) {
         pairs.push(['metadata[stripe_identity_id]', input.stripeIdentityId])
       }
@@ -312,6 +371,47 @@ export function createStripeGatewayFromEnv(
       return {
         id: String(data.id ?? ''),
         url: String(data.url ?? ''),
+      }
+    },
+
+    async retrievePaymentIntentPaymentMethod(paymentIntentId) {
+      const data = await getResource(
+        `/payment_intents/${encodeURIComponent(paymentIntentId)}`,
+      )
+      const pm = data.payment_method
+      if (typeof pm === 'string' && pm.trim() !== '') return pm.trim()
+      if (typeof pm === 'object' && pm !== null && typeof (pm as Record<string, unknown>).id === 'string') {
+        const id = String((pm as Record<string, unknown>).id).trim()
+        return id === '' ? null : id
+      }
+      return null
+    },
+
+    async createMonthlySubscription(input) {
+      const monthlyCents = Math.round(input.monthlyAmountNzd * 100)
+      const pairs: [string, string][] = [
+        ['customer', input.customerId],
+        ['default_payment_method', input.paymentMethodId],
+        ['items[0][price_data][currency]', 'nzd'],
+        ['items[0][price_data][unit_amount]', String(monthlyCents)],
+        ['items[0][price_data][recurring][interval]', 'month'],
+        [
+          'items[0][price_data][product_data][name]',
+          `${input.horseLegalName} — ${input.stake}% Monthly Lease Fee`,
+        ],
+        ['billing_cycle_anchor', String(input.billingCycleAnchorUnix)],
+        ['proration_behavior', 'none'],
+        ['cancel_at', String(input.cancelAtUnix)],
+        ['metadata[sale_id]', input.saleId],
+        ['metadata[contract_id]', input.contractId],
+        ['metadata[dsl_id]', input.dslId],
+        ['metadata[account_id]', input.accountId],
+        ['metadata[stake]', String(input.stake)],
+      ]
+      const data = await postForm('/subscriptions', pairs, `sub-${input.saleId}`)
+      return {
+        id: String(data.id ?? ''),
+        status: String(data.status ?? 'active'),
       }
     },
   }

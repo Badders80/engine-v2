@@ -12,7 +12,7 @@ import {
 } from '../../lib/purchasePreview'
 import { Button } from '../ui/Button'
 import { FigureRow, MoneyFigure } from '../ui/FigureRow'
-import { ExclamationIcon, PURCHASE_PANEL_CLASS, StripeAttribution } from './purchaseUi'
+import { PendingAlertSeal, PURCHASE_PANEL_CLASS, StripeAttribution } from './purchaseUi'
 
 export type Step4CheckoutProps = {
   offer: PurchasePreview['offer']
@@ -89,9 +89,7 @@ export function Step4Checkout({
         className="mx-auto flex min-h-full w-full max-w-[416px] flex-col items-center justify-center gap-5 text-center"
         aria-labelledby="payment-heading"
       >
-        <span className="inline-flex size-14 items-center justify-center rounded-pill bg-status-pending/15 text-status-pending">
-          <ExclamationIcon />
-        </span>
+        <PendingAlertSeal />
 
         <div role="status">
           <h2

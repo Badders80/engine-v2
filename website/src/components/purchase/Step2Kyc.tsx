@@ -3,7 +3,7 @@
 import React from 'react'
 
 import { step2Copy } from '../../content/purchase'
-import { SECONDARY_CLASS, StripeAttribution } from './purchaseUi'
+import { PendingAlertSeal, SECONDARY_CLASS, StripeAttribution } from './purchaseUi'
 import type { PurchaseKycState } from '../../lib/purchasePreview'
 
 export type Step2KycProps = {
@@ -19,26 +19,6 @@ export type Step2KycProps = {
 
 const SUPPORT_HREF =
   'mailto:info@evolutionstables.nz?subject=Identity%20verification%20support'
-
-function PendingIssueSeal() {
-  return (
-    <div className="mx-auto mb-6 grid size-16 place-items-center rounded-pill bg-status-pending/15 text-status-pending" aria-hidden="true">
-      <svg
-        viewBox="0 0 24 24"
-        className="size-8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 8v4.5" />
-        <circle cx="12" cy="16" r="0.6" fill="currentColor" stroke="none" />
-      </svg>
-    </div>
-  )
-}
 
 /**
  * Step 2 — the identity gate.
@@ -78,7 +58,7 @@ export function Step2Kyc({
       aria-labelledby="identity-gate-heading"
     >
       <div aria-live={failed ? 'polite' : undefined}>
-        {failed ? <PendingIssueSeal /> : null}
+        {failed ? <PendingAlertSeal className="mx-auto mb-6" /> : null}
         <h2
           id="identity-gate-heading"
           className="mx-auto max-w-xs text-2xl font-light leading-heading text-heading"
@@ -126,9 +106,6 @@ export function Step2Kyc({
 
         {verified ? (
           <>
-            <p className="mt-2 text-caption font-light leading-body text-muted-foreground">
-              {step2Copy.verifiedName(legalName ?? 'Unavailable')}
-            </p>
             {legalName === null ? (
               <p className="mt-3 text-body-small font-light leading-body text-ink">
                 {step2Copy.missingName}
@@ -146,7 +123,9 @@ export function Step2Kyc({
                     className="mt-0.5 size-5 shrink-0 accent-legal-checkbox focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
                   />
                   <span className="text-body-small font-light leading-body text-ink">
-                    {step2Copy.verifiedConfirmation(legalName)}
+                    {step2Copy.verifiedConfirmationPrefix}{' '}
+                    <span className="font-medium text-heading">{legalName}</span>{' '}
+                    {step2Copy.verifiedConfirmationSuffix}
                   </span>
                 </label>
               </>

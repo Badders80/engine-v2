@@ -202,7 +202,10 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(journey).toContain('data-purchase-footer=""')
     expect(journey).toContain('flex min-h-0 flex-1 flex-col')
     expect(journey).toContain('overflow-y-auto')
-    expect(journey).toContain('shrink-0 border-t border-border bg-surface/95')
+    expect(journey).toContain('backdrop-blur-2xl')
+    expect(journey).toContain('maskImage:')
+    expect(journey).not.toContain('border-b border-border bg-surface')
+    expect(journey).not.toContain('border-t border-border bg-surface')
   })
 
   it('carries one compact header: utility row, horse title, eyebrow and track', () => {
@@ -355,7 +358,8 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
 
   it('confirms a returning KYC legal name before documents unlock', () => {
     expect(step2Copy.verifiedConfirmation('ALEXANDER BADDELEY')).toContain('I confirm I am ALEXANDER BADDELEY')
-    expect(step3).toContain('step2Copy.verifiedConfirmation(legalName)')
+    expect(step3).toContain('step2Copy.verifiedConfirmationPrefix')
+    expect(step3).toContain('step2Copy.verifiedConfirmationSuffix')
     expect(step3).toContain('identityConfirmed')
     expect(journey).toContain('const [identityConfirmed, setIdentityConfirmed]')
     expect(journey).toContain('label: step2Copy.continueAction(confirmedFullName)')

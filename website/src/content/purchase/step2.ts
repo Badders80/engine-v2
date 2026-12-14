@@ -13,6 +13,8 @@ export const step2Copy = {
   verifiedName: (name: string) => `Legal name · ${name}`,
   verifiedDocumentBody:
     'This name will appear on your syndicate documents.',
+  verifiedConfirmationPrefix: 'I confirm I am',
+  verifiedConfirmationSuffix: 'and this verified identity belongs to this account.',
   verifiedConfirmation: (name: string) =>
     `I confirm I am ${name} and this verified identity belongs to this account.`,
   missingName:

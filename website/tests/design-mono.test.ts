@@ -33,7 +33,7 @@ describe('Sprint 12 design authority and mono boundary', () => {
     expect(design).toContain('an accepted row reads `Accepted`')
     expect(design).toContain('reserving mint labels and display-size money figures')
     expect(design).toContain('Return to Marketplace')
-    expect(design).toContain('provider block and raised state panel are the only two bordered surfaces')
+    expect(design).toContain('all identity state copy sits unboxed above the single boxed `StripeAttribution` panel')
   })
 
   it('guards figure-scale mono while preserving machine and table uses', () => {
@@ -69,9 +69,9 @@ describe('Sprint 12 design authority and mono boundary', () => {
   })
 
 
-  it('keeps Step 3 version metadata mono while instructions use the UI face', () => {
+  it('keeps Step 3 instructions in the UI face without mono document sublabels', () => {
     const step3 = source('components/purchase/Step3Documents.tsx')
-    expect(step3).toContain('{step3Copy.version(pack.version)}')
+    expect(step3).not.toContain('{step3Copy.version(pack.version)}')
     expect(step3).not.toMatch(/label-spec[^<]*Read to the end to accept/)
     expect(step3).toContain('step3Copy.scrollToRead')
   })

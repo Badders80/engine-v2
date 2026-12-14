@@ -17,11 +17,24 @@ import { formatMoney } from '../../lib/purchasePreview'
 export const MONEY_FIGURE_CLASS =
   'tabular-nums text-section-heading font-light leading-none tracking-tight text-heading'
 
-export function MoneyFigure({ value }: { value: number }) {
-  return <span className={MONEY_FIGURE_CLASS}>{formatMoney(value)}</span>
+export const MONEY_FIGURE_INLINE_CLASS =
+  'tabular-nums text-body font-medium leading-heading text-heading'
+
+export function MoneyFigure({
+  value,
+  size = 'display',
+}: {
+  value: number
+  size?: 'display' | 'inline'
+}) {
+  return (
+    <span className={size === 'inline' ? MONEY_FIGURE_INLINE_CLASS : MONEY_FIGURE_CLASS}>
+      {formatMoney(value)}
+    </span>
+  )
 }
 
-export type FigureRowVariant = 'default' | 'heading' | 'action-heading' | 'return'
+export type FigureRowVariant = 'default' | 'heading' | 'action-heading' | 'return' | 'detail'
 
 export type FigureRowProps = {
   label: ReactNode
@@ -38,6 +51,7 @@ const LABEL_VARIANT_CLASS: Record<FigureRowVariant, string> = {
   heading: 'label-eyebrow text-heading',
   'action-heading': 'label-action text-heading',
   return: 'label-action text-spot-mint',
+  detail: 'text-body font-medium leading-heading text-heading',
 }
 
 export function FigureRow({
@@ -50,11 +64,13 @@ export function FigureRow({
   className = '',
 }: FigureRowProps) {
   const labelClass = LABEL_VARIANT_CLASS[variant]
+  const isDetail = variant === 'detail'
 
   return (
     <div
       className={[
-        'flex items-end justify-between gap-4 py-3',
+        'flex justify-between gap-4',
+        isDetail ? 'items-start py-4' : 'items-end py-3',
         bordered ? 'border-b border-border' : '',
         className,
       ]
@@ -62,9 +78,9 @@ export function FigureRow({
         .join(' ')}
     >
       {description ? (
-        <dt>
+        <dt className="min-w-0">
           <p className={labelClass}>{label}</p>
-          <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
+          <p className="mt-1 text-caption font-light leading-body text-muted-foreground">
             {description}
           </p>
         </dt>

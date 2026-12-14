@@ -1,19 +1,15 @@
 export const step2Copy = {
   requiredHeading: 'Confirm your identity',
   verifiedHeading: 'Identity verified',
-  failedHeading: 'We couldn’t verify your identity',
+  failedHeading: 'There was an issue with your verification.',
   introduction:
-    'A quick photo ID and selfie check via Stripe Identity before you sign.',
-  providerHeading: 'Verified by',
+    'Before we go any further, we need to confirm who you are. Next, you’ll be redirected to Stripe to complete your identity verification.',
+  providerHeading: 'Powered by',
   privacy:
-    'Your ID and biometric information are encrypted and handled under the NZ Privacy Act 2020.',
-  readyHeading: 'Ready when you are',
-  readyBody:
-    'Once verified, you won’t need to repeat this for future stakes.',
+    'Your ID and biometric information are encrypted and handled under the NZ Privacy Act 2020, and collected in compliance with NZTR syndication requirements.',
   pendingHeading: 'Verification in progress',
   pendingBody:
     'Return to your open Stripe session to finish where you left off, or check your status below.',
-  verifiedHeadingCard: 'Your identity is verified',
   verifiedName: (name: string) => `Legal name · ${name}`,
   verifiedDocumentBody:
     'This name will appear on your syndicate documents.',
@@ -22,7 +18,7 @@ export const step2Copy = {
   missingName:
     'Stripe verified your identity but did not return a legal name. Re-run identity verification to continue.',
   failureBody:
-    'Our team has been notified and will review what happened.',
+    'Someone from Evolution Stables will be in touch shortly to sort it out. You don’t need to do anything else for now.',
   failureFallback:
     'We couldn’t log this automatically — please contact support.',
   supportAction: 'Contact support',

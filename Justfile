@@ -1,11 +1,29 @@
-# Boot local website (http://localhost:3000) and engine (http://127.0.0.1:3001) together.
+# Boot local website (:3000), engine (:3001), and Stripe test webhook forwarding together.
 dev:
 	#!/usr/bin/env bash
 	set -euo pipefail
 	trap 'kill 0 2>/dev/null || true' EXIT INT TERM
-	pnpm --filter engine dev &
+	STRIPE_KEY=""
+	if [ -f engine/.env.local ]; then
+		STRIPE_KEY="$(grep -E '^STRIPE_SECRET_KEY=' engine/.env.local | tail -n 1 | cut -d= -f2- | sed -E 's/#.*//; s/^[[:space:]]+//; s/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'\''(.*)'\''$/\1/' || true)"
+	fi
+	if command -v stripe >/dev/null 2>&1 && [[ "$STRIPE_KEY" == sk_test_* ]]; then
+		STRIPE_EVENTS="checkout.session.completed,checkout.session.expired,payment_intent.payment_failed,identity.verification_session.verified,identity.verification_session.processing,identity.verification_session.requires_input,identity.verification_session.canceled"
+		WEBHOOK_SECRET="$(stripe listen --api-key "$STRIPE_KEY" --events "$STRIPE_EVENTS" --print-secret)"
+		echo "dev: Stripe test webhook forwarding -> http://127.0.0.1:3001/api/stripe/webhook"
+		stripe listen --api-key "$STRIPE_KEY" --events "$STRIPE_EVENTS" --forward-to http://127.0.0.1:3001/api/stripe/webhook &
+		STRIPE_WEBHOOK_SECRET="$WEBHOOK_SECRET" pnpm --filter engine dev &
+	else
+		echo "dev: starting without stripe listen (needs stripe CLI + sk_test_ key in engine/.env.local)"
+		pnpm --filter engine dev &
+	fi
+	echo "dev: website http://localhost:3000 | preview http://localhost:3000/marketplace/mulan-the-brave/invest?preview=1"
 	pnpm --filter website dev &
 	wait
+
+# Provision or switch the local test buyer (unverified|pending|verified|failed) and optionally reset Mulan.
+dev-buyer *args:
+	bash scripts/dev-buyer.sh {{args}}
 
 # Fast structural fences (<2s). Safe default for docs/config changes.
 check-fences:

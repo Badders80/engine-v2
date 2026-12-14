@@ -1,7 +1,7 @@
 export const step3Copy = {
   heading: 'Review your Investor Pack',
   introduction:
-    'Read both documents below and accept the declarations to record your agreement before payment.',
+    'For full terms and investment details, review and accept both the Product Disclosure Statement and Syndicate Agreement below before payment.',
   termSheetHeading: 'Term Sheet',
   assetLine: (microchip: string | null, lifeNumber: string | null, trainer: string | null) =>
     [
@@ -12,21 +12,43 @@ export const step3Copy = {
       .filter((value): value is string => value !== null)
       .join(' · '),
   commercialsHeading: 'Commercials',
+  stakeLabel: 'Your stake',
+  stakeDetail: (stake: string, syndicateSize: string) =>
+    `${stake} fixed-term leasehold (of ${syndicateSize} total syndicate)`,
+  initialPaymentLabel: 'Initial payment',
+  initialPaymentDetail: (money: string) =>
+    `${money} (3-month refundable deposit, 1 month in advance, plus current period)`,
+  monthlyFeeLabel: 'Monthly fee',
+  monthlyFeeDetail: (money: string) => `${money}/month from next month (GST inclusive)`,
+  leaseExpiryLabel: 'Lease expiry',
+  leaseExpiryDetail: (expiry: string, months: number | null) =>
+    `${expiry}${months === null ? '' : ` (${months} months remaining)`}`,
+  investorReturnLabel: 'Investor return',
+  investorReturnDetail: (returnPct: string) =>
+    `Proportional share of ${returnPct} gross official NZTR stakes`,
+  investorReturnPrefix: 'Proportional share of',
+  investorReturnSuffix: 'gross official NZTR stakes',
   stakeLine: (stake: string, syndicateSize: string) =>
     `Your stake: ${stake} fixed-term leasehold (of ${syndicateSize} total syndicate)`,
   initialPaymentLine: (money: string) =>
-    `Initial payment: ${money} (3-month deposit, 1 month in advance, plus current month)`,
+    `Initial payment: ${money} (3-month refundable deposit, 1 month in advance, plus current period)`,
   monthlyFeeLine: (money: string) =>
     `Monthly fee: ${money}/month from next month (GST inclusive)`,
   leaseExpiryLine: (expiry: string, months: number | null) =>
     `Lease expiry: ${expiry}${months === null ? '' : ` (${months} months remaining)`}`,
   investorReturnLine: (returnPct: string) =>
     `Investor return: Proportional share of ${returnPct} gross official NZTR stakes`,
-  howItWorksHeading: 'How it works',
-  howItWorksBody: (distributionSchedule: string) =>
-    `Stakes are distributed ${distributionSchedule} based on official NZTR results. If the horse is retired or the lease ends early, monthly billing stops and any unused prepaid months and deposit reserve are refunded pro-rata once final care accounts are settled.`,
-  legalBoundary:
-    'Provisions for exiting early, missed payments, defaults, and more are detailed in the Product Disclosure Statement and the Syndicate Agreement. Investors must be paid-up syndicate members for two full calendar months before a race to be eligible for distributions.',
+  distributionsLabel: 'Distributions:',
+  distributionsBody: (distributionSchedule: string) =>
+    `Paid ${distributionSchedule} from official NZTR results, provided you’ve been a paid-up member for two full calendar months before a race.`,
+  earlyRetirementLabel: 'Early retirement:',
+  earlyRetirementBody:
+    'If the horse is retired or the lease ends early, billing stops and unused prepaid months and your deposit are refunded pro-rata.',
+  exitsAndDefaultsLabel: 'Exits & defaults:',
+  exitsAndDefaultsBody:
+    'Stakes cannot be transferred without consent, and your deposit may be forfeited on default.',
+  faqPrompt: 'Have questions?',
+  faqAction: 'Read the ownership FAQ',
   productDisclosureStatement: 'Product Disclosure Statement',
   syndicateAgreement: 'Syndicate Agreement',
   version: (version: string) => `Version ${version}`,

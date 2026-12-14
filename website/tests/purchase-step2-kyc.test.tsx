@@ -41,15 +41,17 @@ describe('Sprint 12 Slice 12D identity gate', () => {
     const verified = render({ kycState: 'verified', legalName: 'ALEXANDER BADDELEY' })
     const failed = render({ kycState: 'failed', failureNotified: true })
 
-    expect(required).toContain('>Verified by<')
+    expect(required).toContain('>Powered by<')
     expect(required).toContain('/brand/providers/stripe-wordmark-blurple.svg')
     expect(required).toContain('alt="Stripe"')
     expect(required).toContain('Your ID and biometric information are encrypted')
-    expect(required).toContain('A quick photo ID and selfie check')
+    expect(required).toContain('collected in compliance with NZTR syndication requirements.')
+    expect(required).toContain('Next, you’ll be redirected to Stripe to complete your identity verification.')
+    expect(required).not.toContain('Ready when you are')
     expect(required.toLowerCase()).not.toContain('payment')
-    expect(pending).toContain('>Verified by<')
-    expect(verified).toContain('>Verified by<')
-    expect(failed).toContain('>Verified by<')
+    expect(pending).toContain('>Powered by<')
+    expect(verified).toContain('>Powered by<')
+    expect(failed).toContain('>Powered by<')
   })
 
   it('keeps the readiness introduction and privacy line in one state-specific place', () => {
@@ -60,16 +62,21 @@ describe('Sprint 12 Slice 12D identity gate', () => {
 
     expect((required.match(/Your ID and biometric information are encrypted/g) ?? []).length).toBe(1)
     expect((verified.match(/Your ID and biometric information are encrypted/g) ?? []).length).toBe(1)
-    expect(required).toContain('A quick photo ID and selfie check')
-    expect(pending).not.toContain('A quick photo ID and selfie check')
-    expect(verified).not.toContain('A quick photo ID and selfie check')
-    expect(failed).not.toContain('A quick photo ID and selfie check')
-    expect(verified.indexOf('Your identity is verified')).toBeLessThan(
+    expect(required).toContain('Next, you’ll be redirected to Stripe to complete your identity verification.')
+    expect(pending).not.toContain('Next, you’ll be redirected to Stripe to complete your identity verification.')
+    expect(verified).not.toContain('Next, you’ll be redirected to Stripe to complete your identity verification.')
+    expect(failed).not.toContain('Next, you’ll be redirected to Stripe to complete your identity verification.')
+    expect(verified.indexOf('Identity verified')).toBeLessThan(
       verified.indexOf('data-testid="stripe-identity-attribution"'),
     )
     expect(verified).toContain(
-      'data-testid="stripe-identity-attribution" class="text-left"',
+      'data-testid="stripe-identity-attribution" class="rounded-md border border-border bg-raised p-4 text-left"',
     )
+    // Conversational state copy stays unboxed; only the Stripe provider block sits in a raised panel.
+    expect((required.match(/bg-raised/g) ?? []).length).toBe(1)
+    expect((pending.match(/bg-raised/g) ?? []).length).toBe(1)
+    expect((verified.match(/bg-raised/g) ?? []).length).toBe(1)
+    expect((failed.match(/bg-raised/g) ?? []).length).toBe(1)
   })
 
   it('uses a state-aware heading and carries the verified legal name', () => {
@@ -79,15 +86,19 @@ describe('Sprint 12 Slice 12D identity gate', () => {
     expect(html).toContain('I confirm I am ALEXANDER BADDELEY')
   })
 
-  it('uses the calm amber recovery panel and support route for failed identity', () => {
-    const html = render({ kycState: 'failed', failureNotified: true })
-    expect(html).toContain('status-pending')
-    expect(html).not.toContain('text-destructive')
-    expect(html).toContain('Our team has been notified')
-    expect(html.toLowerCase()).not.toContain('payment')
-    expect(html).toContain('Contact support')
-    expect(html).toContain('mailto:support@evolutionstables.nz')
-    expect(html).toContain('Identity%20verification%20support')
+  it('uses the calm amber recovery seal and hides support link unless notification failed', () => {
+    const notified = render({ kycState: 'failed', failureNotified: true })
+    expect(notified).toContain('bg-status-pending/15 text-status-pending')
+    expect(notified).not.toContain('text-destructive')
+    expect(notified).toContain('There was an issue with your verification.')
+    expect(notified).toContain('Someone from Evolution Stables will be in touch shortly to sort it out.')
+    expect(notified.toLowerCase()).not.toContain('payment')
+    expect(notified).not.toContain('Contact support')
+
+    const fallback = render({ kycState: 'failed', failureNotified: false })
+    expect(fallback).toContain('Contact support')
+    expect(fallback).toContain('mailto:info@evolutionstables.nz')
+    expect(fallback).toContain('Identity%20verification%20support')
   })
 
 
@@ -96,7 +107,7 @@ describe('Sprint 12 Slice 12D identity gate', () => {
       resolve(APP_ROOT, 'src/components/purchase/PurchaseJourney.tsx'),
       'utf8',
     )
-    expect(journey).toContain("stage === 'confirm' || stage === 'kyc' || packVersion === null ? null")
+    expect(journey).toContain("stage === 'confirm' || stage === 'kyc' ? null")
     expect(journey).toContain("href: '/marketplace',")
     const failedBlock = journey.slice(
       journey.indexOf("if (kycState === 'failed')"),

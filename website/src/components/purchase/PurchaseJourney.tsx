@@ -303,9 +303,10 @@ const PURCHASE_STAGE_LABELS = purchaseShellCopy.stages
 /**
  * The compact five-segment progress track.
  *
- * Every stage label stays in the accessibility tree. Completed and active
- * segments are told apart by colour, so the buyer can read the track without
- * reading the caption.
+ * Every stage label stays in the accessibility tree. On Steps 1–4, segments
+ * through the active step fill in emerald (`bg-status-active`) and the next
+ * segment cues ahead in gold (`bg-gold`); on Step 5, the final segment stays
+ * gold until settlement completes, then all five segments turn emerald.
  */
 function StageProgress({
   stage,
@@ -323,6 +324,8 @@ function StageProgress({
         const finalComplete = finalStage && finalState === 'complete'
         const complete = finalComplete || index < activeIndex
         const active = index === activeIndex
+        const filled = finalComplete || (finalStage ? index < activeIndex : index <= activeIndex)
+        const nextUp = finalStage ? !finalComplete && index === activeIndex : index === activeIndex + 1
         const stateLabel =
           active && finalComplete
             ? ` (${purchaseShellCopy.currentStepComplete})`
@@ -338,9 +341,9 @@ function StageProgress({
             <span
               className={[
                 'block h-0.5 rounded-pill',
-                complete
+                filled
                   ? 'bg-status-active'
-                  : active
+                  : nextUp
                     ? 'bg-gold'
                     : 'bg-border',
               ].join(' ')}
@@ -1333,7 +1336,7 @@ export function PurchaseJourney({
       // A payment that has not settled never claims ownership. Complete state
       // renders its ranked pair through footerSlot.
       if (step5State === 'exception') {
-        return { label: purchaseShellCopy.contactSupport, onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
+        return { label: step5Copy.marketplaceAction, onClick: null, href: '/marketplace', disabled: false }
       }
       if (step5State === 'complete') {
         return null
@@ -1351,7 +1354,7 @@ export function PurchaseJourney({
         disabled: statusBusy,
       }
     }
-    return { label: purchaseShellCopy.contactSupport, onClick: null, href: 'mailto:support@evolutionstables.nz', disabled: false }
+    return { label: purchaseShellCopy.contactSupport, onClick: null, href: 'mailto:info@evolutionstables.nz', disabled: false }
   })()
 
   const Shell = presentation === 'modal' ? 'div' : 'main'
@@ -1392,13 +1395,19 @@ export function PurchaseJourney({
       <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         {step1Copy.reviewAfterIdentity}
       </p>
-    ) : stage === 'confirm' || stage === 'kyc' || packVersion === null ? null : stage === 'accept' ? (
-      <p className="mt-2 text-center text-micro font-light leading-body text-ink">
-        {legalComplete
-          ? step3Copy.bothAccepted(packVersion)
-          : step3Copy.legalPack(packVersion)}
+    ) : stage === 'confirm' || stage === 'kyc' ? null : stage === 'accept' ? (
+      <p className="mt-2 text-center text-micro font-light leading-body text-muted-foreground">
+        {step3Copy.faqPrompt}{' '}
+        <a
+          href="/marketplace#ownership-faq"
+          target="_blank"
+          rel="noreferrer"
+          className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+        >
+          {step3Copy.faqAction} ↗
+        </a>
       </p>
-    ) : (
+    ) : packVersion === null ? null : (
       <p className="mt-2 text-center text-micro font-light leading-body text-ink">
         {step4Copy.legalAccepted(packVersion)}
       </p>
@@ -1459,7 +1468,7 @@ export function PurchaseJourney({
               <option value="kyc-pending">2 · KYC pending</option>
               <option value="kyc-verified">2 · KYC verified</option>
               <option value="kyc-failed">2 · KYC failed</option>
-              <option value="accept">3 · Verify and sign</option>
+              <option value="accept">3 · Terms &amp; Conditions</option>
               <option value="pay">4 · Payment</option>
               <option value="payment-declined">4 · Payment declined</option>
               <option value="payment-cancelled">4 · Payment cancelled</option>

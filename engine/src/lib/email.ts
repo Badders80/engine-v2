@@ -238,7 +238,7 @@ export function buildBuyerKycFailedEmail(input: { account: AccountRow }): EmailM
         '<p style="margin:6px 0 0;font-size:13px;">No payment was taken and your purchase has not proceeded.</p>',
         '</div>',
         '<p style="margin:0 0 16px;">We tried to verify your New Zealand driver licence or passport. Evolution Stables has been notified and will review what happened.</p>',
-        '<p style="margin:0;font-size:12px;color:#7d7468;">If you need help, contact support@evolutionstables.nz.</p>',
+        '<p style="margin:0;font-size:12px;color:#7d7468;">If you need help, contact info@evolutionstables.nz.</p>',
       ].join(''),
     }),
     attachments: buyerEmailAttachments(),

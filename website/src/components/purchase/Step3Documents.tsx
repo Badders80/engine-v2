@@ -221,16 +221,22 @@ export function Step3Documents({
     setOpenDocument((current) => (current === document ? null : document))
   }
 
-  function reviewLabel(complete: boolean, locked: boolean) {
-    if (complete) return step3Copy.accepted
-    if (locked) return step3Copy.locked
-    return step3Copy.review
+  function reviewLabel(complete: boolean) {
+    return complete ? step3Copy.accepted : step3Copy.review
   }
 
   function reviewClass(complete: boolean, locked: boolean, shimmer: boolean) {
     if (complete) return 'label-action text-status-active'
     if (locked) return 'label-action text-muted-foreground'
     return `label-action text-gold ${shimmer ? 'document-review-shimmer' : ''}`
+  }
+
+  function reviewPillClass(complete: boolean, locked: boolean) {
+    const base =
+      'inline-flex w-28 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 py-1.5'
+    if (complete) return `${base} border-status-active/40 bg-status-active/10`
+    if (locked) return `${base} border-border bg-raised`
+    return `${base} border-gold/40 bg-gold/10`
   }
 
   return (
@@ -241,116 +247,162 @@ export function Step3Documents({
       {!documentOpen ? (
         <>
           <div>
-            <h2 id="investor-pack-heading" className="text-card-heading font-light leading-heading text-heading">
+            <div className="pb-3.5">
+              <p className="text-body font-medium leading-heading text-heading">
+                {step3Copy.termSheetHeading}
+                <span aria-hidden="true" className="mx-1.5 text-muted-foreground">–</span>
+                {horse.legalName}
+              </p>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption font-light leading-body text-muted-foreground">
+                {[
+                  requiredAssetValue(horse.microchip, 'Microchip'),
+                  requiredAssetValue(horse.lifeNumber, 'Life number'),
+                  requiredAssetValue(horse.trainer, 'Trainer'),
+                ].map((item, index) => (
+                  <React.Fragment key={item}>
+                    {index > 0 ? <span aria-hidden="true">·</span> : null}
+                    <span className="whitespace-nowrap">{item}</span>
+                  </React.Fragment>
+                ))}
+              </p>
+            </div>
+
+            <dl className="divide-y divide-border border-y border-border text-caption leading-body">
+              <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5">
+                <dt className="text-micro font-normal uppercase tracking-nav text-muted-foreground">
+                  {step3Copy.stakeLabel}
+                </dt>
+                <dd className="tabular-nums font-normal text-heading">
+                  {step3Copy.stakeDetail(formatStake(quote.stake), formatStake(offer.syndicateSize))}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5">
+                <dt className="text-micro font-normal uppercase tracking-nav text-muted-foreground">
+                  {step3Copy.initialPaymentLabel}
+                </dt>
+                <dd className="tabular-nums font-normal text-heading">
+                  {step3Copy.initialPaymentDetail(formatMoney(quote.initialNzd))}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5">
+                <dt className="text-micro font-normal uppercase tracking-nav text-muted-foreground">
+                  {step3Copy.monthlyFeeLabel}
+                </dt>
+                <dd className="tabular-nums font-normal text-heading">
+                  {step3Copy.monthlyFeeDetail(formatMoney(quote.monthlyNzd))}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5">
+                <dt className="text-micro font-normal uppercase tracking-nav text-muted-foreground">
+                  {step3Copy.leaseExpiryLabel}
+                </dt>
+                <dd className="tabular-nums font-normal text-heading">
+                  {step3Copy.leaseExpiryDetail(offer.campaignEnd, remainingLeaseMonths)}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5">
+                <dt className="text-micro font-medium uppercase tracking-nav text-spot-mint">
+                  {step3Copy.investorReturnLabel}
+                </dt>
+                <dd className="tabular-nums font-normal text-heading">
+                  {step3Copy.investorReturnPrefix}{' '}
+                  <span className="font-medium text-spot-mint">
+                    {formatWholePercent(offer.investorSplit)}
+                  </span>{' '}
+                  {step3Copy.investorReturnSuffix}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="space-y-2.5 border-b border-border py-3.5 text-caption leading-body">
+              <p className="font-light text-heading/70">
+                <span className="font-medium text-heading">{step3Copy.distributionsLabel}</span>{' '}
+                {step3Copy.distributionsBody(offer.distributionSchedule)}
+              </p>
+              <p className="font-light text-heading/70">
+                <span className="font-medium text-heading">{step3Copy.earlyRetirementLabel}</span>{' '}
+                {step3Copy.earlyRetirementBody}
+              </p>
+              <p className="font-light text-heading/70">
+                <span className="font-medium text-heading">{step3Copy.exitsAndDefaultsLabel}</span>{' '}
+                {step3Copy.exitsAndDefaultsBody}
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-1">
+            <h2 id="investor-pack-heading" className="text-body font-medium leading-heading text-heading">
               {step3Copy.heading}
             </h2>
-            <p className="mt-2 text-body-small font-light leading-body text-ink">
+            <p className="mt-1 text-caption font-light leading-body text-ink">
               {step3Copy.introduction}
             </p>
           </div>
 
-          <div className="rounded-lg border border-border bg-raised p-5">
-            <p className="label-eyebrow text-muted-foreground">{step3Copy.termSheetHeading}</p>
-            <p className="mt-2 text-body font-medium text-heading">{horse.legalName}</p>
-            <p className="mt-1 text-micro font-light leading-body text-muted-foreground">
-              {[
-                requiredAssetValue(horse.microchip, 'Microchip'),
-                requiredAssetValue(horse.lifeNumber, 'Life number'),
-                requiredAssetValue(horse.trainer, 'Trainer'),
-              ].join(' · ')}
-            </p>
-
-            <p className="mt-4 label-action text-heading">{step3Copy.commercialsHeading}</p>
-            <ul className="mt-2 space-y-1.5 text-body-small font-light leading-body text-ink">
-              <li>{step3Copy.stakeLine(formatStake(quote.stake), formatStake(offer.syndicateSize))}</li>
-              <li>{step3Copy.initialPaymentLine(formatMoney(quote.initialNzd))}</li>
-              <li>{step3Copy.monthlyFeeLine(formatMoney(quote.monthlyNzd))}</li>
-              <li>{step3Copy.leaseExpiryLine(offer.campaignEnd, remainingLeaseMonths)}</li>
-              <li>{step3Copy.investorReturnLine(formatWholePercent(offer.investorSplit))}</li>
-            </ul>
-
-            <p className="mt-4 label-action text-heading">{step3Copy.howItWorksHeading}</p>
-            <p className="mt-2 text-body-small font-light leading-body text-ink">
-              {step3Copy.howItWorksBody(offer.distributionSchedule)}
-            </p>
-            <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
-              {step3Copy.legalBoundary}
-            </p>
-          </div>
-
-          <div className="flex flex-col border-t border-border">
-            <div className="border-b border-border">
-              <button
-                type="button"
-                onClick={() => toggleDocument('pds')}
-                aria-expanded={false}
-                aria-controls="pds-panel"
-                className="group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left transition-[background-color,scale] duration-hover ease-enter hover:bg-raised active:scale-press focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-              >
-                <span>
-                  <span className="block text-body font-medium text-heading group-hover:text-hover">
-                    {step3Copy.productDisclosureStatement}
-                  </span>
-                  {pdsComplete ? null : (
-                    <span className="mt-1 block">
-                      <span className="label-spec text-muted-foreground">
-                        {step3Copy.version(pack.version)}
-                      </span>
-                    </span>
-                  )}
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => toggleDocument('pds')}
+              aria-expanded={false}
+              aria-controls="pds-panel"
+              className="group flex min-h-14 w-full items-center justify-between gap-3 rounded-md border border-border bg-surface/80 px-4 py-3 text-left transition-[background-color,border-color,scale] duration-hover ease-enter hover:border-edge/30 hover:bg-raised active:scale-press focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+            >
+              <span className="flex items-center gap-3">
+                <span aria-hidden="true" className="text-caption tabular-nums text-muted-foreground">
+                  1
                 </span>
-                <span className="flex items-center gap-3">
-                  <span className={reviewClass(pdsComplete, false, pdsShimmer)}>
-                    {reviewLabel(pdsComplete, false)}
-                  </span>
-                  <span aria-hidden="true" className="text-body-small text-muted-foreground transition-transform duration-hover group-hover:translate-x-0.5">
+                <span className="text-label font-medium uppercase tracking-tag text-heading group-hover:text-hover">
+                  {step3Copy.productDisclosureStatement}
+                </span>
+              </span>
+              <span className={reviewPillClass(pdsComplete, false)}>
+                <span className={reviewClass(pdsComplete, false, pdsShimmer)}>
+                  {reviewLabel(pdsComplete)}
+                </span>
+                {pdsComplete ? null : (
+                  <span aria-hidden="true" className="text-caption text-gold transition-transform duration-hover group-hover:translate-x-0.5">
                     →
                   </span>
-                </span>
-              </button>
-            </div>
+                )}
+              </span>
+            </button>
 
-            <div className="border-b border-border">
-              <button
-                type="button"
-                onClick={() => toggleDocument('sa')}
-                disabled={saLocked}
-                aria-expanded={false}
-                aria-controls="sa-panel"
-                className={`group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left transition-[background-color,scale] duration-hover ease-enter active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45 disabled:scale-100 ${
-                  saLocked ? '' : 'hover:bg-raised focus-visible:bg-raised'
-                }`}
-              >
-                <span>
-                  <span className={`block text-body font-medium text-heading ${saLocked ? '' : 'group-hover:text-hover'}`}>
-                    {step3Copy.syndicateAgreement}
-                  </span>
-                  {saComplete ? null : (
-                    <span className="mt-1 block">
-                      <span className="label-spec text-muted-foreground">
-                        {step3Copy.version(pack.version)}
-                      </span>
-                      {saLocked ? (
-                        <span className="text-micro font-light leading-body text-muted-foreground">
-                          {' · '}
-                          {step3Copy.lockedUntilPds}
-                        </span>
-                      ) : null}
-                    </span>
-                  )}
+            <button
+              type="button"
+              onClick={() => toggleDocument('sa')}
+              disabled={saLocked}
+              aria-expanded={false}
+              aria-controls="sa-panel"
+              className={`group flex min-h-14 w-full items-center justify-between gap-3 rounded-md border border-border bg-surface/80 px-4 py-3 text-left transition-[background-color,border-color,scale] duration-hover ease-enter active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-55 disabled:scale-100 ${
+                saLocked ? '' : 'hover:border-edge/30 hover:bg-raised focus-visible:bg-raised'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <span aria-hidden="true" className="text-caption tabular-nums text-muted-foreground">
+                  2
                 </span>
-                <span className="flex items-center gap-3">
-                  <span className={reviewClass(saComplete, saLocked, saShimmer)}>
-                    {reviewLabel(saComplete, saLocked)}
-                  </span>
-                  {saLocked ? null : (
-                    <span aria-hidden="true" className="text-body-small text-muted-foreground transition-transform duration-hover group-hover:translate-x-0.5">
-                      →
-                    </span>
-                  )}
+                <span className={`text-label font-medium uppercase tracking-tag text-heading ${saLocked ? '' : 'group-hover:text-hover'}`}>
+                  {step3Copy.syndicateAgreement}
                 </span>
-              </button>
-            </div>
+              </span>
+              <span className={reviewPillClass(saComplete, saLocked)}>
+                <span className={reviewClass(saComplete, saLocked, saShimmer)}>
+                  {reviewLabel(saComplete)}
+                </span>
+                {saComplete ? null : (
+                  <span
+                    aria-hidden="true"
+                    className={`text-caption ${
+                      saLocked
+                        ? 'text-muted-foreground'
+                        : 'text-gold transition-transform duration-hover group-hover:translate-x-0.5'
+                    }`}
+                  >
+                    →
+                  </span>
+                )}
+              </span>
+            </button>
           </div>
         </>
       ) : (

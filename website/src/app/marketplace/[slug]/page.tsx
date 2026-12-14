@@ -109,7 +109,7 @@ function buildOfferSummary(listing: Listing, signedIn: boolean): HorseOfferSumma
       listing.status === 'completed'
         ? '/marketplace'
         : listing.status === 'coming_soon'
-          ? `mailto:support@evolutionstables.nz?subject=${encodeURIComponent(`Keep me posted about ${listing.horse.legalName}`)}`
+          ? `mailto:info@evolutionstables.nz?subject=${encodeURIComponent(`Keep me posted about ${listing.horse.legalName}`)}`
           : signedIn
             ? `/marketplace/${listing.horse.slug}/invest?view=terms`
             : authOverlayPath(`/marketplace/${listing.horse.slug}`, 'signin'),

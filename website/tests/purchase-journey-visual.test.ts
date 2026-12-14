@@ -35,9 +35,9 @@ describe('purchase journey 09A foundation contract', () => {
     expect(purchaseShellCopy.stages).toEqual([
       'Investment terms',
       'Identity check',
-      'Verify & sign',
+      'Terms & Conditions',
       'Payment',
-      'Stake active',
+      'Confirmation',
     ])
     expect(journey).toContain('<StageProgress stage={stage} finalState={finalState} />')
   })
@@ -118,14 +118,20 @@ describe('purchase journey 09A foundation contract', () => {
     expect(journey).toContain('PURCHASE_STAGE_LABELS')
     expect(journey).toContain('sr-only')
     expect(journey).not.toContain('flex-wrap items-center gap-x-6 gap-y-3')
-    // A completed segment and the active one must be told apart by colour.
+    // Current/completed segments fill emerald and the next segment cues in gold.
     expect(journey).toContain("const finalStage = stage === 'confirm'")
     expect(journey).toContain("const finalComplete = finalStage && finalState === 'complete'")
     expect(journey).toContain('const complete = finalComplete || index < activeIndex')
+    expect(journey).toContain(
+      'const filled = finalComplete || (finalStage ? index < activeIndex : index <= activeIndex)',
+    )
+    expect(journey).toContain(
+      'const nextUp = finalStage ? !finalComplete && index === activeIndex : index === activeIndex + 1',
+    )
     expect(journey).toContain("'bg-status-active'")
     expect(journey).toContain("'bg-gold'")
     expect(journey).toContain('h-0.5 rounded-pill')
-    expect(purchaseShellCopy.stages.at(-1)).toBe('Stake active')
+    expect(purchaseShellCopy.stages.at(-1)).toBe('Confirmation')
   })
 
   it('extracts the pure Step 1 terms view', () => {
@@ -229,7 +235,11 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(step1).toContain('bg-raised')
     expect(step1).toContain('MoneyFigure')
     expect(step1).toContain('FigureRow')
-    expect(step1).not.toContain('Gross Stakes')
+    expect(step1Copy.investorReturnValue('75%')).toBe('75% Gross Stakes')
+    expect(step1Copy.investorReturnDescription).toBe(
+      'Proportionate to investment & based on NZTR results',
+    )
+    expect(step1).toContain('step1Copy.investorReturnValue(')
     expect(step1).toContain('step1Copy.monthlyFeeLabel')
     expect(step1).toContain('step1Copy.stakeLabel')
     expect(step1).toContain('label={step1Copy.investorReturnLabel}')
@@ -242,8 +252,11 @@ describe('Sprint 11 Slice 1 — pinned sheet and Step 1 composition', () => {
     expect(step1).toContain('step1Copy.governanceHeading')
   })
 
-  it('uses accepted-state legal pack copy in the Steps 3 and 4 footers', () => {
-    expect(journey).toContain('step3Copy.bothAccepted(packVersion)')
+  it('shows only the FAQ link in the Step 3 footer and keeps legal pack acceptance on Step 4', () => {
+    expect(journey).not.toContain('step3Copy.bothAccepted(packVersion)')
+    expect(journey).not.toContain('step3Copy.legalPack(packVersion)')
+    expect(journey).toContain('href="/marketplace#ownership-faq"')
+    expect(journey).toContain('step3Copy.faqAction')
     expect(journey).toContain('step4Copy.legalAccepted(packVersion)')
     expect(journey).not.toContain('Your acceptance is recorded before payment.')
   })
@@ -276,7 +289,6 @@ describe('purchase journey 09D — Step 3 documents contract', () => {
 
   it('keeps the SA locked until the PDS is read and accepted', () => {
     expect(step3Docs).toContain('saLocked')
-    expect(step3Docs).toContain('step3Copy.lockedUntilPds')
     expect(step3Docs).toContain('disabled={saLocked}')
     expect(step3Docs).toContain("disabled={openDocument === 'pds' ? !pdsRead : !saRead}")
   })
@@ -352,7 +364,7 @@ describe('purchase journey 09E — Step 2 identity gate', () => {
 
   it('keeps the provider failure honest and returns the buyer to the marketplace', () => {
     expect(step3).not.toContain('An operator resolves this manually')
-    expect(step2Copy.failureBody).toContain('Our team has been notified')
+    expect(step2Copy.failureBody).toContain('Someone from Evolution Stables will be in touch shortly')
     expect(journey).toContain('label: purchaseShellCopy.returnToMarketplace')
     expect(journey).toContain("href: '/marketplace'")
     expect(journey).toContain('horseLegalName: preview.horse.legalName')
@@ -385,12 +397,14 @@ describe('purchase journey 09F — Step 4 checkout gate', () => {
   const timing = read('src/lib/beatTiming.ts')
 
   it('extracts the Step 4 checkout gate and Stripe provider trust block', () => {
+    const ui = read('src/components/purchase/purchaseUi.tsx')
     expect(journey).toContain("import { Step4Checkout } from './Step4Checkout'")
     expect(journey).not.toContain('function PayStep')
     expect(step4).toContain('export function Step4Checkout')
     expect(step4Copy.providerHeading).toBe('Powered by')
     expect(step4).toContain('step4Copy.providerHeading')
-    expect(step4).toContain('/brand/providers/stripe-wordmark-blurple.svg')
+    expect(step4).toContain('<StripeAttribution')
+    expect(ui).toContain('/brand/providers/stripe-wordmark-blurple.svg')
     expect(step4).not.toContain('Secure Checkout by Stripe')
     expect(step4).not.toContain('256-bit')
   })

@@ -53,9 +53,9 @@ describe('Slice A purchase content contract', () => {
     expect(purchaseShellCopy.stages).toEqual([
       'Investment terms',
       'Identity check',
-      'Verify & sign',
+      'Terms & Conditions',
       'Payment',
-      'Stake active',
+      'Confirmation',
     ])
     expect(step0Copy.monthlyFeeLabel).toBe('Monthly fee')
     expect(step0Copy.investorReturnLabel).toBe('Investor return')
@@ -63,23 +63,21 @@ describe('Slice A purchase content contract', () => {
     expect(step1Copy.initialPaymentLabel).toBe('Initial payment')
     expect(step1Copy.governanceHeading).toBe('Syndicate Governance · How it works')
     expect(step1Copy.governanceBody).toEqual([
-      'Fixed monthly fee — no unexpected bills.',
-      'Fixed return — know exactly what you get when your horse wins.',
-      'Clear rules for the what-ifs — provisions for injury, retirement, and early exit take the guesswork out of ownership.',
+      'Our ownership model is predictable by design—with a fixed monthly fee, a fixed term, and a fixed share of stakes won. There are no hidden costs or surprise bills, and clear provisions for clean exits if the horse is retired or your plans change.',
     ])
     expect(step3Copy.monthlyFeeLine('$65')).toContain('Monthly fee')
     expect(step3Copy.stakeLine(formatStake(1), formatStake(5))).toContain('1.00%')
     expect(step3Copy.investorReturnLine(formatWholePercent(75))).toContain('75%')
-    expect(step5Copy.stageLabel).toBe('Stake active')
+    expect(step5Copy.stageLabel).toBe('Confirmation')
   })
 
   it('uses the approved Step 4 action, visible fallback and mailto prefill', () => {
     const html = renderToStaticMarkup(createElement(Step4Checkout, step4Props))
 
-    expect(step4Copy.helpAction).toBe('Have Evolution get in touch')
-    expect(html).toContain('Have Evolution get in touch')
-    expect(html).toContain('support@evolutionstables.nz')
-    expect(html).toContain('mailto:support@evolutionstables.nz?subject=')
+    expect(step4Copy.helpAction).toBe('Have Evolution Stables get in touch')
+    expect(html).toContain('Have Evolution Stables get in touch')
+    expect(html).toContain('info@evolutionstables.nz')
+    expect(html).toContain('mailto:info@evolutionstables.nz?subject=')
     expect(html).toContain('Horse%3A%20Mulan%20The%20Brave%20(NZ)')
     expect(html).toContain('Stake%3A%200.10%25')
     expect(html).not.toContain('callback')
@@ -111,8 +109,8 @@ describe('Slice A purchase content contract', () => {
       expect(purchaseValueSources[placeholder as keyof typeof purchaseValueSources]).toBeTruthy()
     }
 
-    expect(step3Copy.howItWorksBody('monthly')).toContain('distributed monthly')
-    expect(step3Copy.howItWorksBody('annual')).not.toContain('quarterly')
+    expect(step3Copy.distributionsBody('monthly')).toContain('Paid monthly')
+    expect(step3Copy.distributionsBody('annual')).not.toContain('quarterly')
     expect(purchaseValueSources['{syndicateSize}']).toBe('Listing.listedStake')
   })
 

@@ -181,8 +181,8 @@ export const MULAN_PURCHASE_PREVIEW: PurchasePreview = {
     legalName: 'Mulan The Brave (NZ)',
     barnName: 'Mulan',
     trainer: 'Kevin & Stephen Gray',
-    microchip: null,
-    lifeNumber: null,
+    microchip: '985125000128426',
+    lifeNumber: 'NZ00460867',
   },
   offer: {
     horseName: 'Mulan The Brave (NZ)',

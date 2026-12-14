@@ -122,16 +122,29 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
     expect(html).not.toContain('Select all')
     expect(html).toContain('Microchip 985141001234567')
     expect(html).toContain('Life number NZ-2023-001234')
-    expect(html).toContain('Your stake: 0.10% fixed-term leasehold (of 5.00% total syndicate)')
-    expect(html).toContain('Stakes are distributed quarterly')
+    expect(html).toContain('Term Sheet')
+    expect(html).toContain('Mulan The Brave (NZ)')
+    expect(html).toContain('>Your stake</dt>')
+    expect(html).toContain('0.10% fixed-term leasehold (of 5.00% total syndicate)')
+    expect(html).toContain('3-month refundable deposit, 1 month in advance, plus current period')
+    expect(html).toContain('>Distributions:</span> Paid quarterly from official NZTR results')
+    expect(html).toContain('>Early retirement:</span>')
+    expect(html).toContain('>Exits &amp; defaults:</span>')
+    expect(html).toContain('text-spot-mint">Investor return</dt>')
+    expect(html).toContain('text-spot-mint">75%</span>')
+    expect(html).not.toContain('text-spot-mint">Term Sheet')
   })
 
-  it('uses concise locked row metadata and Accepted rather than Complete', () => {
+  it('keeps document rows single-line with uniform Review pills and Accepted rather than Complete', () => {
     const locked = renderToStaticMarkup(createElement(Step3Documents, props))
     expect(locked).not.toContain('Legal name from identity')
     expect(locked).not.toContain('Read to the end to accept')
-    expect(locked).toContain('Unlocks after PDS')
-    expect(locked).toContain('>Locked<')
+    expect(locked).not.toContain('Version 1.0.5')
+    expect(locked).not.toContain('Unlocks after PDS')
+    expect(locked).not.toContain('>Locked<')
+    expect((locked.match(/>Review</g) ?? []).length).toBe(2)
+    expect((locked.match(/\bw-28\b/g) ?? []).length).toBe(2)
+    expect(locked).toContain('disabled=""')
 
     const accepted = renderToStaticMarkup(
       createElement(Step3Documents, {
@@ -159,8 +172,8 @@ describe('Slice 11-3 document disclosure and read-to-end contract', () => {
 
     expect(html).toContain('Microchip unavailable')
     expect(html).toContain('Life number unavailable')
-    expect(html).toContain('Stakes are distributed monthly')
-    expect(html).not.toContain('Stakes are distributed quarterly')
+    expect(html).toContain('Paid monthly from official NZTR results')
+    expect(html).not.toContain('Paid quarterly from official NZTR results')
   })
 
   it('exposes a focusable legal reader, status region and final sentinel', () => {
@@ -246,7 +259,7 @@ describe('Sprint 12 Slice 12E document flow', () => {
     expect(saRow).toContain("saLocked ? ''")
   })
 
-  it('renders Review, Accepted and Locked states from acceptance', () => {
+  it('renders uniform Review and Accepted pill states while disabling SA until PDS acceptance', () => {
     const complete = renderToStaticMarkup(
       createElement(Step3Documents, {
         ...props,
@@ -257,15 +270,15 @@ describe('Sprint 12 Slice 12E document flow', () => {
         declarationsAccepted: props.declarations,
       }),
     )
-    expect((complete.match(/>Accepted</g) ?? []).length).toBeGreaterThanOrEqual(2)
+    expect((complete.match(/>Accepted</g) ?? []).length).toBe(2)
     expect(complete).not.toContain('>Complete<')
     expect(complete).toContain('text-status-active')
-    expect((complete.match(/>Accepted</g) ?? []).length).toBe(2)
     expect(complete).not.toContain('Read to the end to accept')
     expect(complete).not.toContain('>Locked<')
 
     const locked = renderToStaticMarkup(createElement(Step3Documents, props))
-    expect(locked).toContain('Locked')
+    expect((locked.match(/>Review</g) ?? []).length).toBe(2)
+    expect(locked).toContain('disabled=""')
   })
 
   it('opens one panel-owned scroller containing paper, declarations and acceptance', () => {

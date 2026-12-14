@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
@@ -13,6 +12,7 @@ import {
 } from '../../lib/purchasePreview'
 import { Button } from '../ui/Button'
 import { FigureRow, MoneyFigure } from '../ui/FigureRow'
+import { ExclamationIcon, PURCHASE_PANEL_CLASS, StripeAttribution } from './purchaseUi'
 
 export type Step4CheckoutProps = {
   offer: PurchasePreview['offer']
@@ -24,6 +24,34 @@ export type Step4CheckoutProps = {
   checkoutUrl: string | null
 }
 
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const
+
+function nextNzMonthYearLabel(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-NZ', {
+    timeZone: 'Pacific/Auckland',
+    month: 'numeric',
+    year: 'numeric',
+  }).formatToParts(now)
+  const nzMonth = Number(parts.find((part) => part.type === 'month')?.value)
+  const nzYear = Number(parts.find((part) => part.type === 'year')?.value)
+  const nextMonth = SHORT_MONTHS[nzMonth % 12]
+  const nextYear = nzMonth === 12 ? nzYear + 1 : nzYear
+  return `${nextMonth} ${nextYear}`
+}
+
 function supportHref(offer: PurchasePreview['offer'], quote: StakeQuote): string {
   const subject = `Payment help — ${offer.horseName}`
   const body = [
@@ -31,7 +59,7 @@ function supportHref(offer: PurchasePreview['offer'], quote: StakeQuote): string
     `Stake: ${formatStake(quote.stake)}`,
     'Please contact me to discuss.',
   ].join('\n\n')
-  return `mailto:support@evolutionstables.nz?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  return `mailto:info@evolutionstables.nz?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
 /**
@@ -53,6 +81,55 @@ export function Step4Checkout({
   const opening = checkoutBusy
   const recovering = !opening && (checkoutFailed || stalled || paymentState !== 'ready')
   const support = supportHref(offer, quote)
+  const nextMonthYear = nextNzMonthYearLabel()
+
+  if (recovering) {
+    return (
+      <section
+        className="mx-auto flex min-h-full w-full max-w-[416px] flex-col items-center justify-center gap-5 text-center"
+        aria-labelledby="payment-heading"
+      >
+        <span className="inline-flex size-14 items-center justify-center rounded-pill bg-status-pending/15 text-status-pending">
+          <ExclamationIcon />
+        </span>
+
+        <div role="status">
+          <h2
+            id="payment-heading"
+            className="text-card-heading font-light leading-heading text-heading"
+          >
+            {step4Copy.recoveryHeading}
+          </h2>
+          <p className="mx-auto mt-3 max-w-xs text-body-small font-light leading-body text-ink">
+            {step4Copy.recoveryBody}
+          </p>
+        </div>
+
+        {stalled && checkoutUrl !== null ? (
+          <a
+            href={checkoutUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center text-body-small font-medium text-heading underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          >
+            {step4Copy.stalledAction}
+          </a>
+        ) : null}
+
+        <div className="mt-1 flex w-full max-w-xs flex-col gap-2">
+          <Button variant="ghost" href={support}>
+            {step4Copy.helpAction}
+          </Button>
+          <Link
+            href="/marketplace"
+            className="inline-flex min-h-11 items-center justify-center text-body-small font-light text-ink underline underline-offset-2 transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          >
+            {step4Copy.returnAction}
+          </Link>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section
@@ -67,45 +144,13 @@ export function Step4Checkout({
           {step4Copy.heading}
         </h2>
         <p className="mt-2 text-body-small font-light leading-body text-ink">
-          {step4Copy.introduction(formatStake(quote.stake))}
+          {step4Copy.introduction}
         </p>
       </div>
 
-      {recovering ? (
-        <div className="rounded-lg border border-status-pending/40 bg-raised p-5">
-          <div role="status">
-            <p className="text-body font-medium text-status-pending">{step4Copy.recoveryHeading}</p>
-            <p className="mt-2 text-body-small font-light leading-body text-ink">
-              {step4Copy.recoveryBody}
-            </p>
-          </div>
-          {stalled && checkoutUrl !== null ? (
-            <a
-              href={checkoutUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-flex min-h-11 items-center text-body-small font-medium text-heading underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-            >
-              {step4Copy.stalledAction}
-            </a>
-          ) : null}
-          <div className="mt-4 grid gap-2">
-            <Button variant="ghost" href={support}>
-              {step4Copy.helpAction}
-            </Button>
-            <Link
-              href="/marketplace"
-              className="inline-flex min-h-11 items-center justify-center text-body-small font-light text-ink underline underline-offset-2 transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-            >
-              {step4Copy.returnAction}
-            </Link>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="rounded-lg border border-border bg-raised p-4">
+      <div className={PURCHASE_PANEL_CLASS}>
         <p className="text-body font-medium text-heading">{offer.horseName}</p>
-        <dl className="mt-3 divide-y divide-border border-y border-border">
+        <dl className="mt-3 divide-y divide-border border-t border-border">
           <FigureRow
             variant="heading"
             label={step4Copy.yourStake}
@@ -125,48 +170,45 @@ export function Step4Checkout({
             label={step4Copy.leaseExpiry}
             value={<span className="tabular-nums text-body font-medium text-heading">{offer.campaignEnd}</span>}
           />
-          <FigureRow
-            variant="return"
-            label={`${step4Copy.initialPayment} · ${step4Copy.gstIncluded}`}
-            value={<MoneyFigure value={quote.initialNzd} />}
-          />
-          <FigureRow
-            variant="return"
-            label={`${step4Copy.monthlyThereafter} · ${step4Copy.fromNextMonth}`}
-            value={<MoneyFigure value={quote.monthlyNzd} />}
-          />
+        </dl>
+        <dl className="grid grid-cols-2 gap-4 border-t border-border pt-4">
+          <div>
+            <dt className="label-action text-spot-mint">{step4Copy.initialPayment}</dt>
+            <dd className="mt-2">
+              <MoneyFigure value={quote.initialNzd} />
+            </dd>
+            <dd className="mt-1.5 text-caption font-light leading-body text-muted-foreground">
+              {step4Copy.gstIncluded}
+            </dd>
+          </div>
+          <div>
+            <dt className="label-action text-spot-mint">{step4Copy.monthlyThereafter}</dt>
+            <dd className="mt-2">
+              <MoneyFigure value={quote.monthlyNzd} />
+            </dd>
+            <dd className="mt-1.5 text-caption font-light leading-body text-muted-foreground">
+              {step4Copy.startingFirstOf(nextMonthYear)}
+            </dd>
+          </div>
         </dl>
       </div>
 
-      <div data-testid="stripe-payment-attribution" className="text-left">
-        <div className="flex items-center gap-2 text-body font-medium text-heading">
-          <span>{step4Copy.providerHeading}</span>
-          <Image
-            src="/brand/providers/stripe-wordmark-blurple.svg"
-            alt="Stripe"
-            width={120}
-            height={50}
-            unoptimized
-            className="h-4 w-auto"
-          />
-        </div>
-        <p className="mt-2 text-body-small font-light leading-body text-ink">
-          {step4Copy.providerBody}
-        </p>
-      </div>
+      <StripeAttribution
+        testId="stripe-payment-attribution"
+        heading={step4Copy.providerHeading}
+        body={step4Copy.providerBody}
+      />
 
-      {!opening && !recovering ? (
-        <>
-          <p className="text-center text-body-small font-light text-ink">
-            {step4Copy.supportPrompt}{' '}
-            <a
-              href={support}
-              className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
-            >
-              {step4Copy.supportAction}
-            </a>
-          </p>
-        </>
+      {!opening ? (
+        <p className="text-center text-body-small font-light text-ink">
+          {step4Copy.supportPrompt}{' '}
+          <a
+            href={support}
+            className="text-heading underline underline-offset-2 transition-colors duration-hover hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
+          >
+            {step4Copy.supportAction}
+          </a>
+        </p>
       ) : null}
     </section>
   )

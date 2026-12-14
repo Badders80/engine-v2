@@ -41,20 +41,26 @@ const PURCHASE_SHEET_STATUS_USES: Record<string, string[]> = {
   [join(SRC, 'components', 'purchase', 'PurchaseJourney.tsx')]: ['bg-status-active'],
   [join(SRC, 'components', 'purchase', 'Step2Kyc.tsx')]: [
     'border-status-pending/40',
+    'bg-status-pending/15',
     'bg-status-pending/10',
     'text-status-pending',
   ],
   [join(SRC, 'components', 'purchase', 'Step3Documents.tsx')]: [
+    'border-status-active/40',
+    'bg-status-active/10',
     'text-status-active',
   ],
   [join(SRC, 'components', 'purchase', 'Step4Checkout.tsx')]: [
     'border-status-pending/40',
+    'bg-status-pending/15',
     'text-status-pending',
   ],
   [join(SRC, 'components', 'purchase', 'Step5Confirm.tsx')]: [
     'bg-status-active/15',
     'border-status-active',
     'text-status-active',
+    'bg-status-pending/15',
+    'text-status-pending',
   ],
 }
 

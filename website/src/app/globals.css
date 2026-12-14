@@ -61,6 +61,7 @@
   /* Type scale */
   --text-micro: 10px;
   --text-label: 11px;
+  --text-caption: 13px;
   --text-body-small: 15px;
   --text-body: 16px;
   --text-card-heading: 18px;
@@ -237,7 +238,7 @@
            navigation [transparent, solid] · footer [with-tagline, links-only]
            mobile-bar [default] · menu-drawer [default] · auth-dialog [signin, signup, forgot]
            button [solid, ghost] treatments [SolidPill, GhostPill, GlowPill]
-           figure-row [default, heading, action-heading, return] unit [inline]
+           figure-row [default, heading, action-heading, return, detail] unit [inline]
            form-field [field, capsule]
    --------------------------------------------------------------------------- */
 

@@ -1,9 +1,10 @@
+import Image from 'next/image'
 import React from 'react'
 
 /**
  * The purchase surface's shared treatments, delegated to the design-system
- * primitives in `components/ui/` so primary/secondary buttons and money figures
- * stay locked to DESIGN.md §8 across every step.
+ * primitives in `components/ui/` so primary/secondary buttons, raised panels,
+ * provider attribution and money figures stay locked to DESIGN.md across every step.
  */
 
 import { BUTTON_GHOST_CLASS, BUTTON_SOLID_CLASS } from '../ui/Button'
@@ -14,6 +15,54 @@ export { MoneyFigure }
 export const ACTION_CLASS = `${BUTTON_SOLID_CLASS} w-full`
 
 export const SECONDARY_CLASS = BUTTON_GHOST_CLASS
+
+export const PURCHASE_PANEL_CLASS = 'rounded-md border border-border bg-raised p-4'
+
+export function StripeAttribution({
+  heading,
+  body,
+  testId,
+}: {
+  heading: string
+  body: string
+  testId: string
+}) {
+  return (
+    <div data-testid={testId} className={`${PURCHASE_PANEL_CLASS} text-left`}>
+      <div className="flex items-center gap-2 text-body-small font-medium text-heading">
+        <span>{heading}</span>
+        <Image
+          src="/brand/providers/stripe-wordmark-blurple.svg"
+          alt="Stripe"
+          width={120}
+          height={50}
+          unoptimized
+          className="h-4 w-auto"
+        />
+      </div>
+      <p className="mt-2 text-caption font-light leading-body text-muted-foreground">
+        {body}
+      </p>
+    </div>
+  )
+}
+
+export function ExclamationIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 7v6" />
+      <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
 
 export function AlertIcon() {
   return (

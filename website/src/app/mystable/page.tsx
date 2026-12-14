@@ -220,10 +220,10 @@ export default async function MyStablePage({
                 : 'No new ownership is shown until identity and payment records are complete. Contact support if you need help continuing.'}
             </p>
             <a
-              href="mailto:support@evolutionstables.nz?subject=Identity%20check%20help"
+              href="mailto:info@evolutionstables.nz?subject=Identity%20check%20help"
               className="mt-4 inline-flex min-h-11 items-center text-body-small font-medium text-heading underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge"
             >
-              Contact support
+              Have Evolution Stables get in touch
             </a>
           </div>
         ) : null}

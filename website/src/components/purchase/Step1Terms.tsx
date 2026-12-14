@@ -119,24 +119,24 @@ export function Step1Terms({
       </h2>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-action text-spot-mint">{step1Copy.monthlyFeeLabel}</p>
-          <p className="mt-3">
+        <div className="flex flex-col justify-between rounded-md border border-border bg-raised p-4">
+          <p className="label-eyebrow text-muted-foreground">{step1Copy.monthlyFeeLabel}</p>
+          <p className="mt-2 flex min-h-11 items-center">
             <MoneyFigure value={quote.monthlyNzd} />
           </p>
-          <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
+          <p className="mt-2 text-caption font-light leading-body text-muted-foreground">
             {step1Copy.perMonthForStake(formattedStake)}
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-raised p-4">
-          <p className="label-action text-spot-mint">{step1Copy.stakeLabel}</p>
-          <div className="mt-2 flex items-center justify-between gap-1">
+        <div className="flex flex-col justify-between rounded-md border border-border bg-raised p-4">
+          <p className="label-eyebrow text-muted-foreground">{step1Copy.stakeLabel}</p>
+          <div className="mt-2 flex min-h-11 items-center justify-between gap-1">
             <button
               type="button"
               onClick={() => go(Math.max(0, currentIndex - 1))}
               disabled={stakeUpdating || currentIndex === 0}
-              className="flex size-7 shrink-0 items-center justify-center rounded-sm text-body-small text-muted-foreground transition-colors duration-hover hover:text-heading active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex size-7 shrink-0 items-center justify-center rounded-sm border border-transparent bg-border text-body font-normal text-heading transition-[border-color,color,scale] duration-hover hover:border-edge/40 active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
               aria-label={step1Copy.decreaseStakeAria}
             >
               −
@@ -184,36 +184,33 @@ export function Step1Terms({
               type="button"
               onClick={() => go(Math.min(lastIndex, currentIndex + 1))}
               disabled={stakeUpdating || currentIndex === lastIndex}
-              className="flex size-7 shrink-0 items-center justify-center rounded-sm text-body-small text-muted-foreground transition-colors duration-hover hover:text-heading active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex size-7 shrink-0 items-center justify-center rounded-sm border border-transparent bg-border text-body font-normal text-heading transition-[border-color,color,scale] duration-hover hover:border-edge/40 active:scale-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge disabled:cursor-not-allowed disabled:opacity-45"
               aria-label={step1Copy.increaseStakeAria}
             >
               +
             </button>
           </div>
-          <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
+          <p className="mt-2 text-caption font-light leading-body text-muted-foreground">
             {step1Copy.minimumStake(formatStake(offer.minimumStake))} · {step1Copy.maximumStake(formatStake(maximumStake))}
           </p>
         </div>
       </div>
 
-      <dl className="mt-6">
+      <dl className="mt-6 divide-y divide-border border-y border-border">
         <FigureRow
-          variant="heading"
-          bordered
+          variant="detail"
           label={step1Copy.initialPaymentLabel}
           description={step1Copy.initialPaymentDescription}
-          value={<MoneyFigure value={quote.initialNzd} />}
+          value={<MoneyFigure size="inline" value={quote.initialNzd} />}
         />
         <FigureRow
-          variant="heading"
-          bordered
+          variant="detail"
           label={step1Copy.monthlyThereafterLabel}
           description={step1Copy.monthlyThereafterDescription}
-          value={<MoneyFigure value={quote.monthlyNzd} />}
+          value={<MoneyFigure size="inline" value={quote.monthlyNzd} />}
         />
         <FigureRow
-          variant="heading"
-          bordered
+          variant="detail"
           label={step1Copy.leaseExpiryLabel}
           description={
             remainingLeaseMonths === null
@@ -221,24 +218,24 @@ export function Step1Terms({
               : step1Copy.finishesIn(remainingLeaseMonths)
           }
           value={
-            <p className="tabular-nums text-body font-medium leading-none text-heading">
+            <p className="tabular-nums text-body font-medium leading-heading text-heading">
               {offer.campaignEnd}
             </p>
           }
         />
         <FigureRow
-          variant="return"
+          variant="detail"
           label={step1Copy.investorReturnLabel}
           description={step1Copy.investorReturnDescription}
           value={
-            <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
-              {formatWholePercent(offer.investorSplit)}
+            <span className="tabular-nums text-body font-medium leading-heading text-spot-mint">
+              {step1Copy.investorReturnValue(formatWholePercent(offer.investorSplit))}
             </span>
           }
         />
       </dl>
 
-      <div className="mt-4 rounded-lg border border-border bg-raised p-4">
+      <div className="mt-4 rounded-md border border-border bg-raised p-4">
         <p className="label-eyebrow flex items-center gap-2 text-heading">
           <ShieldIcon />
           {step1Copy.governanceHeading}
@@ -248,7 +245,7 @@ export function Step1Terms({
             {paragraph}
           </p>
         ))}
-        <p className="mt-3 text-micro font-light leading-body text-muted-foreground">
+        <p className="mt-3 text-caption font-light leading-body text-muted-foreground">
           {step1Copy.governanceAuthority}
         </p>
       </div>

@@ -89,13 +89,9 @@ export function HorseOfferRail({
               <p className="label-action text-spot-mint">{step0Copy.monthlyFeeLabel}</p>
               <p className="mt-1 tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
                 {offer.price}
-                {' '}
-                <span className="text-body-small font-light text-muted-foreground">
-                  {offer.priceUnit}
-                </span>
               </p>
               <p className="mt-1.5 text-body-small font-light text-muted-foreground">
-                {offer.priceBasis}
+                {[offer.priceUnit, offer.priceBasis].filter(Boolean).join(' · ')}
               </p>
             </div>
           ) : (
@@ -196,7 +192,7 @@ export function HorseMobileBar({
             {offer.status === 'coming_soon'
               ? 'Pricing to be announced'
               : offer.price
-                ? `${offer.priceUnit} ${offer.priceBasis}`
+                ? [offer.priceUnit, offer.priceBasis].filter(Boolean).join(' · ')
                 : 'No ownership stake available'}
           </p>
         </div>

@@ -43,7 +43,7 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
       'Card details are entered directly on Stripe’s hosted checkout and not stored by Evolution Stables.',
     )
     expect(html).toContain(
-      'data-testid="stripe-payment-attribution" class="text-left"',
+      'data-testid="stripe-payment-attribution" class="rounded-md border border-border bg-raised p-4 text-left"',
     )
     expect(html).not.toContain('Secure Checkout by Stripe')
     expect(html).not.toContain('256-bit')
@@ -53,27 +53,30 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).not.toContain('NZD')
     expect(html).toContain('label-eyebrow text-heading">Your stake')
     expect(html).toContain('label-action text-spot-mint">Initial payment')
-    expect(html).toContain('label-action text-spot-mint">Monthly thereafter · from next month')
+    expect(html).toContain('label-action text-spot-mint">Monthly thereafter')
+    expect(html).toContain('GST incl.')
+    expect(html).toMatch(/starting 1st (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}/)
     expect(html).toContain('label-eyebrow text-heading">Investor return')
     expect(html).toContain('0.10%')
     expect(html).toContain('75%')
   })
 
-  it('uses white context rows and reserves display money for the two payment amounts', () => {
+  it('uses white context rows above the two-column mint-labelled display money block', () => {
     const html = renderToStaticMarkup(createElement(Step4Checkout, props))
     expect(html).toContain('label-eyebrow text-heading">Your stake')
     expect(html).toContain('label-eyebrow text-heading">Investor return')
     expect(html).toContain('label-eyebrow text-heading">Lease expiry')
-    expect(html).toContain('label-action text-spot-mint">Initial payment · GST incl.')
-    expect(html).toContain('label-action text-spot-mint">Monthly thereafter · from next month')
+    expect(html).toContain('label-action text-spot-mint">Initial payment')
+    expect(html).toContain('label-action text-spot-mint">Monthly thereafter')
     expect((html.match(/text-section-heading/g) ?? []).length).toBe(2)
   })
 
   it('shows the approved help path without exposing the support address', () => {
     const ready = renderToStaticMarkup(createElement(Step4Checkout, props))
     expect(ready).toContain('Having trouble paying?')
-    expect(ready).toContain('Have Evolution get in touch')
-    expect(ready).not.toContain('>support@evolutionstables.nz<')
+    expect(ready).toContain('Have Evolution Stables get in touch')
+    expect(ready).not.toContain('>info@evolutionstables.nz<')
+    expect(ready).not.toContain('support@evolutionstables.nz')
 
     const opening = renderToStaticMarkup(
       createElement(Step4Checkout, { ...props, checkoutBusy: true }),
@@ -92,13 +95,16 @@ describe('Slice 11-4 checkout gate and Stripe trust', () => {
     expect(html).toContain('Payment wasn’t completed')
     expect(html).toContain('No charge was made.')
     expect(html).toContain('request a quick call from the Evolution Stables team')
-    expect(html).toContain('Have Evolution get in touch')
-    expect(html).not.toContain('>support@evolutionstables.nz<')
+    expect(html).toContain('Have Evolution Stables get in touch')
+    expect(html).not.toContain('>info@evolutionstables.nz<')
+    expect(html).not.toContain('support@evolutionstables.nz')
     expect(html).toContain('Return to Marketplace')
     expect(html).toContain('href="/marketplace"')
     expect(html).not.toContain('href="/marketplace/mulan-the-brave"')
     expect(html).toContain('status-pending')
     expect(html).not.toContain('text-destructive')
+    expect(html).not.toContain('stripe-payment-attribution')
+    expect(html).not.toContain('Mulan The Brave (NZ)')
   })
 
   it('never renders a raw technical checkout error', () => {

@@ -5,19 +5,18 @@ export const step1Copy = {
   maximumStake: (value: string) => `Max ${value}`,
   initialPaymentLabel: 'Initial payment',
   initialPaymentDescription:
-    '3-month deposit (covers your final 3 months), plus 1 month in advance, and the current month',
+    '5 months — 3-month refundable deposit, 1 month in advance, and the current period',
   monthlyThereafterLabel: 'Monthly thereafter',
   monthlyThereafterDescription:
     'Billed on the 1st of each month, starting next month',
   leaseExpiryLabel: 'Lease expiry',
   investorReturnLabel: 'Investor return',
+  investorReturnValue: (percent: string) => `${percent} Gross Stakes`,
   investorReturnDescription:
-    'of gross stakes won, from official NZTR results',
+    'Proportionate to investment & based on NZTR results',
   governanceHeading: 'Syndicate Governance · How it works',
   governanceBody: [
-    'Fixed monthly fee — no unexpected bills.',
-    'Fixed return — know exactly what you get when your horse wins.',
-    'Clear rules for the what-ifs — provisions for injury, retirement, and early exit take the guesswork out of ownership.',
+    'Our ownership model is predictable by design—with a fixed monthly fee, a fixed term, and a fixed share of stakes won. There are no hidden costs or surprise bills, and clear provisions for clean exits if the horse is retired or your plans change.',
   ],
   governanceAuthority:
     'Evolution Stables is an NZTR-authorised syndicator.',

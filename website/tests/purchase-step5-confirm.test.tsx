@@ -46,10 +46,10 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     expect(html).toContain('Holding record')
     expect(html).toContain('>$33<')
     expect(html).not.toContain('NZD')
-    expect(html).toContain('label-eyebrow text-heading">Your stake')
-    expect(html).toContain('label-eyebrow text-heading">Initial payment')
-    expect(html).toContain('label-eyebrow text-muted-foreground">Contract reference')
-    expect(html).toContain('Document hashes')
+    expect(html).toContain('>Contract reference</dt>')
+    expect(html).toContain('>Your stake</dt>')
+    expect(html).toContain('>Initial payment</dt>')
+    expect(html).toContain('Document hashes (SHA-256)')
     expect(html).toContain('<details')
     expect(html).not.toContain('Go to MyStable')
     expect(html).not.toContain('Back to horse')
@@ -87,6 +87,16 @@ describe('Slice 11-5 confirmation and footer ownership', () => {
     )
     expect(settling).toContain('Your payment is settling')
     expect(settling).not.toContain('Go to MyStable')
+
+    const exception = renderToStaticMarkup(
+      createElement(Step5Confirm, { ...props, state: 'exception', sale: null }),
+    )
+    expect(exception).toContain('Your payment needs review')
+    expect(exception).toContain('Have Evolution Stables get in touch')
+    expect(exception).toContain('mailto:info@evolutionstables.nz?subject=')
+    expect(exception).toContain('status-pending')
+    expect(exception).not.toContain('text-destructive')
+    expect(exception).not.toContain('Go to MyStable')
 
     const source = read('src/components/purchase/Step5Confirm.tsx')
     expect(source).toContain("if (state === 'exception')")

@@ -5,9 +5,9 @@ export const purchaseShellCopy = {
   stages: [
     'Investment terms',
     'Identity check',
-    'Verify & sign',
+    'Terms & Conditions',
     'Payment',
-    'Stake active',
+    'Confirmation',
   ] as const,
   progressLabel: 'Purchase progress',
   stepProgress: (step: number, total: number, label: string) =>

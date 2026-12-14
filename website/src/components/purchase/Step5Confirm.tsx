@@ -5,8 +5,17 @@ import React from 'react'
 import { step5Copy } from '../../content/purchase'
 import { formatMoney, formatStake } from '../../lib/purchasePreview'
 import { Button } from '../ui/Button'
-import { FigureRow } from '../ui/FigureRow'
-import { AlertIcon } from './purchaseUi'
+import { ExclamationIcon } from './purchaseUi'
+
+function exceptionSupportHref(horseName: string, sessionId: string | null): string {
+  const subject = `Payment review — ${horseName}`
+  const body = [
+    `Horse: ${horseName}`,
+    ...(sessionId !== null ? [`Session: ${sessionId}`] : []),
+    'Please contact me to resolve this.',
+  ].join('\n\n')
+  return `mailto:info@evolutionstables.nz?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
 
 /**
  * The ownership record is the receipt line: it shows the whole-NZD amount that
@@ -95,35 +104,48 @@ export function Step5Confirm({
           </p>
         </div>
 
-        <div className="w-full rounded-lg border border-border bg-raised p-4 text-left">
-          <p className="label-eyebrow text-gold">{step5Copy.holdingHeading}</p>
-          <dl className="mt-3 divide-y divide-border border-y border-border">
-            <FigureRow
-              variant="default"
-              label={step5Copy.contractReference}
-              value={<span className="font-mono text-body font-medium break-all text-heading">{sale.contractId}</span>}
-            />
-            <FigureRow
-              variant="heading"
-              label={step5Copy.yourStake}
-              value={<span className="text-body font-medium tabular-nums text-heading">{formatStake(sale.stake)}</span>}
-            />
-            <FigureRow
-              variant="heading"
-              label={step5Copy.initialPayment}
-              value={
-                <span className="tabular-nums text-section-heading font-light leading-none tracking-tight text-heading">
-                  {formatAmount(sale.amount)}
-                </span>
-              }
-            />
-          </dl>
+        <div className="w-full space-y-2.5 text-left">
+          <div className="rounded-md border border-border bg-raised px-4 pt-4 pb-1">
+            <p className="label-eyebrow text-muted-foreground">{step5Copy.holdingHeading}</p>
+            <dl className="mt-3 divide-y divide-border border-t border-border">
+              <div className="flex items-baseline justify-between gap-4 py-3">
+                <dt className="text-caption font-light text-muted-foreground">
+                  {step5Copy.contractReference}
+                </dt>
+                <dd className="shrink-0 text-right">
+                  <span className="font-mono text-body font-medium break-all text-heading">
+                    {sale.contractId}
+                  </span>
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 py-3">
+                <dt className="text-caption font-light text-muted-foreground">
+                  {step5Copy.yourStake}
+                </dt>
+                <dd className="shrink-0 text-right">
+                  <span className="text-body font-medium tabular-nums text-heading">
+                    {formatStake(sale.stake)}
+                  </span>
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 py-3">
+                <dt className="text-caption font-light text-muted-foreground">
+                  {step5Copy.initialPayment}
+                </dt>
+                <dd className="shrink-0 text-right">
+                  <span className="text-body font-medium tabular-nums text-heading">
+                    {formatAmount(sale.amount)}
+                  </span>
+                </dd>
+              </div>
+            </dl>
+          </div>
 
-          <details className="mt-4 border-t border-border pt-3">
+          <details className="rounded-md border border-border bg-raised px-4">
             <summary className="min-h-11 cursor-pointer py-3 label-eyebrow text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge">
               {step5Copy.documentHashes}
             </summary>
-            <dl className="mt-1 space-y-3">
+            <dl className="space-y-3 border-t border-border py-3">
               {[
                 [step5Copy.pdsHash, sale.pdsHash],
                 [step5Copy.saHash, sale.saHash],
@@ -168,25 +190,31 @@ export function Step5Confirm({
   }
 
   if (state === 'exception') {
+    const support = exceptionSupportHref(horseName, sessionId)
     return (
       <section
         className="mx-auto flex min-h-full w-full max-w-[416px] flex-col items-center justify-center gap-5 text-center"
         aria-labelledby="confirm-heading"
         role="alert"
       >
-        <span className="inline-flex size-11 items-center justify-center rounded-pill border border-destructive/40 text-destructive">
-          <AlertIcon />
+        <span className="inline-flex size-14 items-center justify-center rounded-pill bg-status-pending/15 text-status-pending">
+          <ExclamationIcon />
         </span>
         <div>
           <h2 id="confirm-heading" className="text-card-heading font-light leading-heading text-heading">
             {step5Copy.exceptionHeading}
           </h2>
-          <p className="mt-3 text-body-small font-light leading-body text-ink">
+          <p className="mx-auto mt-3 max-w-xs text-body-small font-light leading-body text-ink">
             {step5Copy.exceptionBody}
           </p>
           {sessionId !== null ? (
             <p className="mt-4 font-mono text-micro text-muted-foreground">{step5Copy.session(sessionId)}</p>
           ) : null}
+        </div>
+        <div className="mt-1 flex w-full max-w-xs flex-col gap-2">
+          <Button variant="ghost" href={support}>
+            {step5Copy.helpAction}
+          </Button>
         </div>
       </section>
     )

@@ -1,5 +1,5 @@
 export const step5Copy = {
-  stageLabel: 'Stake active',
+  stageLabel: 'Confirmation',
   confirmingBadge: 'Confirming',
   confirmingHeading: 'Confirming your payment',
   confirmingBody:
@@ -22,7 +22,7 @@ export const step5Copy = {
   contractReference: 'Contract reference',
   yourStake: 'Your stake',
   initialPayment: 'Initial payment',
-  documentHashes: 'Document hashes',
+  documentHashes: 'Document hashes (SHA-256)',
   pdsHash: 'Product Disclosure Statement',
   saHash: 'Syndicate Agreement',
   executedPackHash: 'Executed Investor Pack',
@@ -31,7 +31,8 @@ export const step5Copy = {
   exceptionHeading: 'Your payment needs review',
   exceptionBody:
     'We received a payment signal from Stripe, but couldn’t finalise your holding automatically. Please do not pay again — our team has your session details and can resolve this.',
-  supportAction: 'Contact support',
+  helpAction: 'Have Evolution Stables get in touch',
+  supportAction: 'Have Evolution Stables get in touch',
   statusRefreshError: 'We couldn’t refresh your payment status. Please try again.',
   settlementPending:
     'Payment confirmation is pending from Stripe. This stake is pending settlement and is not recorded until the sale row is written.',

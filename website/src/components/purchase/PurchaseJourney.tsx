@@ -17,6 +17,8 @@ import {
   MULAN_PURCHASE_DOCUMENTS,
   PURCHASE_STAGES,
   buildStakeLadder,
+  defaultStakeIndex,
+  defaultStartingStake,
   formatMoney,
   monthsRemainingInLease,
   stakeEquals,
@@ -407,7 +409,7 @@ function SheetHeader({
     <header
       className={
         overlay
-          ? 'pointer-events-auto absolute inset-x-0 top-0 z-10 px-4 pt-2 sm:px-6'
+          ? 'relative shrink-0 px-4 pt-2 sm:sticky sm:top-0 sm:z-10 sm:px-6'
           : 'relative shrink-0 bg-canvas px-4 pt-2 sm:px-6'
       }
     >
@@ -559,9 +561,7 @@ export function PurchaseJourney({
   const [view, setView] = useState<PurchasePreviewState>(initialView)
   const [selectedIndex, setSelectedIndex] = useState(() => {
     const requested = initialSelectedIndex
-    // A live seed carries a single quote until the engine ladder arrives, so
-    // the default index is clamped into the ladder the preview actually has.
-    const fallback = Math.min(1, Math.max(0, preview.quotes.length - 1))
+    const fallback = defaultStakeIndex(preview.quotes.map((entry) => entry.stake))
     return typeof requested === 'number' && Number.isInteger(requested)
       && requested >= 0 && requested < preview.quotes.length
       ? requested
@@ -721,8 +721,8 @@ export function PurchaseJourney({
         const wantedStake =
           initialStakeValue !== undefined && ladder.some((value) => stakeEquals(value, initialStakeValue))
             ? initialStakeValue
-            : undefined
-        if (wantedStake === undefined) {
+            : defaultStartingStake(ladder)
+        if (wantedStake === undefined || stakeEquals(wantedStake, initial.stake)) {
           setQuoteState({ status: 'ready', quote: initial, ladder, message: null, updating: false })
           return
         }
@@ -955,10 +955,16 @@ export function PurchaseJourney({
       try {
         setQuoteState((previous) => ({ ...previous, status: 'loading', updating: false, message: null }))
         const initial = await requestQuote(undefined)
+        const ladder = buildStakeLadder(initial.effectiveMinStake, initial.maxStake, initial.step)
+        const target = defaultStartingStake(ladder)
+        const resolved =
+          target !== undefined && !stakeEquals(target, initial.stake)
+            ? await requestQuote(target)
+            : initial
         setQuoteState({
           status: 'ready',
-          quote: initial,
-          ladder: buildStakeLadder(initial.effectiveMinStake, initial.maxStake, initial.step),
+          quote: resolved,
+          ladder,
           message: null,
           updating: false,
         })
@@ -1399,7 +1405,7 @@ export function PurchaseJourney({
   const Shell = presentation === 'modal' ? 'div' : 'main'
   const shellClass =
     presentation === 'modal'
-      ? 'relative flex h-full min-h-0 flex-col overflow-hidden bg-surface text-ink'
+      ? 'relative flex min-h-0 flex-1 flex-col overflow-hidden bg-surface text-ink'
       : 'relative mx-auto mt-28 flex h-[calc(100dvh-7rem)] w-full max-w-[512px] flex-col overflow-hidden bg-surface text-ink'
   const horsePath = `/marketplace/${preview.horse.slug}`
   const signOutNext =
@@ -1470,28 +1476,41 @@ export function PurchaseJourney({
       <Step5CompletionActions />
     ) : null
 
+  const sheetHeader = (
+    <SheetHeader
+      stage={stage}
+      title={preview.horse.legalName}
+      signedIn={signedIn}
+      signOutNext={signOutNext}
+      onBack={goBack}
+      backHref={backHref}
+      onClose={() => onRequestClose?.()}
+      closeHref={closeHref}
+      finalState={progressState}
+      overlay={!documentPaneOpen}
+    />
+  )
+
   return (
     <Shell className={shellClass}>
-      <SheetHeader
-        stage={stage}
-        title={preview.horse.legalName}
-        signedIn={signedIn}
-        signOutNext={signOutNext}
-        onBack={goBack}
-        backHref={backHref}
-        onClose={() => onRequestClose?.()}
-        closeHref={closeHref}
-        finalState={progressState}
-        overlay={!documentPaneOpen}
-      />
+      {documentPaneOpen ? sheetHeader : null}
 
       <div
         data-purchase-pane=""
         data-document-open={documentPaneOpen ? 'true' : undefined}
-        className={`flex min-h-0 flex-1 flex-col px-4 sm:px-6 ${
-          documentPaneOpen ? 'overflow-hidden py-4' : 'overflow-y-auto pt-36 pb-32'
+        className={`flex min-h-0 flex-1 flex-col ${
+          documentPaneOpen ? 'overflow-hidden px-4 py-4 sm:px-6' : 'overflow-y-auto'
         }`}
       >
+        {!documentPaneOpen ? sheetHeader : null}
+
+        <div
+          className={
+            documentPaneOpen
+              ? 'flex min-h-0 flex-1 flex-col'
+              : 'flex flex-1 flex-col px-4 pt-4 pb-36 sm:px-6'
+          }
+        >
         {previewMode ? (
           <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-raised p-4">
             <label htmlFor="preview-state" className="label-eyebrow text-muted-foreground">
@@ -1559,7 +1578,11 @@ export function PurchaseJourney({
         ) : (
           <div
             key={stage}
-            className="flex min-h-0 flex-1 flex-col transition duration-step ease-enter starting:translate-y-1.5 starting:opacity-0"
+            className={
+              documentPaneOpen
+                ? 'flex min-h-0 flex-1 flex-col transition duration-step ease-enter starting:translate-y-1.5 starting:opacity-0'
+                : 'flex flex-1 flex-col transition duration-step ease-enter starting:translate-y-1.5 starting:opacity-0'
+            }
           >
             {stage === 'terms' ? (
               <Step1Terms
@@ -1573,8 +1596,11 @@ export function PurchaseJourney({
               />
             ) : null}
 
-            {(stage === 'accept' || stage === 'kyc') ? (
-              <div data-purchase-stage-stack="" className="flex min-h-0 flex-1 flex-col">
+        {(stage === 'accept' || stage === 'kyc') ? (
+              <div
+                data-purchase-stage-stack=""
+                className={documentPaneOpen ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-1 flex-col'}
+              >
                 {stage === 'accept' ? (
                   nameReady ? (
                     documentsState === 'ready' && documents !== null ? (
@@ -1681,6 +1707,7 @@ export function PurchaseJourney({
             ) : null}
         </div>
         )}
+        </div>
       </div>
 
       <SheetFooter action={action} footerSlot={footerSlot} overlay={!documentPaneOpen}>

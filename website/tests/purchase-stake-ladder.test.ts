@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  DEFAULT_STARTING_STAKE,
   MULAN_PURCHASE_PREVIEW,
   buildStakeLadder,
+  defaultStakeIndex,
+  defaultStartingStake,
   formatPercent,
   formatStake,
   formatWholePercent,
@@ -33,6 +36,16 @@ describe('purchase stake ladder', () => {
     expect(MULAN_PURCHASE_PREVIEW.quotes.at(-1)?.stake).toBe(4.5)
     expect(MULAN_PURCHASE_PREVIEW.quotes.every((quote) => quote.initialNzd > 0)).toBe(true)
     expect(MULAN_PURCHASE_PREVIEW.quotes.every((quote) => quote.monthlyNzd > 0)).toBe(true)
+  })
+
+  it('defaults Step 1 to 1.00% when available and falls back to the nearest valid rung otherwise', () => {
+    expect(DEFAULT_STARTING_STAKE).toBe(1)
+    const previewStakes = MULAN_PURCHASE_PREVIEW.quotes.map((quote) => quote.stake)
+    expect(previewStakes[defaultStakeIndex(previewStakes)]).toBe(1)
+    expect(defaultStartingStake(buildStakeLadder(0.01, 4.5, 0.01))).toBe(1)
+    expect(defaultStartingStake(buildStakeLadder(1, 5, 0.5))).toBe(1)
+    expect(defaultStartingStake(buildStakeLadder(0.1, 0.5, 0.1))).toBe(0.5)
+    expect(defaultStartingStake(buildStakeLadder(2.5, 5, 0.5))).toBe(2.5)
   })
 })
 

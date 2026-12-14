@@ -39,6 +39,12 @@ const STATUS_MODULE = join(SRC, 'lib', 'status.ts')
 // uses below before it scans; every other status key stays closed.
 const PURCHASE_SHEET_STATUS_USES: Record<string, string[]> = {
   [join(SRC, 'components', 'purchase', 'PurchaseJourney.tsx')]: ['bg-status-active'],
+  [join(SRC, 'components', 'purchase', 'purchaseUi.tsx')]: [
+    'bg-status-pending/15',
+    'bg-status-pending/10',
+    'border-status-pending',
+    'text-status-pending',
+  ],
   [join(SRC, 'components', 'purchase', 'Step2Kyc.tsx')]: [
     'border-status-pending/40',
     'bg-status-pending/15',

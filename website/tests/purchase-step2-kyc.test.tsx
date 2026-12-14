@@ -79,16 +79,18 @@ describe('Sprint 12 Slice 12D identity gate', () => {
     expect((failed.match(/bg-raised/g) ?? []).length).toBe(1)
   })
 
-  it('uses a state-aware heading and carries the verified legal name', () => {
+  it('uses a state-aware heading and highlights the verified legal name in the confirmation', () => {
     const html = render({ kycState: 'verified', legalName: 'ALEXANDER BADDELEY' })
     expect(html).toContain('Identity verified')
-    expect(html).toContain('ALEXANDER BADDELEY')
-    expect(html).toContain('I confirm I am ALEXANDER BADDELEY')
+    expect(html).not.toContain('Legal name ·')
+    expect(html).toContain('I confirm I am <span class="font-medium text-heading">ALEXANDER BADDELEY</span>')
   })
 
   it('uses the calm amber recovery seal and hides support link unless notification failed', () => {
     const notified = render({ kycState: 'failed', failureNotified: true })
-    expect(notified).toContain('bg-status-pending/15 text-status-pending')
+    expect(notified).toContain('bg-status-pending/15 blur-xl')
+    expect(notified).toContain('border-status-pending')
+    expect(notified).toContain('text-status-pending')
     expect(notified).not.toContain('text-destructive')
     expect(notified).toContain('There was an issue with your verification.')
     expect(notified).toContain('Someone from Evolution Stables will be in touch shortly to sort it out.')

@@ -51,16 +51,27 @@ export function ExclamationIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="size-6"
+      className="size-8"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={1.8}
       strokeLinecap="round"
       aria-hidden="true"
     >
       <path d="M12 7v6" />
       <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
     </svg>
+  )
+}
+
+export function PendingAlertSeal({ className = '' }: { className?: string }) {
+  return (
+    <div className={`relative grid place-items-center ${className}`.trim()} aria-hidden="true">
+      <span className="pointer-events-none absolute size-28 rounded-pill bg-status-pending/15 blur-xl" />
+      <span className="relative grid size-16 shrink-0 place-items-center rounded-pill border-4 border-status-pending bg-status-pending/10 text-status-pending shadow-glow-gold transition-[opacity,scale] duration-collapse ease-enter starting:scale-90 starting:opacity-0">
+        <ExclamationIcon />
+      </span>
+    </div>
   )
 }
 

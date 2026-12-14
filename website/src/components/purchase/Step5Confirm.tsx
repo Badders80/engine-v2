@@ -5,7 +5,7 @@ import React from 'react'
 import { step5Copy } from '../../content/purchase'
 import { formatMoney, formatStake } from '../../lib/purchasePreview'
 import { Button } from '../ui/Button'
-import { ExclamationIcon } from './purchaseUi'
+import { PendingAlertSeal } from './purchaseUi'
 
 function exceptionSupportHref(horseName: string, sessionId: string | null): string {
   const subject = `Payment review — ${horseName}`
@@ -197,9 +197,7 @@ export function Step5Confirm({
         aria-labelledby="confirm-heading"
         role="alert"
       >
-        <span className="inline-flex size-14 items-center justify-center rounded-pill bg-status-pending/15 text-status-pending">
-          <ExclamationIcon />
-        </span>
+        <PendingAlertSeal />
         <div>
           <h2 id="confirm-heading" className="text-card-heading font-light leading-heading text-heading">
             {step5Copy.exceptionHeading}

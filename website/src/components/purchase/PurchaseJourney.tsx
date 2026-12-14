@@ -384,6 +384,7 @@ function SheetHeader({
   onClose,
   closeHref,
   finalState,
+  overlay = true,
 }: {
   stage: PurchaseStage
   title: string
@@ -394,6 +395,7 @@ function SheetHeader({
   onClose: () => void
   closeHref: string | null
   finalState?: 'confirming' | 'complete' | 'settling' | 'exception'
+  overlay?: boolean
 }) {
   const activeIndex = PURCHASE_STAGES.indexOf(stage)
   const chromeClass =
@@ -402,49 +404,68 @@ function SheetHeader({
     'inline-flex size-11 items-center justify-center rounded-pill text-body-small font-light text-muted-foreground transition-colors duration-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-edge'
 
   return (
-    <header className="shrink-0 border-b border-border bg-surface px-4 pt-2 sm:px-6">
-      <div className="flex items-center justify-between gap-3">
-        {backHref ? (
-          <Link href={backHref} className={chromeClass}>
-            <span aria-hidden="true">←</span> {purchaseShellCopy.back}
-          </Link>
-        ) : (
-          <button type="button" onClick={onBack} className={chromeClass}>
-            <span aria-hidden="true">←</span> {purchaseShellCopy.back}
-          </button>
-        )}
+    <header
+      className={
+        overlay
+          ? 'pointer-events-auto absolute inset-x-0 top-0 z-10 px-4 pt-2 sm:px-6'
+          : 'relative shrink-0 bg-canvas px-4 pt-2 sm:px-6'
+      }
+    >
+      {overlay ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 -bottom-6 bg-canvas/85 backdrop-blur-2xl"
+          style={{
+            maskImage: 'linear-gradient(to bottom, black 0%, black 68%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 68%, transparent 100%)',
+          }}
+        />
+      ) : null}
 
-        <div className="flex items-center gap-1">
-          {signedIn ? (
-            <form action={signOutAction}>
-              <input type="hidden" name="next" value={signOutNext} />
-              <button type="submit" className={`${chromeClass} px-3`}>
-                {purchaseShellCopy.signOut}
-              </button>
-            </form>
-          ) : null}
-          {closeHref ? (
-            <Link href={closeHref} aria-label={purchaseShellCopy.close} className={closeClass}>
-              <span aria-hidden="true">✕</span>
+      <div className="relative">
+        <div className="flex items-center justify-between gap-3">
+          {backHref ? (
+            <Link href={backHref} className={chromeClass}>
+              <span aria-hidden="true">←</span> {purchaseShellCopy.back}
             </Link>
           ) : (
-            <button type="button" onClick={onClose} aria-label={purchaseShellCopy.close} className={closeClass}>
-              <span aria-hidden="true">✕</span>
+            <button type="button" onClick={onBack} className={chromeClass}>
+              <span aria-hidden="true">←</span> {purchaseShellCopy.back}
             </button>
           )}
-        </div>
-      </div>
 
-      <h1 className="mt-1 truncate text-2xl font-light leading-heading text-heading">{title}</h1>
-      <p className="mt-1 label-eyebrow text-muted-foreground">
-        {purchaseShellCopy.stepProgress(
-          activeIndex + 1,
-          PURCHASE_STAGES.length,
-          PURCHASE_STAGE_LABELS[activeIndex],
-        )}
-      </p>
-      <div className="mt-3 pb-3">
-        <StageProgress stage={stage} finalState={finalState} />
+          <div className="flex items-center gap-1">
+            {signedIn ? (
+              <form action={signOutAction}>
+                <input type="hidden" name="next" value={signOutNext} />
+                <button type="submit" className={`${chromeClass} px-3`}>
+                  {purchaseShellCopy.signOut}
+                </button>
+              </form>
+            ) : null}
+            {closeHref ? (
+              <Link href={closeHref} aria-label={purchaseShellCopy.close} className={closeClass}>
+                <span aria-hidden="true">✕</span>
+              </Link>
+            ) : (
+              <button type="button" onClick={onClose} aria-label={purchaseShellCopy.close} className={closeClass}>
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <h1 className="mt-1 truncate text-2xl font-light leading-heading text-heading">{title}</h1>
+        <p className="mt-1 label-eyebrow text-muted-foreground">
+          {purchaseShellCopy.stepProgress(
+            activeIndex + 1,
+            PURCHASE_STAGES.length,
+            PURCHASE_STAGE_LABELS[activeIndex],
+          )}
+        </p>
+        <div className="mt-3 pb-3">
+          <StageProgress stage={stage} finalState={finalState} />
+        </div>
       </div>
     </header>
   )
@@ -454,24 +475,42 @@ function SheetHeader({
  * The pinned sheet footer.
  *
  * One primary action and one line of fine print. A step with no footer action
- * still renders the zone, so the body pane never runs under the footer.
+ * still renders the zone. On scrolling steps, a feathered backdrop blurs content
+ * scrolling underneath without a hard border rule.
  */
 function SheetFooter({
   action,
   children,
   footerSlot,
+  overlay = true,
 }: {
   action: SheetAction | null
   children: ReactNode
   footerSlot?: ReactNode
+  overlay?: boolean
 }) {
   return (
     <footer
       data-purchase-footer=""
-      className="shrink-0 border-t border-border bg-surface/95 px-4 pt-3 backdrop-blur-md sm:px-6"
+      className={
+        overlay
+          ? 'pointer-events-auto absolute inset-x-0 bottom-0 z-10 px-4 pt-3 sm:px-6'
+          : 'relative shrink-0 bg-canvas/95 px-4 pt-3 backdrop-blur-2xl sm:px-6'
+      }
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="mx-auto w-full max-w-[416px]">
+      {overlay ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -top-6 bottom-0 bg-canvas/85 backdrop-blur-2xl"
+          style={{
+            maskImage: 'linear-gradient(to top, black 0%, black 68%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to top, black 0%, black 68%, transparent 100%)',
+          }}
+        />
+      ) : null}
+
+      <div className="relative mx-auto w-full max-w-[416px]">
         <div data-purchase-footer-action="" className="h-12 min-h-12">
           {footerSlot ?? (action ? (
             <Button
@@ -1360,8 +1399,8 @@ export function PurchaseJourney({
   const Shell = presentation === 'modal' ? 'div' : 'main'
   const shellClass =
     presentation === 'modal'
-      ? 'flex h-full min-h-0 flex-col overflow-hidden bg-surface text-ink'
-      : 'mx-auto mt-28 flex h-[calc(100dvh-7rem)] w-full max-w-[512px] flex-col overflow-hidden bg-surface text-ink'
+      ? 'relative flex h-full min-h-0 flex-col overflow-hidden bg-surface text-ink'
+      : 'relative mx-auto mt-28 flex h-[calc(100dvh-7rem)] w-full max-w-[512px] flex-col overflow-hidden bg-surface text-ink'
   const horsePath = `/marketplace/${preview.horse.slug}`
   const signOutNext =
     presentation === 'modal'
@@ -1443,13 +1482,14 @@ export function PurchaseJourney({
         onClose={() => onRequestClose?.()}
         closeHref={closeHref}
         finalState={progressState}
+        overlay={!documentPaneOpen}
       />
 
       <div
         data-purchase-pane=""
         data-document-open={documentPaneOpen ? 'true' : undefined}
-        className={`flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6 ${
-          documentPaneOpen ? 'overflow-hidden' : 'overflow-y-auto'
+        className={`flex min-h-0 flex-1 flex-col px-4 sm:px-6 ${
+          documentPaneOpen ? 'overflow-hidden py-4' : 'overflow-y-auto pt-36 pb-32'
         }`}
       >
         {previewMode ? (
@@ -1643,7 +1683,7 @@ export function PurchaseJourney({
         )}
       </div>
 
-      <SheetFooter action={action} footerSlot={footerSlot}>
+      <SheetFooter action={action} footerSlot={footerSlot} overlay={!documentPaneOpen}>
         {finePrint}
       </SheetFooter>
     </Shell>

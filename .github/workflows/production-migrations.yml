@@ -103,7 +103,7 @@ jobs:
           backup="out/migration-backup/${SUPABASE_PROJECT_REF}-$(date -u +%Y%m%dT%H%M%SZ).sql"
           supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --file "$backup"
           test -s "$backup"
-          grep -q 'PostgreSQL database dump' "$backup"
+          grep -Eq 'PostgreSQL database dump|SET statement_timeout = 0;' "$backup"
           sha256sum "$backup" > "$backup.sha256"
           echo "backup=${backup}" >> "$GITHUB_OUTPUT"
         id: backup

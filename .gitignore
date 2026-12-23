@@ -15,8 +15,3 @@ next-env.d.ts
 .vercel/
 .next-*/
 evidence/*
-!evidence/slice-c-sale-walk.log
-!evidence/banner/
-!evidence/banner/*.txt
-!evidence/slice-d-delivery.log
-!evidence/slice-e-refusals.log
